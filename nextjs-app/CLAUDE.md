@@ -163,7 +163,9 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 - Réglages visuels : `/play#debug`, 5 onglets (global : caméra + curseur ; media : dimensions, forme +
   contour (ombre) ; canvas : layout + fond de points ; style : select « prism » ; animation : survol /
   ouverture / carte suivante, avec inspecteur et rejeu). Le code vit dans `components/play/debug/`.
-  `window.__play` expose l'état.
+  `window.__play` expose l'état. Le panneau fait 620 px de large (`PlayDebug.tsx`) et les libellés passent à
+  la ligne au lieu d'être coupés par « … » (`#leva__root label`, `globals.css` : plusieurs dépassent
+  500 px) : un nouveau réglage peut garder un libellé explicite, sans l'abréger.
 - Composition de /play : posée à la main dans `/play/edit` (`components/play/editor/`), un grand carré où
   chaque artifact a position, échelle et rotation (degrés, sens horaire ; y vers le haut), répété en tuiles
   sur /play. Stockée dans le singleton Sanity `playComposition`, avec les réglages du fond de points ;
