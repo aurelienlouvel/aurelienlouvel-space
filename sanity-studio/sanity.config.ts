@@ -18,6 +18,7 @@ import {
   VolunteerNavIcon,
   AwardNavIcon,
   SideProjectNavIcon,
+  PlayNavIcon,
 } from './schemaTypes/components/navIcons'
 
 export default defineConfig({
@@ -38,6 +39,15 @@ export default defineConfig({
               .icon(ProfileNavIcon)
               .child(
                 S.document().schemaType('profile').documentId('profile').title('Profile'),
+              ),
+            S.listItem()
+              .title('Play composition')
+              .icon(PlayNavIcon)
+              .child(
+                S.document()
+                  .schemaType('playComposition')
+                  .documentId('playComposition')
+                  .title('Play composition'),
               ),
             orderableDocumentListDeskItem({
               type: 'project',

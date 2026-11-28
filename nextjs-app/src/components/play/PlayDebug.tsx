@@ -128,6 +128,7 @@ const LEVA_THEME = {
 export function PlayDebug({
   state,
   stats,
+  hasComposition = false,
   onLayoutChange,
   onSimulateSelect,
   onResetTransition,
@@ -136,6 +137,8 @@ export function PlayDebug({
 }: {
   state: PlayDebugRef;
   stats?: LayoutStats;
+  /** Une composition posée dans /play/edit existe. */
+  hasComposition?: boolean;
   onLayoutChange: () => void;
   onSimulateSelect: () => void;
   onResetTransition: () => void;
@@ -372,7 +375,12 @@ export function PlayDebug({
       {activeTab === "global" && <GlobalTab state={state} />}
       {activeTab === "media" && <MediaTab state={state} onLayoutChange={onLayoutChange} />}
       {activeTab === "canvas" && (
-        <CanvasTab state={state} stats={stats} onLayoutChange={onLayoutChange} />
+        <CanvasTab
+          state={state}
+          stats={stats}
+          hasComposition={hasComposition}
+          onLayoutChange={onLayoutChange}
+        />
       )}
       {activeTab === "style" && <StyleTab state={state} onPanelChange={onTextLayoutChange} />}
       {activeTab === "animation" && (

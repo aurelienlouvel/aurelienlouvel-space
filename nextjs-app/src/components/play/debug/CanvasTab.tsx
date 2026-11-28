@@ -9,10 +9,12 @@ import { num, toggle } from "./controls";
 export function CanvasTab({
   state,
   stats,
+  hasComposition = false,
   onLayoutChange,
 }: {
   state: PlayDebugRef;
   stats?: LayoutStats;
+  hasComposition?: boolean;
   onLayoutChange: () => void;
 }) {
   const g = state.current.gravity;
@@ -31,6 +33,18 @@ export function CanvasTab({
 
   useControls("Canvas", () => ({
     Layout: folder({
+      ...(hasComposition
+        ? {
+            useComposition: {
+              label: "Composition /play/edit",
+              value: state.current.useComposition,
+              onChange: (v: boolean) => {
+                state.current.useComposition = v;
+                onLayoutChange();
+              },
+            },
+          }
+        : {}),
       Recompute: button(() => onLayoutChange()),
       targetAspect: layoutNum("targetAspect", { label: "Target aspect", min: 0.5, max: 3, step: 0.1 }),
       gap: layoutNum("gap", { label: "Min gap (px)", min: 20, max: 400, step: 10 }),

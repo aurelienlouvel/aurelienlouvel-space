@@ -49,6 +49,11 @@ import {
   type GravityParams,
 } from "./gravity-layout";
 import { containFit, type LayoutTile, type NeighborEntry } from "./layout-types";
+import {
+  buildCompositionTile,
+  maxScaleByArtifact,
+  type PlayComposition,
+} from "./play-composition";
 import { PlayLoader } from "./PlayLoader";
 import { CursorTrail } from "./CursorTrail";
 import { PlayCursor } from "./PlayCursor";
@@ -397,6 +402,8 @@ export type PlayDebugState = {
   style: { name: string };
   camera: CameraDebugParams;
   gravity: GravityParams;
+  /** Utilise la composition posée dans /play/edit quand elle existe (sinon : placement automatique). */
+  useComposition: boolean;
   pan: { dragThreshold: number; velocityWindowMs: number; friction: number };
   physics: PhysicsParams;
   transition: TransitionConfig;
@@ -1318,9 +1325,12 @@ function CameraRig({
 
 export function PlayCanvas({
   artifacts,
+  composition = null,
   active = true,
 }: {
   artifacts: PlayArtifact[];
+  /** Composition posée dans /play/edit ; sans elle, placement automatique. */
+  composition?: PlayComposition | null;
   /**
    * /play est la page affichée. Inactif, le canvas reste monté (la scène 3D
    * n'est jamais recréée) mais invisible, sans rendu et sans écouteurs.
@@ -1351,13 +1361,22 @@ export function PlayCanvas({
       wheelSpeed: 1,
     },
     cursor: { ...CURSOR_DEFAULTS },
-    background: { ...BACKGROUND_DEFAULTS },
+    background: composition
+      ? {
+          ...BACKGROUND_DEFAULTS,
+          dots: composition.dots.enabled,
+          dotSize: composition.dots.size,
+          dotSpacing: composition.dots.spacing,
+          dotOpacity: composition.dots.opacity,
+        }
+      : { ...BACKGROUND_DEFAULTS },
     shadow: { ...SHADOW_DEFAULTS },
     style: { name: "prism" },
     hover: { ...HOVER_DEFAULTS },
     shards: { ...SHARD_DEFAULTS },
     da: { ...DA_DEFAULTS },
     gravity: { ...GRAVITY_DEFAULTS },
+    useComposition: true,
     pan: {
       dragThreshold: DRAG_THRESHOLD,
       velocityWindowMs: VELOCITY_WINDOW_MS,
@@ -1493,6 +1512,11 @@ export function PlayCanvas({
   const [dynamicRatios, setDynamicRatios] = useState<Record<string, number>>({});
 
   const media = useMemo(() => artifacts.map(resolveArtifactMedia), [artifacts]);
+  const artifactIds = useMemo(() => artifacts.map((a) => a._id), [artifacts]);
+  const compositionScales = useMemo(
+    () => maxScaleByArtifact(composition, artifactIds),
+    [composition, artifactIds],
+  );
 
   // Détection dynamique du ratio réel des vidéos pour rattraper immédiatement
   // tout nouvel asset vidéo dont le ratio différerait ou ne serait pas encore en cache.
@@ -1685,11 +1709,11 @@ export function PlayCanvas({
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled) return;
-      const computedTile = buildGravityTile(
-        ratios,
-        gravityParams,
-        viewportAspect,
-      );
+      // La composition posée à la main passe en premier ; l'algorithme reste le fallback.
+      const computedTile =
+        (debug.current.useComposition
+          ? buildCompositionTile(composition, artifactIds, ratios)
+          : null) ?? buildGravityTile(ratios, gravityParams, viewportAspect);
       setTile(computedTile);
       setIsCalculated(true);
     }, 16);
@@ -1698,20 +1722,22 @@ export function PlayCanvas({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ratios, gravityParams, viewportAspect]);
+  }, [ratios, gravityParams, viewportAspect, composition, artifactIds]);
 
   const textureUrls = useMemo(
     () =>
       media.map((m, i) => {
         if (m.kind === "video") return playMediaUrl(m.url);
         const { width } = containFit(ratios[i], gravityParams.maxWidth, gravityParams.maxHeight);
+        // Une carte agrandie dans la composition demande une texture plus large.
+        const scale = Math.min(4, compositionScales[i] ?? 1);
         return playMediaUrl(
           buildImageUrl(m.ref, null, null, null, {
-            width: Math.round(width * RETINA_MULTIPLIER),
+            width: Math.round(width * scale * RETINA_MULTIPLIER),
           }),
         );
       }),
-    [media, ratios, gravityParams],
+    [media, ratios, gravityParams, compositionScales],
   );
 
   const primaryMedia = useMemo(() => {
@@ -2486,6 +2512,7 @@ export function PlayCanvas({
         <PlayDebug
           state={debug}
           stats={tile?.stats}
+          hasComposition={!!composition && composition.items.length > 0}
           onLayoutChange={handleLayoutChange}
           onSimulateSelect={handleSimulateSelect}
           onResetTransition={handleResetTransition}

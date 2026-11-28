@@ -148,6 +148,14 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   contour (ombre) ; canvas : layout + fond de points ; style : select « prism » ; animation : survol /
   ouverture / carte suivante, avec inspecteur et rejeu). Le code vit dans `components/play/debug/`.
   `window.__play` expose l'état.
+- Composition de /play : posée à la main dans `/play/edit` (`components/play/editor/`), un grand carré où
+  chaque artifact a position, échelle et rotation (degrés, sens horaire ; y vers le haut), répété en tuiles
+  sur /play. Stockée dans le singleton Sanity `playComposition`, avec les réglages du fond de points ;
+  `play-composition.ts` la convertit en tuile (`buildCompositionTile`). Sans élément posé, /play retombe sur
+  le placement automatique (`gravity-layout.ts`) ; `/play#debug` › Canvas › Layout permet de comparer les deux.
+  La sauvegarde passe par `POST /api/play-composition`, qui demande `SANITY_API_WRITE_TOKEN` (token Sanity
+  Editor) et `PLAY_EDITOR_PASSWORD` dans l'environnement ; sans eux, l'éditeur garde un brouillon local et
+  propose l'export JSON. L'échelle 1 = le gabarit du placement auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
 - Le curseur de /play est dessiné par `PlayCursor` (incliné selon la vitesse du pointeur par un ressort
   amorti sans retard, grossit au survol, rétrécit au clic). Il est rendu en portail dans `<body>` : la
   surface de /play est un contexte d'empilement, un curseur placé dedans passerait sous l'ActionBar.
