@@ -116,6 +116,12 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   courbe : `rewindDuration`, `rewindEasing` (onglet Animation › « 7 Retour »). Pendant qu'un projet est
   ouvert, les cartes derrière celle du dessus sont désaturées (`stackSaturation`, 0.45 ; 1 = couleurs
   d'origine).
+- Changer de carte dans un projet ouvert (`stepDeckPull`, `onWheel` / `onPointer*` de `PlayCanvas`) : au drag,
+  la carte suit le doigt sans résistance (`deckDragging`) ; à la relâche elle part si elle a été tirée au-delà
+  de `deckReleaseCommit` ou lancée (`deckFlickVelocity`), sinon elle revient ; un long drag enchaîne plusieurs
+  cartes. Au trackpad, un geste = une carte : la queue d'inertie est ignorée, mais un nouveau geste passe tout
+  de suite (pas de verrou). Molette à crans : un cran = une carte (`stepCooldown` entre deux). La carte qui
+  part repart de la hauteur où on l'a lâchée (`deckPullCommit`). Réglages : Animation › « Carte suivante ».
 - Fin du tortillement de la carte (après la vague d'ouverture) : elle revient à plat par un retour doux et
   non d'un coup (`twistSettleStart`, `twistSettle`, `twistSettleEasing`, `twistSettleBlend`, onglet
   Animation › « 4 Vague » ; `transition-presets.ts`). La carte du deck n'est plus inclinée par la souris au
