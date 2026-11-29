@@ -75,10 +75,12 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
     les rendre opaques. Sur la pastille (`nav/PlayPillPixels.tsx`, cases de 0.5rem, `--da-cell`), un champ
     dérive doucement quand la page est active et la vague de survol (`da-cell-wave`) allume puis éteint les
     pixels de gauche à droite ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
-  - le loader (`PlayLoader`) est cette même vague à l'échelle de la page : une grille de pixels irisés sur
-    tout l'écran que la vague balaie en boucle (`ld-wave`, CSS pur ; `da.loaderStrength` règle sa force)
-    jusqu'à ce que la scène soit prête (`isReady`), puis fondu. Ni barre, ni pourcentage. Il n'existe que
-    pendant le chargement : recharger la page pour le revoir après un réglage.
+  - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
+    colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
+    diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;
+    `da.loaderStrength` règle sa force) jusqu'à ce que la scène soit prête (`isReady`), puis fondu pendant
+    que les cartes poppent. Ni barre, ni pourcentage. Il n'existe que pendant le chargement : recharger la
+    page pour le revoir après un réglage.
   - au survol d'une carte, une bande blanche lumineuse la traverse (`ArtifactPlane`, réglage `waveGlow`) ;
     `waveIrid` la teinte d'un reflet irisé (0 = blanc pur, 1 = arc-en-ciel ; 0.5 par défaut).
   - les pixels du coin bas droit du panneau (`PanelPixels`) forment une forme tramée dans une grille de
@@ -126,7 +128,15 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   autour du pointeur (`dezoomAnchor`) ; réglages dans `/play#debug` › Global › Dezoom en mouvement.
 - La scène 3D vit dans le layout (`components/play/PlayHost.tsx`) : montée à la première visite de
   `/play`, puis gardée en vie (invisible, `frameloop="never"`) ; la page `/play` ne fait que lui passer
-  les artifacts via `<PlayMount>`. `html[data-play]` n'active les curseurs SVG de `/public/cursors`
+  les artifacts via `<PlayMount>`. Elle ne passe donc pas par les `<ViewTransition>` des autres pages et
+  joue sa propre entrée / sortie (`components/play/page-presence.ts`, `PagePresenceDriver`) : une grandeur
+  `runtime.page.presence` (0..1) avance vers 1 quand /play est la page et la scène prête, vers 0 sinon.
+  Entrée (premier chargement après le loader, ou retour) : les cartes de la mosaïque poppent du centre de
+  l'écran vers les bords avec un léger rebond, et la mosaïque se déploie autour du centre (zoom). Sortie :
+  l'inverse (les bords partent d'abord), puis la surface s'efface par-dessus la page qui arrive, déjà
+  cliquable. `shown` (PlayCanvas) garde le rendu actif le temps de la sortie ; la scène n'est remise au
+  repos qu'une fois la surface masquée, et revenir en pleine sortie repart de l'état courant. Réglages :
+  Global › « Transition de page » (`page.*`) ; `prefers-reduced-motion` coupe l'animation. `html[data-play]` n'active les curseurs SVG de `/public/cursors`
   (`globals.css`) que sur `/play` : partout ailleurs, curseur système.
 - Empilement des cartes : au seul `renderOrder`, jamais à la profondeur. Les matériaux des cartes (mosaïque,
   deck) n'ont ni `depthTest` ni `depthWrite`, et `applyCardTilt` reste un warp 2D (z = 0) : un z réel
