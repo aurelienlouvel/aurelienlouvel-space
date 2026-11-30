@@ -26,20 +26,16 @@ function ToolGrid({ tools }: { tools: ToolItem[] }) {
   );
 }
 
-/** Un groupe large (plus de deux colonnes de logos) prend deux colonnes de la grille. */
-function isWide(count: number) {
-  return Math.ceil(count / 2) > 2;
-}
-
 /**
  * La section Tools : des petits groupes (couleur de fond, nom en petit centré
  * en bas du cadre, en Geist Mono) dans l'ordre du Studio. Les outils rangés
  * dans aucun groupe suivent, sans fond ni nom.
  *
- * Une grille régulière (quatre colonnes, deux en mobile) : un groupe large
- * prend deux colonnes, un petit groupe une seule, qui fait donc office de
- * largeur minimum. Les petits groupes viennent combler les trous
- * (`grid-flow-row-dense`), et les cadres d'une même ligne ont la même hauteur.
+ * Chaque cadre épouse sa grille de logos, avec le même padding tout autour :
+ * seuls les logos donnent la largeur. Le nom ne l'élargit jamais (largeur
+ * nulle, `min-w-full`) : s'il est plus long que la grille, il déborde de
+ * part et d'autre, centré. Les cadres s'enchaînent en `flex-wrap`, et ceux
+ * d'une même ligne ont la même hauteur.
  */
 export function ToolGroups({
   groups,
@@ -56,22 +52,21 @@ export function ToolGroups({
 
   return (
     <TooltipProvider>
-      <div className="grid grid-flow-row-dense grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      <div className="flex flex-wrap gap-3 sm:gap-4">
         {filled.map((group) => {
           const groupTools = group.tools ?? [];
           return (
             <figure
               key={group._id}
               className={cn(
-                "flex min-w-0 flex-col items-center justify-between gap-4 rounded-3xl p-5 pb-4",
-                isWide(groupTools.length) && "col-span-2",
+                "flex flex-col items-center justify-between gap-4 rounded-3xl p-5 pb-4",
                 group.color ? `bg-${group.color}-50` : "bg-stone-50",
               )}
             >
               <ToolGrid tools={groupTools} />
               <figcaption
                 className={cn(
-                  "font-mono text-xs",
+                  "flex w-0 min-w-full justify-center whitespace-nowrap font-mono text-xs",
                   group.color ? `text-${group.color}-700` : "text-stone-500",
                 )}
               >
@@ -83,7 +78,7 @@ export function ToolGroups({
         {loose.length > 0 && (
           <div
             className={cn(
-              "col-span-2 flex justify-center sm:col-span-4 sm:justify-start",
+              "flex basis-full justify-center sm:justify-start",
               filled.length > 0 && "p-5",
             )}
           >
