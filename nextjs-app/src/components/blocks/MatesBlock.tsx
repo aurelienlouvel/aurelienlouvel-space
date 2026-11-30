@@ -22,7 +22,17 @@ function seededRotation(key: string): number {
   return ((h & 0xff) / 255) * 6 - 3; // -3° to +3°
 }
 
-export function MatesBlock({ mates }: { mates: Mate[] }) {
+/**
+ * `size` : « md » (page projet) ou « lg » (panneau de /play), des cartes plus grandes.
+ * Au survol, la carte grossit jusqu'à la même taille dans les deux cas.
+ */
+const SIZES = {
+  md: { avatar: "!h-12 rounded-lg after:rounded-lg", corner: "rounded-lg", hoverScale: 1.6 },
+  lg: { avatar: "!h-16 !w-11 rounded-xl after:rounded-xl", corner: "rounded-xl", hoverScale: 1.25 },
+} as const;
+
+export function MatesBlock({ mates, size = "md" }: { mates: Mate[]; size?: keyof typeof SIZES }) {
+  const sz = SIZES[size];
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const filtered = mates.filter((m) => m.person != null);
 
@@ -57,18 +67,18 @@ export function MatesBlock({ mates }: { mates: Mate[] }) {
             <motion.div
               animate={{
                 rotate: isHovered ? 0 : baseRotation,
-                scale: isHovered ? 1.6 : 1,
+                scale: isHovered ? sz.hoverScale : 1,
               }}
               transition={SPRING}
               className="cursor-pointer [filter:drop-shadow(0_1px_4px_rgb(0_0_0/0.08))]"
             >
-              <Avatar className="!h-12 rounded-lg ring-2 ring-white after:rounded-lg">
+              <Avatar className={`${sz.avatar} ring-2 ring-white`}>
                 <AvatarImage
                   src={person.avatarUrl ?? undefined}
                   alt={fullName}
-                  className="aspect-auto rounded-lg"
+                  className={`aspect-auto ${sz.corner}`}
                 />
-                <AvatarFallback className="rounded-lg">
+                <AvatarFallback className={sz.corner}>
                   {initials}
                 </AvatarFallback>
               </Avatar>
