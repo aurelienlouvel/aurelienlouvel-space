@@ -881,13 +881,15 @@ export function SecondaryGalleryPlanes({
           // Carte qui part (ou qui revient, en rewind) : de la course de traction à
           // la distance de lancer, dans le cap figé au changement.
           const u = -d;
-          const reach = liftWorld * (1 - u) + throwWorld * u;
+          // Elle repart de la hauteur où on l'a lâchée (`deckPullCommit`) : pas de saut.
+          const from = tr.deckPullCommit;
+          const reach = liftWorld * from * (1 - u) + throwWorld * u;
           const aim = tr.deckAimCommit;
           posX += aim.x * reach;
           posY += aim.y * reach;
           roll += aim.x * spinRad * u;
           // La désagrégation poursuit celle de la traction jusqu'à la disparition.
-          dissolve = Math.min(1, dissolveAmount * (1 - u) + 1.05 * u);
+          dissolve = Math.min(1, dissolveAmount * from * (1 - u) + 1.05 * u);
           dissolveX = aim.x;
           dissolveY = aim.y;
         } else {

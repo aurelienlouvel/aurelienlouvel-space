@@ -504,6 +504,10 @@ export type PlayRuntimeState = {
     deckAimCommit: { x: number; y: number };
     /** Vecteur de drag cumulé depuis le début du geste (px écran). */
     deckDrag: { x: number; y: number };
+    /** Un doigt (ou la souris) tient la carte : elle suit le geste 1:1 et ne retombe pas. */
+    deckDragging: boolean;
+    /** Traction affichée au moment du changement de carte : la carte qui part repart de là, sans saut. */
+    deckPullCommit: number;
     /** Rewind : avancement 0..1 (avant courbe), état d'où il part (t de la timeline, position du deck). */
     rewindU: number;
     rewindFromT: number;
@@ -575,6 +579,7 @@ export function startPlayback(rc: PlayRuntimeState, pointIndex: number) {
   rc.transition.rewindU = 0;
   rc.transition.deckPullRaw = 0;
   rc.transition.deckPullShown = 0;
+  rc.transition.deckDragging = false;
   rc.transition.deckLockUntil = 0;
   rc.transition.passed = false;
   rc.transition.releaseAt = null;
@@ -612,6 +617,7 @@ export function applyResetTransition(rc: PlayRuntimeState) {
     tr.targetColumnScrollY = tr.rewindFromDeck;
     tr.deckPullRaw = 0;
     tr.deckPullShown = 0;
+    tr.deckDragging = false;
     tr.deckFreeze = null;
     tr.rewinding = true;
     tr.phase = "playing";
@@ -709,6 +715,10 @@ const DEFAULT_NEIGHBOR_K = 6;
 
 // ── Ouverture — pan ───────────────────────────────────────────────────────
 const DRAG_THRESHOLD = 6;
+/** Fenêtre (ms) sur laquelle on mesure la vitesse d'un lancer de carte. */
+const DECK_FLICK_WINDOW_MS = 90;
+/** Pause (ms) entre deux événements de molette au-delà de laquelle c'est un nouveau geste. */
+const WHEEL_GESTURE_GAP_MS = 140;
 const VELOCITY_WINDOW_MS = 80;
 const INERTIA_FRICTION = -6;
 const VELOCITY_EPSILON = 0.0001;
@@ -903,9 +913,12 @@ function resistCurve(x: number, power: number): number {
 }
 
 /**
- * Traction du deck : le geste s'accumule dans `deckPullRaw`, la carte suit la
- * courbe de résistance, retombe si on lâche avant le seuil, et au seuil elle
- * part (changement de carte). Retourne le sens du changement (-1, 0, 1).
+ * Traction du deck. Le geste s'accumule dans `deckPullRaw` (|1| = une carte).
+ * - Au drag, la carte suit le doigt sans courbe ni retard ; au-delà du seuil elle
+ *   part et le reste du geste tire déjà la suivante (on peut enchaîner d'un trait).
+ *   La relâche décide (cf. `onPointerUp`) : assez tirée ou lancée, elle part.
+ * - À la molette, une résistance légère, et la carte retombe dès que le geste s'arrête.
+ * Retourne le sens du changement (-1, 0, 1).
  */
 function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConfig, dt: number): number {
   const now = performance.now();
@@ -915,19 +928,23 @@ function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConf
     committed = Math.sign(tr.deckPullRaw);
     tr.deckAimCommit.x = tr.deckAim.x;
     tr.deckAimCommit.y = tr.deckAim.y;
+    tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
     tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + committed;
-    tr.deckPullRaw = 0;
-    tr.deckLockUntil = now + config.stepCooldown * 1000;
+    // Au drag, le surplus du geste reste : la carte suivante est déjà en main.
+    tr.deckPullRaw = tr.deckDragging ? tr.deckPullRaw - committed : 0;
   } else if (
     tr.deckFreeze === null &&
+    !tr.deckDragging &&
     Math.abs(tr.deckPullRaw) > 0.0005 &&
     now - tr.deckInputAt > config.deckHold * 1000
   ) {
     // Geste relâché avant le seuil : la carte redescend.
     tr.deckPullRaw = dampTowards(tr.deckPullRaw, 0, config.deckRelease, dt);
   }
-  const target = Math.sign(tr.deckPullRaw) * resistCurve(Math.abs(tr.deckPullRaw), config.deckResist);
-  tr.deckPullShown = dampTowards(tr.deckPullShown, target, 22, dt);
+  const raw = Math.abs(tr.deckPullRaw);
+  const target = Math.sign(tr.deckPullRaw) * (tr.deckDragging ? raw : resistCurve(raw, config.deckResist));
+  // Au doigt, pas de lissage perceptible : la carte colle au geste.
+  tr.deckPullShown = dampTowards(tr.deckPullShown, target, tr.deckDragging ? 60 : 26, dt);
   if (Math.abs(tr.deckPullShown) < 0.0005) tr.deckPullShown = 0;
   return committed;
 }
@@ -1416,6 +1433,8 @@ export function PlayCanvas({
       deckAim: { x: 0, y: 1 },
       deckAimCommit: { x: 0, y: 1 },
       deckDrag: { x: 0, y: 0 },
+      deckDragging: false,
+      deckPullCommit: 1,
       rewindU: 0,
       rewindFromT: 0,
       rewindFromDeck: 0,
@@ -1607,6 +1626,7 @@ export function PlayCanvas({
     rc.transition.targetColumnScrollY = 0;
     rc.transition.deckPullRaw = 0;
     rc.transition.deckPullShown = 0;
+    rc.transition.deckDragging = false;
     rc.repulsor.active = false;
     rc.repulsor.pointIndex = -1;
     rc.hovered = null;
@@ -1943,6 +1963,8 @@ export function PlayCanvas({
 
   // ── Pan : molette + drag, avec inertie à la relâche ──────────────────────
   useEffect(() => {
+    // Geste de molette en cours (cf. `onWheel`, vue détail).
+    const wheel = { lastAt: 0, lastMag: 0, lastSign: 0, spent: false };
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -1975,13 +1997,36 @@ export function PlayCanvas({
           : (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
         const now = performance.now();
         const tr = runtime.current.transition;
-        // Pendant un rewind, les gestes ne conduisent plus rien.
-        if (tr.rewinding) return;
-        // Après un changement de carte, les gestes (et l'inertie du trackpad) sont ignorés un instant.
-        if (now < tr.deckLockUntil) return;
-        // Chaque cran fait monter la carte : le seuil s'atteint en cumulant `deckPullDistance` px.
+        // Pendant un rewind (ou une carte tenue au doigt), la molette ne conduit rien.
+        if (tr.rewinding || tr.deckDragging || deltaVal === 0) return;
+        const mag = Math.abs(deltaVal);
+        const sign = Math.sign(deltaVal);
+        // Un nouveau geste : une pause, un changement de sens, ou une relance (le
+        // delta remonte alors que l'inertie du trackpad, elle, ne fait que décroître).
+        const fresh =
+          now - wheel.lastAt > WHEEL_GESTURE_GAP_MS ||
+          sign !== wheel.lastSign ||
+          mag > wheel.lastMag * 1.6 + 4;
+        wheel.lastAt = now;
+        wheel.lastMag = mag;
+        wheel.lastSign = sign;
+        if (fresh) wheel.spent = false;
+        // La queue d'inertie du geste qui vient de tourner une carte ne tourne pas la suivante,
+        // mais un nouveau geste passe tout de suite : plus de verrou à attendre.
+        if (wheel.spent) return;
+        tr.deckDrag.x = 0;
+        tr.deckDrag.y = 0;
+        if (e.deltaMode !== 0 || (mag >= 100 && Number.isInteger(deltaVal) && e.deltaX === 0)) {
+          // Molette à crans : un cran = une carte, avec un court délai pour la molette qu'on fait rouler.
+          if (now < tr.deckLockUntil) return;
+          tr.deckPullRaw = sign;
+          tr.deckInputAt = now;
+          return;
+        }
+        // Trackpad : la carte monte avec le geste, le seuil s'atteint en cumulant `deckPullDistance` px.
         tr.deckPullRaw += deltaVal / Math.max(80, debug.current.transition.deckPullDistance);
         tr.deckInputAt = now;
+        if (Math.abs(tr.deckPullRaw) >= 1) wheel.spent = true;
         return;
       }
 
@@ -2010,6 +2055,10 @@ export function PlayCanvas({
         dragMoved.current = false;
         startX = lastX = e.clientX;
         startY = lastY = e.clientY;
+        recent.length = 0;
+        recent.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        runtime.current.transition.deckDrag.x = 0;
+        runtime.current.transition.deckDrag.y = 0;
         return;
       }
       dragging = true;
@@ -2032,28 +2081,33 @@ export function PlayCanvas({
       if (!dragging) return;
 
       if (curPhase === "isolated") {
+        const trd = runtime.current.transition;
+        const now = performance.now();
+        recent.push({ x: e.clientX, y: e.clientY, t: now });
+        while (recent.length > 1 && now - recent[0].t > DECK_FLICK_WINDOW_MS) recent.shift();
         if (!dragMoved.current) {
           const threshold = debug.current.pan.dragThreshold;
-          if (Math.abs(e.clientX - startX) >= threshold || Math.abs(e.clientY - startY) >= threshold) {
-            dragMoved.current = true;
-          }
+          if (Math.abs(e.clientX - startX) < threshold && Math.abs(e.clientY - startY) < threshold) return;
+          dragMoved.current = true;
+          // La carte est prise en main : on repart du point de départ, sans perdre le seuil.
+          lastX = startX;
+          lastY = startY;
+          if (!trd.rewinding) trd.deckDragging = true;
         }
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
+        if (!trd.deckDragging) return;
         const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
         const moveDelta = isDesktopLayout ? dy : dx;
-        const pxPerCard = debug.current.transition.dragPxPerCard ?? 320;
-        const trd = runtime.current.transition;
-        if (dragMoved.current && !trd.rewinding && performance.now() >= trd.deckLockUntil) {
-          // Glisser vers le haut = carte suivante, avec la même résistance que la molette.
-          trd.deckPullRaw -= moveDelta / pxPerCard;
-          trd.deckInputAt = performance.now();
-          // Le geste donne aussi sa direction à la carte (elle suit le doigt).
-          trd.deckDrag.x += dx;
-          trd.deckDrag.y += dy;
-        }
+        const pxPerCard = Math.max(60, debug.current.transition.dragPxPerCard ?? 260);
+        // Glisser vers le haut = carte suivante. La carte suit le doigt, sans résistance.
+        trd.deckPullRaw -= moveDelta / pxPerCard;
+        trd.deckInputAt = now;
+        // Le geste donne aussi sa direction à la carte (elle suit le doigt).
+        trd.deckDrag.x += dx;
+        trd.deckDrag.y += dy;
         return;
       }
 
@@ -2104,10 +2158,31 @@ export function PlayCanvas({
         curPhase === "playing" ||
         curPhase === "returning"
       ) {
+        const trd = runtime.current.transition;
+        if (trd.deckDragging) {
+          trd.deckDragging = false;
+          if (!trd.rewinding) {
+            // La relâche décide : une carte lancée part, une carte assez tirée aussi,
+            // sinon elle revient tout de suite en place.
+            const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
+            let fling = 0;
+            if (recent.length >= 2) {
+              const first = recent[0];
+              const last = recent[recent.length - 1];
+              const dt = last.t - first.t;
+              const fresh = performance.now() - last.t < DECK_FLICK_WINDOW_MS;
+              if (dt > 5 && fresh) fling = -((isDesktopLayout ? last.y - first.y : last.x - first.x) / dt);
+            }
+            const flick = debug.current.transition.deckFlickVelocity ?? 0.35;
+            const commitAt = debug.current.transition.deckReleaseCommit ?? 0.28;
+            if (Math.abs(fling) >= flick) trd.deckPullRaw = Math.sign(fling);
+            else if (Math.abs(trd.deckPullRaw) >= commitAt) trd.deckPullRaw = Math.sign(trd.deckPullRaw);
+            else trd.deckInputAt = 0;
+          }
+        }
         dragging = false;
         dragMoved.current = false;
-        runtime.current.transition.deckDrag.x = 0;
-        runtime.current.transition.deckDrag.y = 0;
+        recent.length = 0;
         return;
       }
       if (dragging && dragMoved.current && recent.length >= 2) {
@@ -2235,6 +2310,8 @@ export function PlayCanvas({
         if (Math.abs(tr.columnScrollY - tr.targetColumnScrollY) < 0.05) {
           tr.deckAimCommit.x = 0;
           tr.deckAimCommit.y = next;
+          // La carte part de sa place (pas de traction au clavier) : sans saut.
+          tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
         }
         tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + next;
         return;
