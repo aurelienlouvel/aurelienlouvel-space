@@ -178,6 +178,9 @@ export function ActionBar() {
     timerRef.current = setTimeout(() => setToast(null), 1100);
   };
 
+  // L'éditeur de /play occupe tout l'écran et a son propre bouton pour sortir.
+  if (pathname.startsWith("/play/edit")) return null;
+
   return (
     <div
       className="fixed bottom-12 inset-x-0 z-50 flex justify-center pointer-events-none px-3"

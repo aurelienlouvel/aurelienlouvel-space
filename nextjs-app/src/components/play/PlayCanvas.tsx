@@ -50,6 +50,11 @@ import {
   type GravityParams,
 } from "./gravity-layout";
 import { containFit, type LayoutTile, type NeighborEntry } from "./layout-types";
+import {
+  buildCompositionTile,
+  maxScaleByArtifact,
+  type PlayComposition,
+} from "./play-composition";
 import { PlayLoader } from "./PlayLoader";
 import {
   PAGE_PRESENCE_DEFAULTS,
@@ -405,6 +410,8 @@ export type PlayDebugState = {
   style: { name: string };
   camera: CameraDebugParams;
   gravity: GravityParams;
+  /** Utilise la composition posée dans /play/edit quand elle existe (sinon : placement automatique). */
+  useComposition: boolean;
   pan: { dragThreshold: number; velocityWindowMs: number; friction: number };
   physics: PhysicsParams;
   transition: TransitionConfig;
@@ -1415,9 +1422,12 @@ function PagePresenceDriver({
 
 export function PlayCanvas({
   artifacts,
+  composition = null,
   active = true,
 }: {
   artifacts: PlayArtifact[];
+  /** Composition posée dans /play/edit ; sans elle, placement automatique. */
+  composition?: PlayComposition | null;
   /**
    * /play est la page affichée. En quittant la page, la scène joue sa sortie (les
    * cartes « dépoppent », la surface s'efface par-dessus la page qui arrive), puis le
@@ -1464,13 +1474,22 @@ export function PlayCanvas({
       wheelSpeed: 1,
     },
     cursor: { ...CURSOR_DEFAULTS },
-    background: { ...BACKGROUND_DEFAULTS },
+    background: composition
+      ? {
+          ...BACKGROUND_DEFAULTS,
+          dots: composition.dots.enabled,
+          dotSize: composition.dots.size,
+          dotSpacing: composition.dots.spacing,
+          dotOpacity: composition.dots.opacity,
+        }
+      : { ...BACKGROUND_DEFAULTS },
     shadow: { ...SHADOW_DEFAULTS },
     style: { name: "prism" },
     hover: { ...HOVER_DEFAULTS },
     shards: { ...SHARD_DEFAULTS },
     da: { ...DA_DEFAULTS },
     gravity: { ...GRAVITY_DEFAULTS },
+    useComposition: true,
     pan: {
       dragThreshold: DRAG_THRESHOLD,
       velocityWindowMs: VELOCITY_WINDOW_MS,
@@ -1610,6 +1629,11 @@ export function PlayCanvas({
   const [dynamicRatios, setDynamicRatios] = useState<Record<string, number>>({});
 
   const media = useMemo(() => artifacts.map(resolveArtifactMedia), [artifacts]);
+  const artifactIds = useMemo(() => artifacts.map((a) => a._id), [artifacts]);
+  const compositionScales = useMemo(
+    () => maxScaleByArtifact(composition, artifactIds),
+    [composition, artifactIds],
+  );
 
   // Détection dynamique du ratio réel des vidéos pour rattraper immédiatement
   // tout nouvel asset vidéo dont le ratio différerait ou ne serait pas encore en cache.
@@ -1807,11 +1831,11 @@ export function PlayCanvas({
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled) return;
-      const computedTile = buildGravityTile(
-        ratios,
-        gravityParams,
-        viewportAspect,
-      );
+      // La composition posée à la main passe en premier ; l'algorithme reste le fallback.
+      const computedTile =
+        (debug.current.useComposition
+          ? buildCompositionTile(composition, artifactIds, ratios)
+          : null) ?? buildGravityTile(ratios, gravityParams, viewportAspect);
       setTile(computedTile);
       setIsCalculated(true);
     }, 16);
@@ -1820,20 +1844,22 @@ export function PlayCanvas({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ratios, gravityParams, viewportAspect]);
+  }, [ratios, gravityParams, viewportAspect, composition, artifactIds]);
 
   const textureUrls = useMemo(
     () =>
       media.map((m, i) => {
         if (m.kind === "video") return playMediaUrl(m.url);
         const { width } = containFit(ratios[i], gravityParams.maxWidth, gravityParams.maxHeight);
+        // Une carte agrandie dans la composition demande une texture plus large.
+        const scale = Math.min(4, compositionScales[i] ?? 1);
         return playMediaUrl(
           buildImageUrl(m.ref, null, null, null, {
-            width: Math.round(width * RETINA_MULTIPLIER),
+            width: Math.round(width * scale * RETINA_MULTIPLIER),
           }),
         );
       }),
-    [media, ratios, gravityParams],
+    [media, ratios, gravityParams, compositionScales],
   );
 
   const primaryMedia = useMemo(() => {
@@ -2616,51 +2642,58 @@ export function PlayCanvas({
                 </motion.div>
               )}
 
-              {selectedArtifactDetail.description && (
-                <motion.div
-                  variants={DETAIL_ITEM_VARIANTS}
-                  className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
-                >
-                  {selectedArtifactDetail.description}
-                </motion.div>
-              )}
-
-              {/* Date, rôles, collaborateurs : les uns sous les autres. Les mates
-                  sont en dernier, pour que leur carte de survol ne cache rien. */}
+              {/* Rôle(s) et timeline côte à côte, puis la description, puis les mates :
+                  en dernier, pour que leur carte de survol ne cache rien. */}
               <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
-                {selectedArtifactDetail.startDate && (
-                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                    <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
-                      <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
-                      timeline
-                    </div>
-                    <DateAgo
-                      date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
-                      ongoing={!selectedArtifactDetail.endDate}
-                    >
-                      <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
-                        {(() => {
-                          const start = formatMonth(selectedArtifactDetail.startDate);
-                          const end = selectedArtifactDetail.endDate
-                            ? formatMonth(selectedArtifactDetail.endDate)
-                            : "Present";
-                          if (start === end) return start;
-                          return (
-                            <>
-                              {start}
-                              <span className="px-2 font-semibold text-stone-500">→</span>
-                              {end}
-                            </>
-                          );
-                        })()}
-                      </p>
-                    </DateAgo>
-                  </motion.div>
+                {/* Rôle(s) puis timeline, sur une même ligne (retour à la ligne si
+                    la place manque). */}
+                {(selectedArtifactDetail.startDate ||
+                  (selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0)) && (
+                  <div className="flex flex-wrap items-start gap-x-10 gap-y-7">
+                    {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
+                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                        <RoleBlock roles={selectedArtifactDetail.roles} />
+                      </motion.div>
+                    )}
+
+                    {selectedArtifactDetail.startDate && (
+                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                        <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
+                          <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
+                          timeline
+                        </div>
+                        <DateAgo
+                          date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
+                          ongoing={!selectedArtifactDetail.endDate}
+                        >
+                          <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
+                            {(() => {
+                              const start = formatMonth(selectedArtifactDetail.startDate);
+                              const end = selectedArtifactDetail.endDate
+                                ? formatMonth(selectedArtifactDetail.endDate)
+                                : "Present";
+                              if (start === end) return start;
+                              return (
+                                <>
+                                  {start}
+                                  <span className="px-2 font-semibold text-stone-500">→</span>
+                                  {end}
+                                </>
+                              );
+                            })()}
+                          </p>
+                        </DateAgo>
+                      </motion.div>
+                    )}
+                  </div>
                 )}
 
-                {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
-                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                    <RoleBlock roles={selectedArtifactDetail.roles} />
+                {selectedArtifactDetail.description && (
+                  <motion.div
+                    variants={DETAIL_ITEM_VARIANTS}
+                    className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
+                  >
+                    {selectedArtifactDetail.description}
                   </motion.div>
                 )}
 
@@ -2686,6 +2719,7 @@ export function PlayCanvas({
         <PlayDebug
           state={debug}
           stats={tile?.stats}
+          hasComposition={!!composition && composition.items.length > 0}
           onLayoutChange={handleLayoutChange}
           onSimulateSelect={handleSimulateSelect}
           onResetTransition={handleResetTransition}

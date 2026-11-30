@@ -10,7 +10,7 @@ import {
   awardsQuery,
   toolsQuery,
   toolGroupsQuery,
-  SOCIAL_PLATFORM_ORDER,
+  SOCIAL_PLATFORMS,
   type Profile,
   type ProfileStory,
   type ExperienceItem,
@@ -258,12 +258,13 @@ export default async function InfoPage() {
       ? stories.map((story) => resolveStorySlide(story))
       : [Promise.resolve(EMPTY_PHOTO_SLIDE)];
 
-  // Une entrée par plateforme, dans un ordre fixe ; une plateforme sans URL
-  // dans Sanity n'est simplement pas affichée.
-  const socials = SOCIAL_PLATFORM_ORDER.flatMap((platform) => {
-    const social = profile.socials?.find((s) => s.platform === platform);
-    return social ? [social] : [];
-  });
+  // Une entrée par plateforme, dans l'ordre de Sanity ; une plateforme sans
+  // URL dans Sanity n'est simplement pas affichée.
+  const socials = (profile.socials ?? []).filter(
+    (social, index, all) =>
+      SOCIAL_PLATFORMS.includes(social.platform) &&
+      all.findIndex((s) => s.platform === social.platform) === index,
+  );
   // Côté choisi dans Sanity ; sans choix, à gauche.
   const leftSocials = socials.filter((s) => s.side !== "right");
   const rightSocials = socials.filter((s) => s.side === "right");

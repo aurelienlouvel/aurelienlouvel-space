@@ -276,8 +276,11 @@ export function TimelineEntry({
     };
   }, [open, setOpenId]);
 
+  // Toute l'entrée est cliquable (ligne, description, marges) ; un clic sur un
+  // lien s'arrête au lien, et une sélection de texte n'ouvre ni ne ferme rien.
   function toggle() {
     if (!expandable) return;
+    if (window.getSelection()?.toString()) return;
     if (open) {
       setOpenId(null);
     } else {
@@ -290,8 +293,10 @@ export function TimelineEntry({
     <div
       ref={rootRef}
       data-open={expanded ? "" : undefined}
+      onClick={toggle}
       style={open && tint ? { backgroundColor: tint } : undefined}
       className={cn(
+        expandable && "cursor-pointer",
         "group/entry relative rounded-2xl transition-[background-color,scale] duration-300",
         "hover:bg-stone-50 data-[open]:bg-stone-50",
         "not-data-[open]:hover:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:scale-100",
@@ -306,17 +311,10 @@ export function TimelineEntry({
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={trackTitle}
-          onClick={toggle}
           className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-stone-300 disabled:cursor-default"
         />
-        {/* Le clic sur la ligne passe par ici ; le bouton porte l'état pour le clavier et les lecteurs d'écran. */}
-        <div
-          onClick={toggle}
-          className={cn(
-            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4",
-            expandable && "cursor-pointer",
-          )}
-        >
+        {/* Le clic remonte jusqu'au cadre ; le bouton porte l'état pour le clavier et les lecteurs d'écran. */}
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4">
           <span className="row-span-2 flex flex-col items-center">
             <TimelineLogo name={org.name} logoUrl={org.logoUrl} />
             {logoAside && (

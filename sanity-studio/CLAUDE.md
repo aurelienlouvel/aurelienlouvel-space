@@ -18,6 +18,7 @@ node_modules/.bin/sanity build && node_modules/.bin/sanity deploy --no-build --u
 | `project` | title, slug, thumbnail (file image/vidéo), description, organisation, startDate, endDate, tags[], roles[], contributors[], redirectUrl, sections[] |
 | `organisation` | name, logo (image), description, websiteUrl |
 | `tag` / `role` | name, icon (nom HugeIcon), color (valeur Tailwind ex: `red-300`) |
+| `playComposition` | singleton : size, items[] (artifact, x, y, scale, rotation), dots — édité visuellement sur le site dans `/play/edit` |
 | `person` | firstName, lastName, avatar (image), linkedinUrl |
 
 ## Conventions
