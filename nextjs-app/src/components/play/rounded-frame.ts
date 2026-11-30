@@ -38,9 +38,9 @@ float pixelWidth(vec2 p) {
 /**
  * Lissage des coins façon Apple (« squircle ») : 0 = arc de cercle classique,
  * 1 = très lissé. Un seul objet uniform partagé par tous les shaders arrondis,
- * donc un réglage du debug les met à jour d'un coup. 0.32 = 32 %.
+ * donc un réglage du debug les met à jour d'un coup. 0.12 = 12 %.
  */
-export const CORNER_SMOOTHING: IUniform<number> = { value: 0.32 };
+export const CORNER_SMOOTHING: IUniform<number> = { value: 0.12 };
 
 /**
  * `sdRoundedRect` à coins lissés : la norme L-n (n > 2) remplace la distance
@@ -137,4 +137,24 @@ export function uniformsOf<T>(material: Material | null): T | null {
  */
 export function clampRadius(radius: number, width: number, height: number) {
   return Math.min(radius, Math.min(width, height) / 2);
+}
+
+/**
+ * Recadrage « cover » d'un média dans un cadre d'un autre ratio, comme `object-fit: cover`.
+ *
+ * Écrit dans `target` (le `uMapScale` du matériau) l'échelle à donner aux UV, centrés sur 0.5, pour que
+ * le média remplisse le cadre sans se déformer : le surplus est rogné sur la hauteur quand le cadre est
+ * plus large que le média, sur la largeur sinon. Continu en fonction du cadre (la carte qui rentre dans
+ * sa tuile s'ajuste image par image), et exactement (1, 1) quand les deux ratios sont égaux, donc une
+ * carte qui épouse son média ne bouge pas d'un pixel.
+ */
+export function setCoverScale(
+  target: { set(x: number, y: number): unknown },
+  rectRatio: number,
+  mediaRatio: number,
+) {
+  const k = rectRatio / Math.max(0.01, mediaRatio);
+  if (!(k > 0) || Math.abs(k - 1) < 0.0005) target.set(1, 1);
+  else if (k > 1) target.set(1, 1 / k);
+  else target.set(k, 1);
 }
