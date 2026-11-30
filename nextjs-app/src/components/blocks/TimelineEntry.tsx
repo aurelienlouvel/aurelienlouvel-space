@@ -110,6 +110,42 @@ function displayUrl(url: string) {
 }
 
 /**
+ * L'adresse d'un site (sans `https://`), avec une flèche, ouverte dans un nouvel
+ * onglet. Le clic ne remonte pas jusqu'à la ligne (pas de dépliage).
+ */
+export function WebsiteLink({
+  url,
+  focusable = true,
+}: {
+  url: string;
+  focusable?: boolean;
+}) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      tabIndex={focusable ? undefined : -1}
+      onClick={(event) => {
+        event.stopPropagation();
+        posthog.capture("organization_website_clicked");
+      }}
+      className="group/link relative inline-flex items-center gap-0.5 self-start rounded-md text-sm font-medium text-stone-500 underline decoration-transparent underline-offset-4 transition-colors duration-150 outline-none hover:text-stone-900 hover:decoration-stone-300 focus-visible:ring-2 focus-visible:ring-stone-300"
+    >
+      {displayUrl(url)}
+      <HugeiconsIcon
+        icon={ArrowUpRight01Icon}
+        size={14}
+        strokeWidth={2}
+        aria-hidden="true"
+        className="text-stone-400 transition-[color,translate] duration-150 group-hover/link:-translate-y-px group-hover/link:translate-x-px group-hover/link:text-stone-800"
+      />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  );
+}
+
+/**
  * Une seule ligne de temps : à l'ouverture, la hauteur s'ouvre et le contenu
  * arrive presque aussitôt, en légère cascade ; à la fermeture, il s'efface
  * vite pendant que la hauteur se replie. Ce qui n'appartient qu'à la ligne
@@ -222,6 +258,7 @@ export function TimelineEntry({
   aside,
   summary,
   logoAside,
+  staticRow = false,
   className,
 }: {
   id: string;
@@ -238,6 +275,11 @@ export function TimelineEntry({
   summary?: ReactNode;
   /** Sous le logo, fermée seulement (le fil d'un groupe). */
   logoAside?: ReactNode;
+  /**
+   * La ligne reste telle quelle à l'ouverture (Side projects) : `aside` et
+   * `summary` ne s'effacent pas, et seul le contenu des postes se déplie.
+   */
+  staticRow?: boolean;
   /** Classes du cadre (marges, espacement). */
   className?: string;
 }) {
@@ -273,6 +315,7 @@ export function TimelineEntry({
   }, [open, setOpenId]);
 
   function toggle() {
+    if (!expandable) return;
     if (open) {
       setOpenId(null);
     } else {
@@ -283,10 +326,12 @@ export function TimelineEntry({
 
   const rowName = primary ?? org.name;
   const swapsName = rowName !== org.name;
-  const state = open ? "hidden" : "shown";
+  const state = open && !staticRow ? "hidden" : "shown";
   const visibleRoles = roles.filter(
     (role) => role.title || role.startDate || hasDescription(role.description),
   );
+  // Rien à déplier (side project sans description) : la ligne ne s'ouvre pas.
+  const expandable = visibleRoles.length > 0;
 
   return (
     <div
@@ -303,16 +348,20 @@ export function TimelineEntry({
         <button
           ref={buttonRef}
           type="button"
+          disabled={!expandable}
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={trackTitle}
           onClick={toggle}
-          className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-stone-300"
+          className="absolute -inset-4 cursor-pointer rounded-2xl disabled:cursor-default outline-none focus-visible:ring-2 focus-visible:ring-stone-300"
         />
         {/* Le clic sur la ligne passe par ici ; le bouton porte l'état pour le clavier et les lecteurs d'écran. */}
         <div
           onClick={toggle}
-          className="relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4"
+          className={cn(
+            "relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4",
+            expandable && "cursor-pointer",
+          )}
         >
           <span className="contents">
             <span className="row-span-2 flex flex-col items-center">
@@ -372,7 +421,11 @@ export function TimelineEntry({
           {(summary || org.websiteUrl) && (
             <div className="col-span-2 col-start-2 row-start-2 flex flex-col">
               {summary && (
-                <motion.div variants={v.summary} initial={false} animate={state}>
+                <motion.div
+                  variants={v.summary}
+                  initial={false}
+                  animate={state}
+                >
                   {summary}
                 </motion.div>
               )}
@@ -383,27 +436,7 @@ export function TimelineEntry({
                   animate={open ? "shown" : "hidden"}
                   aria-hidden={!open}
                 >
-                  <a
-                    href={org.websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    tabIndex={open ? undefined : -1}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      posthog.capture("organization_website_clicked");
-                    }}
-                    className="group/link relative inline-flex items-center gap-0.5 rounded-md text-sm font-medium text-stone-500 underline decoration-transparent underline-offset-4 transition-colors duration-150 outline-none hover:text-stone-900 hover:decoration-stone-300 focus-visible:ring-2 focus-visible:ring-stone-300"
-                  >
-                    {displayUrl(org.websiteUrl)}
-                    <HugeiconsIcon
-                      icon={ArrowUpRight01Icon}
-                      size={14}
-                      strokeWidth={2}
-                      aria-hidden="true"
-                      className="text-stone-400 transition-[color,translate] duration-150 group-hover/link:-translate-y-px group-hover/link:translate-x-px group-hover/link:text-stone-800"
-                    />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
+                  <WebsiteLink url={org.websiteUrl} focusable={open} />
                 </motion.div>
               )}
             </div>
@@ -466,24 +499,26 @@ function RoleBlock({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col">
-        {role.title && (
-          <h3 className="text-base font-semibold text-stone-900">
-            {role.title}
-            {role.contractType && (
-              <span className="font-normal text-stone-400">
-                {" "}
-                · {role.contractType}
-              </span>
-            )}
-          </h3>
-        )}
-        {role.startDate && (
-          <span className="text-sm font-medium text-stone-500">
-            {formatDateRange(role.startDate, role.endDate, ongoingFallback)}
-          </span>
-        )}
-      </div>
+      {(role.title || role.startDate) && (
+        <div className="flex flex-col">
+          {role.title && (
+            <h3 className="text-base font-semibold text-stone-900">
+              {role.title}
+              {role.contractType && (
+                <span className="font-normal text-stone-400">
+                  {" "}
+                  · {role.contractType}
+                </span>
+              )}
+            </h3>
+          )}
+          {role.startDate && (
+            <span className="text-sm font-medium text-stone-500">
+              {formatDateRange(role.startDate, role.endDate, ongoingFallback)}
+            </span>
+          )}
+        </div>
+      )}
       {hasDescription(role.description) && (
         <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
           <PortableText

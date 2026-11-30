@@ -2,7 +2,7 @@
 
 import { formatDateRange } from "@/lib/date-utils";
 import { DateAgo } from "@/components/blocks/DateAgo";
-import { TimelineEntry } from "@/components/blocks/TimelineEntry";
+import { TimelineEntry, WebsiteLink } from "@/components/blocks/TimelineEntry";
 
 /** La plage de dates : à droite à partir de `sm`, sous le titre en mobile. */
 export function TimelineDates({
@@ -125,6 +125,66 @@ export function TimelineRow({
                 startDate={startDate}
                 endDate={endDate}
                 ongoingFallback={ongoingFallback}
+                placement="below"
+              />
+            )}
+          </div>
+        )
+      }
+      className="-mx-2 px-4 py-4"
+    />
+  );
+}
+
+/**
+ * Un side project : le titre en gras, son lien directement dessous (cliquable
+ * sans déplier), les dates à droite. Au clic, la ligne ne déplie que la
+ * description ; sans description, elle ne s'ouvre pas.
+ */
+export function SideProjectRow({
+  id,
+  title,
+  logoUrl,
+  url,
+  startDate,
+  endDate,
+  description,
+}: {
+  id: string;
+  title: string;
+  logoUrl: string | null;
+  url: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  description?: unknown[] | null;
+}) {
+  return (
+    <TimelineEntry
+      id={id}
+      trackTitle={title}
+      org={{ name: title, logoUrl }}
+      roles={[{ id, startDate: null, endDate: null, description }]}
+      primary={title}
+      staticRow
+      aside={
+        startDate && (
+          <TimelineDates
+            startDate={startDate}
+            endDate={endDate}
+            ongoingFallback
+            placement="aside"
+          />
+        )
+      }
+      summary={
+        (url || startDate) && (
+          <div className="flex flex-col">
+            {url && <WebsiteLink url={url} />}
+            {startDate && (
+              <TimelineDates
+                startDate={startDate}
+                endDate={endDate}
+                ongoingFallback
                 placement="below"
               />
             )}
