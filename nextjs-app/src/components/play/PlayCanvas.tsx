@@ -2616,51 +2616,58 @@ export function PlayCanvas({
                 </motion.div>
               )}
 
-              {selectedArtifactDetail.description && (
-                <motion.div
-                  variants={DETAIL_ITEM_VARIANTS}
-                  className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
-                >
-                  {selectedArtifactDetail.description}
-                </motion.div>
-              )}
-
-              {/* Date, rôles, collaborateurs : les uns sous les autres. Les mates
-                  sont en dernier, pour que leur carte de survol ne cache rien. */}
+              {/* Rôle(s) et timeline côte à côte, puis la description, puis les mates :
+                  en dernier, pour que leur carte de survol ne cache rien. */}
               <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
-                {selectedArtifactDetail.startDate && (
-                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                    <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
-                      <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
-                      timeline
-                    </div>
-                    <DateAgo
-                      date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
-                      ongoing={!selectedArtifactDetail.endDate}
-                    >
-                      <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
-                        {(() => {
-                          const start = formatMonth(selectedArtifactDetail.startDate);
-                          const end = selectedArtifactDetail.endDate
-                            ? formatMonth(selectedArtifactDetail.endDate)
-                            : "Present";
-                          if (start === end) return start;
-                          return (
-                            <>
-                              {start}
-                              <span className="px-2 font-semibold text-stone-500">→</span>
-                              {end}
-                            </>
-                          );
-                        })()}
-                      </p>
-                    </DateAgo>
-                  </motion.div>
+                {/* Rôle(s) puis timeline, sur une même ligne (retour à la ligne si
+                    la place manque). */}
+                {(selectedArtifactDetail.startDate ||
+                  (selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0)) && (
+                  <div className="flex flex-wrap items-start gap-x-10 gap-y-7">
+                    {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
+                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                        <RoleBlock roles={selectedArtifactDetail.roles} />
+                      </motion.div>
+                    )}
+
+                    {selectedArtifactDetail.startDate && (
+                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                        <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
+                          <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
+                          timeline
+                        </div>
+                        <DateAgo
+                          date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
+                          ongoing={!selectedArtifactDetail.endDate}
+                        >
+                          <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
+                            {(() => {
+                              const start = formatMonth(selectedArtifactDetail.startDate);
+                              const end = selectedArtifactDetail.endDate
+                                ? formatMonth(selectedArtifactDetail.endDate)
+                                : "Present";
+                              if (start === end) return start;
+                              return (
+                                <>
+                                  {start}
+                                  <span className="px-2 font-semibold text-stone-500">→</span>
+                                  {end}
+                                </>
+                              );
+                            })()}
+                          </p>
+                        </DateAgo>
+                      </motion.div>
+                    )}
+                  </div>
                 )}
 
-                {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
-                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                    <RoleBlock roles={selectedArtifactDetail.roles} />
+                {selectedArtifactDetail.description && (
+                  <motion.div
+                    variants={DETAIL_ITEM_VARIANTS}
+                    className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
+                  >
+                    {selectedArtifactDetail.description}
                   </motion.div>
                 )}
 
