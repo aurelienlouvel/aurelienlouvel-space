@@ -17,8 +17,8 @@ export type TimelineGroupRole = {
  * Plusieurs postes consécutifs dans la même organisation : l'organisation une
  * seule fois (logo, nom), puis les postes empilés dessous, chacun avec son
  * titre et ses dates, reliés par un fil sous le logo. Tout le groupe est une
- * seule cible : il se déplie sur place en une carte avec chaque poste (titre, dates,
- * description) l'un sous l'autre. Un seul poste reste un `TimelineRow`. Doit
+ * seule cible : au clic, les descriptions des postes se déplient dessous. Un
+ * seul poste reste un `TimelineRow`. Doit
  * vivre dans une `TimelineSection`.
  */
 export function TimelineGroup({
@@ -49,7 +49,6 @@ export function TimelineGroup({
       trackTitle={orgName}
       org={{ name: orgName, logoUrl, websiteUrl }}
       roles={cardRoles}
-      ongoingFallback={ongoingFallback}
       logoAside={
         <span aria-hidden="true" className="mt-2 w-px flex-1 bg-stone-200" />
       }
