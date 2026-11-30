@@ -48,16 +48,34 @@ function averageOf(source: CanvasImageSource): RGB | null {
 
 const imageCache = new Map<string, Promise<RGB | null>>();
 
+/**
+ * L'image est relue par `fetch` (CORS, sans cache) puis décodée depuis un blob
+ * local : la même URL déjà affichée par un `<img>` sans `crossOrigin` peut sortir
+ * du cache sans en-tête CORS, et le canvas serait « tainted ».
+ */
 export function colorFromImageUrl(url: string): Promise<RGB | null> {
   const cached = imageCache.get(url);
   if (cached) return cached;
-  const promise = new Promise<RGB | null>((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(averageOf(img));
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
+  const promise = fetch(url, { mode: "cors", cache: "no-store" })
+    .then((response) => (response.ok ? response.blob() : null))
+    .then(
+      (blob) =>
+        blob &&
+        new Promise<RGB | null>((resolve) => {
+          const objectUrl = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            resolve(averageOf(img));
+            URL.revokeObjectURL(objectUrl);
+          };
+          img.onerror = () => {
+            resolve(null);
+            URL.revokeObjectURL(objectUrl);
+          };
+          img.src = objectUrl;
+        }),
+    )
+    .catch(() => null);
   imageCache.set(url, promise);
   return promise;
 }
@@ -103,8 +121,11 @@ export function panelGradient(color: RGB): { c1: string; c2: string } {
  */
 export function brandTint(color: RGB): string | null {
   const [h, s] = rgbToHsl(color);
-  if (s < 0.15) return null;
-  return `hsl(${Math.round(h)} ${Math.round(Math.min(0.9, s) * 100)}% 96%)`;
+  if (s < 0.08) return null;
+  // La moyenne d'un logo est souvent délavée (fond clair, marque sombre) : on
+  // remonte la saturation pour que la teinte se lise malgré la clarté.
+  const sat = Math.min(0.9, Math.max(0.6, s * 1.6));
+  return `hsl(${Math.round(h)} ${Math.round(sat * 100)}% 94%)`;
 }
 
 export const NEUTRAL_PANEL = { c1: "rgb(255 255 255)", c2: "rgb(255 255 255)" };
