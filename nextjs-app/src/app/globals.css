@@ -451,8 +451,8 @@ body.body-project {
      cartes) et force du champ au repos et de la vague, déjà multipliées par le gain que
      l'irisation rend aux reflets (daIridGain). Les mêmes valeurs que DA_DEFAULTS : la
      pastille s'affiche avant que le canvas écrive les siennes. */
-  --da-nav-irid: 1;
-  --da-nav-rest: 2;
+  --da-nav-irid: 0;
+  --da-nav-rest: 1;
   --da-nav-wave: 1;
   /* Loader : irisation et force de la vague (gain des reflets compris), comme pour la
      pastille : il s'affiche avant que le canvas écrive les valeurs du debug. */
@@ -537,7 +537,7 @@ body.body-project {
   background-color: var(--c, rgb(24 24 27));
   background-color: color-mix(
     in srgb,
-    var(--c, rgb(24 24 27)) calc(var(--da-nav-irid, 1) * 100%),
+    var(--c, rgb(24 24 27)) calc(var(--da-nav-irid, 0) * 100%),
     rgb(24 24 27)
   );
 }
@@ -545,7 +545,7 @@ body.body-project {
 /* Au repos : la force de chaque pixel, de 0.06 à 0.17 d'opacité avec les reflets (de 0.03 à
    0.085 en gris) : à peine un voile. */
 .da-field .da-cell {
-  opacity: min(1, calc(var(--a, 0.05) * var(--da-nav-rest, 2)));
+  opacity: min(1, calc(var(--a, 0.05) * var(--da-nav-rest, 1)));
 }
 
 /* La vague de survol reste en niveaux de gris (choix d'oré) : le gris neutre, sans reflet,

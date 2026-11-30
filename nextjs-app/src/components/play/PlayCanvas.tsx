@@ -389,7 +389,7 @@ export const DA_DEFAULTS: DaParams = {
   navWave: 1,
   navPixelSize: 0.5,
   navRest: 1,
-  navIrid: 1,
+  navIrid: 0,
   loaderIrid: 0,
   loaderStrength: 1,
   navDriftPeriod: 14,

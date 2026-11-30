@@ -75,8 +75,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
     à opacité égale : `daIridGain` (jusqu'à `DA_IRID_GAIN`, 2) rend à l'opacité ce qu'ils perdent, sans
     les rendre opaques. Sur la pastille (`nav/PlayPillPixels.tsx`, cases de 0.5rem, `--da-cell`), un champ
     dérive doucement quand la page est active et la vague de survol (`da-cell-wave`) allume puis éteint les
-    pixels de gauche à droite, toujours en **gris** (oré la veut en niveaux de gris : ni `navIrid` ni le gain
-    ne s'y appliquent) ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
+    pixels de gauche à droite. La pastille est **grise** (oré la veut en niveaux de gris) : `da.navIrid` à 0
+    par défaut pour le champ actif, et la vague de survol reste grise quel que soit `navIrid`, sans gain ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
   - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
     colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
     diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;
