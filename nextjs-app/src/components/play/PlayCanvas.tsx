@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -50,6 +51,13 @@ import {
 } from "./gravity-layout";
 import { containFit, type LayoutTile, type NeighborEntry } from "./layout-types";
 import { PlayLoader } from "./PlayLoader";
+import {
+  PAGE_PRESENCE_DEFAULTS,
+  stepPresence,
+  surfaceOpacity,
+  type PagePresenceParams,
+  type PagePresenceState,
+} from "./page-presence";
 import { CursorTrail } from "./CursorTrail";
 import { PlayCursor } from "./PlayCursor";
 import { SHADOW_DEFAULTS, type ShadowParams } from "./CardShadow";
@@ -360,7 +368,7 @@ export const DA_DEFAULTS: DaParams = {
   navPixelSize: 0.5,
   navRest: 1,
   navIrid: 1,
-  loaderIrid: 1,
+  loaderIrid: 0,
   loaderStrength: 1,
   navDriftPeriod: 14,
   navHoverDuration: 1.1,
@@ -403,6 +411,8 @@ export type PlayDebugState = {
   fisheye: FisheyeParams;
   overlay: SelectOverlayParams;
   studio: AnimationStudioParams;
+  /** Entrée et sortie de la page /play (cf. `page-presence.ts`). */
+  page: PagePresenceParams;
 };
 
 export type PlayDebugRef = RefObject<PlayDebugState>;
@@ -444,6 +454,8 @@ export type PlayRuntimeState = {
   cameraSpeed: number;
   /** Zoom réellement appliqué à la caméra (dézoom compris) : sert à convertir les gestes en monde. */
   liveZoom: number;
+  /** Entrée / sortie de la page : 0 = absente, 1 = là (cf. `page-presence.ts`). */
+  page: PagePresenceState;
   /** Survol le plus avancé de la frame (0..1) et progression de sa vague — pour l'inspecteur du debug. */
   hoverInfo: { hov: number; wave: number };
   /** Debug : survol forcé de la carte sélectionnée jusqu'à cet instant (ms, performance.now). */
@@ -1333,18 +1345,102 @@ function CameraRig({
   return null;
 }
 
+/** Une frame de l'entrée / sortie (top-level, cf. `react-hooks/immutability`). */
+function tickPagePresence(
+  page: PagePresenceState,
+  params: PagePresenceParams,
+  target: 0 | 1,
+  delta: number,
+  reduced: boolean,
+  el: HTMLDivElement | null,
+  active: boolean,
+) {
+  page.target = target;
+  // Un onglet en arrière-plan rend des frames très espacées : on borne le pas.
+  stepPresence(page, params, Math.min(delta, 0.05), reduced);
+  if (el) {
+    const o = surfaceOpacity(page.presence, active);
+    const next = o >= 0.999 ? "" : o.toFixed(3);
+    if (el.style.opacity !== next) el.style.opacity = next;
+  }
+  return page.presence;
+}
+
+/**
+ * Fait vivre l'entrée et la sortie de la page (cf. `page-presence.ts`) : avance
+ * `runtime.page.presence` vers sa cible, écrit l'opacité de la surface à chaque frame
+ * (sans re-render) et prévient quand la sortie est jouée, pour couper le rendu.
+ */
+/** Ce que le driver lit à chaque frame, écrit par PlayCanvas dans un effet de layout. */
+type PagePresenceInput = { active: boolean; target: 0 | 1 };
+
+function PagePresenceDriver({
+  debug,
+  runtime,
+  input,
+  surfaceRef,
+  onHidden,
+}: {
+  debug: PlayDebugRef;
+  runtime: PlayRuntimeRef;
+  /**
+   * Une ref, pas des props : le Canvas rend ses enfants dans son propre reconciler,
+   * un rendu plus tard. Avec des props, les premières frames après un changement de
+   * route lisaient encore l'ancienne page (sortie qui démarrait en retard, ou surface
+   * masquée juste après être revenu sur /play).
+   */
+  input: RefObject<PagePresenceInput>;
+  surfaceRef: RefObject<HTMLDivElement | null>;
+  onHidden: () => void;
+}) {
+  const reduced = useRef(false);
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+  useFrame((_, delta) => {
+    const { active, target } = input.current;
+    const presence = tickPagePresence(
+      runtime.current.page,
+      debug.current.page,
+      target,
+      delta,
+      reduced.current,
+      surfaceRef.current,
+      active,
+    );
+    if (!active && presence <= 0) onHidden();
+  });
+  return null;
+}
+
 export function PlayCanvas({
   artifacts,
   active = true,
 }: {
   artifacts: PlayArtifact[];
   /**
-   * /play est la page affichée. Inactif, le canvas reste monté (la scène 3D
-   * n'est jamais recréée) mais invisible, sans rendu et sans écouteurs.
+   * /play est la page affichée. En quittant la page, la scène joue sa sortie (les
+   * cartes « dépoppent », la surface s'efface par-dessus la page qui arrive), puis le
+   * canvas reste monté (la scène 3D n'est jamais recréée) mais invisible, sans rendu
+   * et sans écouteurs. Au retour, les cartes « repoppent » sur la scène gardée.
    */
   active?: boolean;
 }) {
   const activeRef = useRef(active);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  // `shown` suit `active` à l'ouverture et retombe une fois la sortie jouée : pendant
+  // la sortie, la surface reste visible et la scène rendue.
+  const [shown, setShown] = useState(active);
+  const [seenActive, setSeenActive] = useState(active);
+  if (active !== seenActive) {
+    setSeenActive(active);
+    if (active) setShown(true);
+  }
+  const presenceInput = useRef<PagePresenceInput>({ active, target: 0 });
+  // Masquer seulement si /play n'est toujours pas la page à cet instant.
+  const handleHidden = useCallback(() => {
+    if (!presenceInput.current.active) setShown(false);
+  }, []);
   const debug = useRef<PlayDebugState>({
     plane: {
       radius: PLANE_RADIUS,
@@ -1385,6 +1481,7 @@ export function PlayCanvas({
     fisheye: { ...FISHEYE_DEFAULTS },
     overlay: { ...OVERLAY_DEFAULTS },
     studio: { ...STUDIO_DEFAULTS },
+    page: { ...PAGE_PRESENCE_DEFAULTS },
   });
 
   const runtime = useRef<PlayRuntimeState>({
@@ -1396,6 +1493,7 @@ export function PlayCanvas({
     pointer: { x: 0, y: 0, seen: false },
     cameraSpeed: 0,
     liveZoom: CAMERA_ZOOM,
+    page: { presence: 0, target: 0 },
     hoverInfo: { hov: 0, wave: 0 },
     debugHoverUntil: 0,
     cameraBlur: { x: 0, y: 0 },
@@ -1610,11 +1708,15 @@ export function PlayCanvas({
 
   const { setProject, clearProject } = useActionBar();
 
-  // Quitter /play : on referme tout sans animation (le rendu est en pause, une
-  // animation de retour ne pourrait pas se jouer) pour retrouver /play au repos.
   useEffect(() => {
     activeRef.current = active;
-    if (active) return;
+  }, [active]);
+
+  // Sortie jouée, surface masquée : on referme tout sans animation (le rendu est en
+  // pause, une animation de retour ne pourrait pas se jouer) pour retrouver /play au
+  // repos. Pendant la sortie, la scène reste telle quelle : c'est elle qui s'en va.
+  useEffect(() => {
+    if (shown) return;
     selectionToken.current++;
     const rc = runtime.current;
     rc.transition.phase = "idle";
@@ -1643,7 +1745,7 @@ export function PlayCanvas({
     setSelectedArtifactIndex(null);
     setApiStatus("idle");
     clearProject();
-    }, [active, clearProject]);
+  }, [shown, clearProject]);
 
   const handleCloseDetail = useCallback(() => {
     selectionToken.current++;
@@ -1960,6 +2062,19 @@ export function PlayCanvas({
     tile.points.length > 0 &&
     total > 0 &&
     loaded >= total;
+
+  // Route et scène prêtes, lues par le driver à la frame suivante (avant elle : effet
+  // de layout). En arrivant sur /play, la surface est pleine tout de suite : la frame
+  // suivante peut tarder (rendu repris, textures), les cartes poppent dès qu'elle vient.
+  useLayoutEffect(() => {
+    presenceInput.current.active = active;
+    presenceInput.current.target = active && isReady ? 1 : 0;
+    if (active && surfaceRef.current) surfaceRef.current.style.opacity = "";
+  }, [active, isReady]);
+
+  // Quitter /play avant que le canvas existe : il n'y a pas de sortie à jouer.
+  const canvasMounted = isCalculated && tile !== null && tile.points.length > 0;
+  if (!active && !canvasMounted && shown) setShown(false);
 
   // ── Pan : molette + drag, avec inertie à la relâche ──────────────────────
   useEffect(() => {
@@ -2343,10 +2458,11 @@ export function PlayCanvas({
 
   return (
     <div
+      ref={surfaceRef}
       id="play-surface"
       data-lenis-prevent
       aria-hidden={!active}
-      className={`fixed inset-0 bg-white ${active ? "" : "invisible pointer-events-none"}`}
+      className={`fixed inset-0 bg-white ${shown ? "" : "invisible"} ${active ? "" : "pointer-events-none"}`}
     >
       <PlayLoader isReady={isReady} />
 
@@ -2359,7 +2475,7 @@ export function PlayCanvas({
             flat
             // Hors /play : plus aucune frame, mais la scène (contexte WebGL,
             // textures, layout) reste intacte pour le retour.
-            frameloop={active ? "always" : "never"}
+            frameloop={shown ? "always" : "never"}
             orthographic
             dpr={[1, 1.5]}
             camera={{ position: [0, 0, 100], zoom: CAMERA_ZOOM, near: 0.1, far: 1000 }}
@@ -2389,6 +2505,13 @@ export function PlayCanvas({
             }}
           >
             {showDebug && active && <Stats className="!top-4 !left-4" />}
+            <PagePresenceDriver
+              debug={debug}
+              runtime={runtime}
+              input={presenceInput}
+              surfaceRef={surfaceRef}
+              onHidden={handleHidden}
+            />
             <CameraRig
               debug={debug}
               runtime={runtime}

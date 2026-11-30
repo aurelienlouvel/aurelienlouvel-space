@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { daHash, daIrid } from "@/lib/da";
 
 /** Durée du fondu final avant de démonter le loader (ms), un peu plus que sa transition. */
-const OUT_DURATION_MS = 800;
+const OUT_DURATION_MS = 700;
 
 /** Pas de la grille (px) ; le côté d'un pixel (2rem, `.ld-cell`) en occupe 80 %. */
 const PITCH = 40;
@@ -14,10 +14,10 @@ const SHARE = 0.5;
  * Bornes de la force propre d'un pixel (son opacité à son maximum, avant le gain des reflets) :
  * à peine plus que le champ de la pastille « play », dont les pixels sont quatre fois plus petits.
  */
-const MIN_ALPHA = 0.05;
-const MAX_ALPHA = 0.11;
-/** Part de la largeur de la vague qui vient de la rangée : un front à peine penché. */
-const SLANT = 0.12;
+const MIN_ALPHA = 0.06;
+const MAX_ALPHA = 0.1;
+/** Part de la vague qui vient de la rangée : un front en diagonale, du haut gauche au bas droit. */
+const SLANT = 0.3;
 /** Les tours de palette (reflets de la vague de survol des cartes) de la gauche à la droite, puis du haut au bas. */
 const HUE_ACROSS = 0.8;
 const HUE_DOWN = 0.3;
@@ -48,16 +48,16 @@ function useViewportGrid() {
 }
 
 /**
- * Chargement de /play : fond blanc et, sur toute la page, le champ de pixels irisés de la
- * pastille « play » de la nav que balaie sa vague de survol, à l'échelle de la page. Une
- * vague va de la gauche vers la droite, puis une autre, jusqu'à ce que tout soit prêt
- * (`isReady`) : le loader s'efface alors par fondu et se démonte. Pas de barre, pas de
+ * Chargement de /play : fond blanc et, sur toute la page, un champ de pixels gris à peine
+ * opaques qu'une vague large et douce balaie en diagonale, en boucle, jusqu'à ce que tout
+ * soit prêt (`isReady`) : le loader s'efface alors par fondu et se démonte, pendant que
+ * les cartes de la mosaïque poppent (cf. `page-presence.ts`). Pas de barre, pas de
  * pourcentage. HTML + CSS : transform/opacity seulement (`ld-wave` dans `globals.css`),
  * donc fluide même quand le thread principal décode les textures.
  *
  * Chaque pixel est un tirage de sa case (rangée, colonne) : agrandir la fenêtre en ajoute
- * sans redistribuer les autres. Sa teinte, elle, suit sa place dans la page : la vague
- * allume un dégradé qui va du rouge au bleu, comme les reflets de la vague des cartes.
+ * sans redistribuer les autres. Gris par défaut ; `da.loaderIrid` (debug) peut lui rendre
+ * le reflet irisé de sa place dans la page.
  */
 export function PlayLoader({ isReady = false }: { isReady?: boolean }) {
   const { cols, rows } = useViewportGrid();
@@ -97,7 +97,7 @@ export function PlayLoader({ isReady = false }: { isReady?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40 bg-white transition-opacity duration-700 ease-out"
+      className="pointer-events-none fixed inset-0 z-40 bg-white transition-opacity duration-500 ease-out"
       style={{ opacity: phase === "out" ? 0 : 1 }}
     >
       <div

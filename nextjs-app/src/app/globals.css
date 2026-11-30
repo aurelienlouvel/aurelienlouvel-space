@@ -455,20 +455,31 @@ body.body-project {
   --da-nav-wave: 2;
   /* Loader : irisation et force de la vague (gain des reflets compris), comme pour la
      pastille : il s'affiche avant que le canvas écrive les valeurs du debug. */
-  --ld-irid: 1;
-  --ld-strength: 2;
+  --ld-irid: 0;
+  --ld-strength: 1;
 }
 
-/* Loader /play : un champ de carrés à peine opaques sur toute la page, qu'une vague balaie de
-   gauche à droite, en boucle (c'est l'effet de la pastille « play » au survol, à l'échelle
-   de la page). --x (0..1) est la place du pixel dans la largeur : elle décale son départ,
-   d'où la vague ; --a est sa force propre, plafonnée à 1 une fois × --ld-strength. Chaque
-   pixel a son reflet (--c, dans la palette de la vague de survol des cartes) que --ld-irid
-   mêle au gris neutre : 1 = le reflet, 0 = le gris d'avant. */
+/* Loader /play : un champ de carrés gris à peine opaques sur toute la page, qu'une vague
+   large et douce balaie en diagonale, en boucle. --x (0..1) est la place du pixel le long de
+   la vague : elle décale son départ ; --a est sa force propre, plafonnée à 1 une fois
+   × --ld-strength. Chaque pixel s'allume puis s'éteint en cloche (gaussienne échantillonnée
+   dans `ld-wave`, jouée en linéaire), en grossissant à peine : pas de flash case par case.
+   --ld-irid (0 par défaut) peut remettre les reflets irisés (--c) à la place du gris. */
 @keyframes ld-wave {
-  0% { opacity: 0; transform: scale(0.4); }
-  12% { opacity: var(--lit); transform: scale(1); }
-  36%, 100% { opacity: 0; transform: scale(0.7); }
+  0% { opacity: calc(var(--lit) * 0.000); transform: scale(0.820); }
+  5% { opacity: calc(var(--lit) * 0.006); transform: scale(0.821); }
+  10% { opacity: calc(var(--lit) * 0.037); transform: scale(0.827); }
+  15% { opacity: calc(var(--lit) * 0.156); transform: scale(0.848); }
+  20% { opacity: calc(var(--lit) * 0.438); transform: scale(0.899); }
+  25% { opacity: calc(var(--lit) * 0.813); transform: scale(0.966); }
+  30% { opacity: calc(var(--lit) * 1.000); transform: scale(1.000); }
+  35% { opacity: calc(var(--lit) * 0.813); transform: scale(0.966); }
+  40% { opacity: calc(var(--lit) * 0.438); transform: scale(0.899); }
+  45% { opacity: calc(var(--lit) * 0.156); transform: scale(0.848); }
+  50% { opacity: calc(var(--lit) * 0.037); transform: scale(0.827); }
+  55% { opacity: calc(var(--lit) * 0.006); transform: scale(0.821); }
+  60% { opacity: calc(var(--lit) * 0.001); transform: scale(0.820); }
+  65%, 100% { opacity: 0; transform: scale(0.82); }
 }
 
 .ld-cell {
@@ -484,8 +495,11 @@ body.body-project {
   );
   --lit: min(1, calc(var(--a, 0.08) * var(--ld-strength, 2)));
   opacity: 0;
-  animation: ld-wave var(--ld-period, 2.6s) ease-in-out infinite;
-  animation-delay: calc(var(--x, 0) * var(--ld-spread, 1.5s));
+  /* Linéaire : la courbe en cloche est dans les étapes de `ld-wave`, une vague large et
+     douce plutôt qu'un clignotement case par case. */
+  animation: ld-wave var(--ld-period, 3.2s) linear infinite;
+  animation-delay: calc(var(--x, 0) * var(--ld-spread, 2s));
+  will-change: opacity, transform;
 }
 
 /* Pastille « play » de la navigation : un champ de carrés (--da-cell de côté), à peine
