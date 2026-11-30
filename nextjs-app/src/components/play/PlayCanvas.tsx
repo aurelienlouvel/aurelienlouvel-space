@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1353,18 +1354,25 @@ function tickPagePresence(
  * `runtime.page.presence` vers sa cible, écrit l'opacité de la surface à chaque frame
  * (sans re-render) et prévient quand la sortie est jouée, pour couper le rendu.
  */
+/** Ce que le driver lit à chaque frame, écrit par PlayCanvas dans un effet de layout. */
+type PagePresenceInput = { active: boolean; target: 0 | 1 };
+
 function PagePresenceDriver({
   debug,
   runtime,
-  target,
-  active,
+  input,
   surfaceRef,
   onHidden,
 }: {
   debug: PlayDebugRef;
   runtime: PlayRuntimeRef;
-  target: 0 | 1;
-  active: boolean;
+  /**
+   * Une ref, pas des props : le Canvas rend ses enfants dans son propre reconciler,
+   * un rendu plus tard. Avec des props, les premières frames après un changement de
+   * route lisaient encore l'ancienne page (sortie qui démarrait en retard, ou surface
+   * masquée juste après être revenu sur /play).
+   */
+  input: RefObject<PagePresenceInput>;
   surfaceRef: RefObject<HTMLDivElement | null>;
   onHidden: () => void;
 }) {
@@ -1373,6 +1381,7 @@ function PagePresenceDriver({
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }, []);
   useFrame((_, delta) => {
+    const { active, target } = input.current;
     const presence = tickPagePresence(
       runtime.current.page,
       debug.current.page,
@@ -1410,7 +1419,11 @@ export function PlayCanvas({
     setSeenActive(active);
     if (active) setShown(true);
   }
-  const handleHidden = useCallback(() => setShown(false), []);
+  const presenceInput = useRef<PagePresenceInput>({ active, target: 0 });
+  // Masquer seulement si /play n'est toujours pas la page à cet instant.
+  const handleHidden = useCallback(() => {
+    if (!presenceInput.current.active) setShown(false);
+  }, []);
   const debug = useRef<PlayDebugState>({
     plane: {
       radius: PLANE_RADIUS,
@@ -2030,6 +2043,15 @@ export function PlayCanvas({
     total > 0 &&
     loaded >= total;
 
+  // Route et scène prêtes, lues par le driver à la frame suivante (avant elle : effet
+  // de layout). En arrivant sur /play, la surface est pleine tout de suite : la frame
+  // suivante peut tarder (rendu repris, textures), les cartes poppent dès qu'elle vient.
+  useLayoutEffect(() => {
+    presenceInput.current.active = active;
+    presenceInput.current.target = active && isReady ? 1 : 0;
+    if (active && surfaceRef.current) surfaceRef.current.style.opacity = "";
+  }, [active, isReady]);
+
   // Quitter /play avant que le canvas existe : il n'y a pas de sortie à jouer.
   const canvasMounted = isCalculated && tile !== null && tile.points.length > 0;
   if (!active && !canvasMounted && shown) setShown(false);
@@ -2409,8 +2431,7 @@ export function PlayCanvas({
             <PagePresenceDriver
               debug={debug}
               runtime={runtime}
-              target={active && isReady ? 1 : 0}
-              active={active}
+              input={presenceInput}
               surfaceRef={surfaceRef}
               onHidden={handleHidden}
             />
