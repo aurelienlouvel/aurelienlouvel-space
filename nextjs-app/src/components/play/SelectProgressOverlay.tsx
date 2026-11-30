@@ -21,7 +21,7 @@ import type {
   WaveDirection,
 } from "./PlayCanvas";
 import type { LayoutTile } from "./layout-types";
-import { restRotation } from "./rest-rotation";
+import { pointRestRotation } from "./rest-rotation";
 
 const OVERLAY_Z = 0.5;
 
@@ -332,7 +332,7 @@ export function SelectProgressOverlay({
       debug.current.overlay,
       { x: rc.transition.frame.tileTiltX, y: rc.transition.frame.tileTiltY },
       rc.transition.frame.tileRoll +
-        restRotation(selIndex, debug.current.plane.rotationRange) * rc.transition.frame.rest,
+        pointRestRotation(point, selIndex, debug.current.plane.rotationRange) * rc.transition.frame.rest,
     );
   });
 

@@ -11,10 +11,13 @@ import {
 import { usePathname } from "next/navigation";
 import type { PlayArtifact } from "@/sanity/queries";
 import { PlayCanvas } from "@/components/play/PlayCanvas";
+import type { PlayComposition } from "@/components/play/play-composition";
 
 type PlayHostValue = {
   artifacts: PlayArtifact[] | null;
-  setArtifacts: (artifacts: PlayArtifact[]) => void;
+  /** Composition posée dans /play/edit ; `null` = placement automatique. */
+  composition: PlayComposition | null;
+  setArtifacts: (artifacts: PlayArtifact[], composition: PlayComposition | null) => void;
   /** /play est la page affichée : le canvas est visible et reçoit les gestes. */
   active: boolean;
 };
@@ -34,17 +37,24 @@ const PlayHostContext = createContext<PlayHostValue | null>(null);
  */
 export function PlayHostProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const active = pathname === "/play" || pathname.startsWith("/play/");
-  const [artifacts, setArtifactsState] = useState<PlayArtifact[] | null>(null);
+  // L'éditeur (/play/edit) a sa propre vue : la scène reste en pause derrière.
+  const active =
+    (pathname === "/play" || pathname.startsWith("/play/")) && !pathname.startsWith("/play/edit");
+  const [data, setData] = useState<{
+    artifacts: PlayArtifact[];
+    composition: PlayComposition | null;
+  } | null>(null);
 
-  // La première liste reçue suffit : la remplacer reconstruirait toute la scène.
   const value = useMemo<PlayHostValue>(
     () => ({
-      artifacts,
-      setArtifacts: (next) => setArtifactsState((prev) => prev ?? next),
+      artifacts: data?.artifacts ?? null,
+      composition: data?.composition ?? null,
+      // La première liste (et sa composition) suffit : la remplacer reconstruirait toute la scène.
+      setArtifacts: (artifacts, composition) =>
+        setData((prev) => prev ?? { artifacts, composition }),
       active,
     }),
-    [artifacts, active],
+    [data, active],
   );
 
   useEffect(() => {
@@ -59,18 +69,24 @@ export function PlayHostProvider({ children }: { children: ReactNode }) {
 export function PlayCanvasHost() {
   const ctx = useContext(PlayHostContext);
   if (!ctx || !ctx.artifacts) return null;
-  return <PlayCanvas artifacts={ctx.artifacts} active={ctx.active} />;
+  return <PlayCanvas artifacts={ctx.artifacts} composition={ctx.composition} active={ctx.active} />;
 }
 
 /**
  * Rendu par la page /play : transmet les artifacts à l'hôte, qui monte (ou
  * réactive) la scène. La page elle-même n'affiche rien.
  */
-export function PlayMount({ artifacts }: { artifacts: PlayArtifact[] }) {
+export function PlayMount({
+  artifacts,
+  composition = null,
+}: {
+  artifacts: PlayArtifact[];
+  composition?: PlayComposition | null;
+}) {
   const ctx = useContext(PlayHostContext);
   const setArtifacts = ctx?.setArtifacts;
   useEffect(() => {
-    setArtifacts?.(artifacts);
-  }, [artifacts, setArtifacts]);
+    setArtifacts?.(artifacts, composition);
+  }, [artifacts, composition, setArtifacts]);
   return null;
 }

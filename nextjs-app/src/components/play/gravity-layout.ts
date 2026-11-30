@@ -8,6 +8,7 @@ import {
   type LayoutStats,
   type LayoutTile,
 } from "./layout-types";
+import { BASE_MAX_HEIGHT, BASE_MAX_WIDTH } from "./play-composition";
 
 /**
  * Algorithme de Gravité Centrale (Center Gravity 2D Bin Packing).
@@ -37,8 +38,8 @@ export type GravityParams = {
 };
 
 export const GRAVITY_DEFAULTS: GravityParams = {
-  maxWidth: 400,
-  maxHeight: 480,
+  maxWidth: BASE_MAX_WIDTH,
+  maxHeight: BASE_MAX_HEIGHT,
   gap: 240,
   scaleVariance: 0.24,
   repeat: 3,

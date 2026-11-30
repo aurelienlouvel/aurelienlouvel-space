@@ -18,7 +18,7 @@ import { ArtifactPlane, type PlaneUniforms } from "./ArtifactPlane";
 import { uniformsOf } from "./rounded-frame";
 import type { TransitionConfig } from "./transition-presets";
 import { REWIND_LAND_ZONE, rewindLandMix } from "./transition-timeline";
-import { restRotation } from "./rest-rotation";
+import { pointRestRotation } from "./rest-rotation";
 import { cardPresence, spreadPresence, type PagePresenceParams } from "./page-presence";
 import posthog from "posthog-js";
 
@@ -347,7 +347,7 @@ function stepKinematicMeshes(
       // cf. ArtifactPlane.tsx), une rotation Z reste un pur tourni dans le
       // plan de l'écran : parfaitement visible telle quelle, sans warp shader.
       // Rotation « posée à la main » au repos ; la tuile qui s'ouvre se redresse (frame.rest).
-      const restRot = restRotation(i, rotationRange) * (isTarget && !idle ? frame.rest : 1);
+      const restRot = pointRestRotation(pt, i, rotationRange) * (isTarget && !idle ? frame.rest : 1);
       mesh.rotation.z = (isTarget && !idle ? frame.tileRoll : hoverTilt) + restRot;
 
       const mat = mesh.material as MeshBasicMaterial | undefined;

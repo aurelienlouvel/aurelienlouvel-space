@@ -29,6 +29,12 @@ export type LayoutPoint = {
   width: number;
   height: number;
   artifactIndex: number;
+  /**
+   * Rotation au repos posée à la main (radians, sens trigonométrique), cf.
+   * `play-composition.ts`. Absente pour le placement automatique : la
+   * rotation pseudo-aléatoire de `restRotation` s'applique alors.
+   */
+  rotation?: number;
 };
 
 export type NeighborEntry = { index: number; dx: number; dy: number };

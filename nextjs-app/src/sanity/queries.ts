@@ -280,6 +280,22 @@ export type PlayArtifact = {
   gallery?: ArtifactGalleryItem[] | null;
 };
 
+/** Composition posée à la main dans /play/edit (singleton, cf. `play-composition.ts`). */
+export const playCompositionQuery = defineQuery(`
+  *[_id == "playComposition"][0] {
+    size,
+    "items": items[] {
+      _key,
+      "artifactId": artifact._ref,
+      x,
+      y,
+      scale,
+      rotation
+    },
+    dots
+  }
+`);
+
 export const artifactDetailQuery = defineQuery(`
   *[_type == "artifact" && slug.current == $slug][0] {
     _id,
