@@ -75,7 +75,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
     à opacité égale : `daIridGain` (jusqu'à `DA_IRID_GAIN`, 2) rend à l'opacité ce qu'ils perdent, sans
     les rendre opaques. Sur la pastille (`nav/PlayPillPixels.tsx`, cases de 0.5rem, `--da-cell`), un champ
     dérive doucement quand la page est active et la vague de survol (`da-cell-wave`) allume puis éteint les
-    pixels de gauche à droite ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
+    pixels de gauche à droite. La pastille est **grise** (oré la veut en niveaux de gris) : `da.navIrid` à 0
+    par défaut pour le champ actif, et la vague de survol reste grise quel que soit `navIrid`, sans gain ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
   - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
     colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
     diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;
@@ -83,7 +84,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
     que les cartes poppent. Ni barre, ni pourcentage. Il n'existe que pendant le chargement : recharger la
     page pour le revoir après un réglage.
   - au survol d'une carte, une bande blanche lumineuse la traverse (`ArtifactPlane`, réglage `waveGlow`) ;
-    `waveIrid` la teinte d'un reflet irisé (0 = blanc pur, 1 = arc-en-ciel ; 0.5 par défaut).
+    `waveIrid` la teinte d'un reflet irisé (0 = blanc pur, 1 = arc-en-ciel ; 0.2 par défaut, oré le veut discret).
   - les pixels du coin bas droit du panneau (`PanelPixels`) forment une forme tramée dans une grille de
     12 × 8 cases : un quart d'ellipse dense au coin, comparé à une matrice de Bayer, donc des pixels bien
     répartis plutôt qu'agglutinés. Gros et peu nombreux (≈ 22 allumés en moyenne à la densité par défaut,
@@ -108,7 +109,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   pixels (le rose, le lilas et le ciel de la DA, `PANEL_FALLBACK`, ne servent que de repli ;
   `panelGradientIrid` ajoute de l'irisation au halo, 0 par défaut). Les éclats d'ouverture sont des carrés
   d'une couleur (celle de leur morceau d'image, ou le dégradé de la DA avec `tint`). Les coins des cartes
-  restent lissés (`CORNER_SMOOTHING` côté shaders, `--da-corner-k` côté CSS). Réglages dans `/play#debug` ›
+  restent lissés, légèrement (`CORNER_SMOOTHING` 0.12 côté shaders, `--da-corner-k` 1.2 côté CSS : un lissage
+  fort fait paraître les coins moins arrondis ; `--radius` vaut 0.875rem). Réglages dans `/play#debug` ›
   Style › « Pixels et degrades » : les valeurs déjà enregistrées par le navigateur passent avant les
   défauts, d'où `STORAGE_KEY` (`PlayDebug.tsx`), qu'on incrémente quand les défauts d'un réglage existant
   changent exprès (un réglage nouveau n'en a pas besoin), et le bouton Reset.
@@ -251,6 +253,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   La sauvegarde passe par `POST /api/play-composition`, qui demande `SANITY_API_WRITE_TOKEN` (token Sanity
   Editor) et `PLAY_EDITOR_PASSWORD` dans l'environnement ; sans eux, l'éditeur garde un brouillon local et
   propose l'export JSON. L'échelle 1 = le gabarit du placement auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
-- Le curseur de /play est dessiné par `PlayCursor` (incliné selon la vitesse du pointeur par un ressort
+- Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`).
+- Le curseur de /play est dessiné par `PlayCursor` (46 px par défaut, incliné selon la vitesse du pointeur par un ressort
   amorti sans retard, grossit au survol, rétrécit au clic). Il est rendu en portail dans `<body>` : la
   surface de /play est un contexte d'empilement, un curseur placé dedans passerait sous l'ActionBar.

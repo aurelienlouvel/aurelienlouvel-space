@@ -38,9 +38,9 @@ float pixelWidth(vec2 p) {
 /**
  * Lissage des coins façon Apple (« squircle ») : 0 = arc de cercle classique,
  * 1 = très lissé. Un seul objet uniform partagé par tous les shaders arrondis,
- * donc un réglage du debug les met à jour d'un coup. 0.32 = 32 %.
+ * donc un réglage du debug les met à jour d'un coup. 0.12 = 12 %.
  */
-export const CORNER_SMOOTHING: IUniform<number> = { value: 0.32 };
+export const CORNER_SMOOTHING: IUniform<number> = { value: 0.12 };
 
 /**
  * `sdRoundedRect` à coins lissés : la norme L-n (n > 2) remplace la distance

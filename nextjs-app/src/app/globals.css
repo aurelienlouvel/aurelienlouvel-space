@@ -166,7 +166,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    --radius: 0.875rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -424,10 +424,11 @@ body.body-project {
 
 /* Coins lissés façon Apple (« squircle ») sur tous les éléments arrondis.
    --da-corner-k pilote l'exposant : 1 = arc de cercle, 2 = squircle complet ;
-   1.53 correspond à un lissage de 32 %. Le debug de /play le règle en direct. */
+   1.2 correspond à un lissage de 12 % (lissage léger : un exposant fort fait paraître
+   les coins moins arrondis). Le debug de /play le règle en direct. */
 @supports (corner-shape: squircle) {
   * {
-    corner-shape: superellipse(var(--da-corner-k, 1.53));
+    corner-shape: superellipse(var(--da-corner-k, 1.2));
   }
 }
 
@@ -450,9 +451,9 @@ body.body-project {
      cartes) et force du champ au repos et de la vague, déjà multipliées par le gain que
      l'irisation rend aux reflets (daIridGain). Les mêmes valeurs que DA_DEFAULTS : la
      pastille s'affiche avant que le canvas écrive les siennes. */
-  --da-nav-irid: 1;
-  --da-nav-rest: 2;
-  --da-nav-wave: 2;
+  --da-nav-irid: 0;
+  --da-nav-rest: 1;
+  --da-nav-wave: 1;
   /* Loader : irisation et force de la vague (gain des reflets compris), comme pour la
      pastille : il s'affiche avant que le canvas écrive les valeurs du debug. */
   --ld-irid: 0;
@@ -536,7 +537,7 @@ body.body-project {
   background-color: var(--c, rgb(24 24 27));
   background-color: color-mix(
     in srgb,
-    var(--c, rgb(24 24 27)) calc(var(--da-nav-irid, 1) * 100%),
+    var(--c, rgb(24 24 27)) calc(var(--da-nav-irid, 0) * 100%),
     rgb(24 24 27)
   );
 }
@@ -544,11 +545,14 @@ body.body-project {
 /* Au repos : la force de chaque pixel, de 0.06 à 0.17 d'opacité avec les reflets (de 0.03 à
    0.085 en gris) : à peine un voile. */
 .da-field .da-cell {
-  opacity: min(1, calc(var(--a, 0.05) * var(--da-nav-rest, 2)));
+  opacity: min(1, calc(var(--a, 0.05) * var(--da-nav-rest, 1)));
 }
 
+/* La vague de survol reste en niveaux de gris (choix d'oré) : le gris neutre, sans reflet,
+   donc sans le gain des reflets (--da-nav-wave est la force brute). */
 .da-field-hover .da-cell {
-  --lit: min(1, calc(var(--a, 0.1) * var(--da-nav-wave, 2)));
+  background-color: rgb(24 24 27);
+  --lit: min(1, calc(var(--a, 0.1) * var(--da-nav-wave, 1)));
   opacity: 0;
   animation: da-cell-wave var(--da-hover-dur, 1.1s) ease-in-out 1 both;
   animation-delay: calc(var(--x, 0) * var(--da-hover-spread, 0.55s));
@@ -676,7 +680,9 @@ html[data-play]
     [data-cursor="link"],
     [class*="cursor-pointer"]
   ) {
-  cursor: url("/cursors/pointer.svg") 11 2, pointer;
+  /* Pas de main sur /play (choix d'oré) : la flèche partout, liens et boutons compris.
+     Ce sélecteur passe devant les classes `cursor-pointer` de Tailwind. */
+  cursor: url("/cursors/default.svg") 4 2, auto;
 }
 html[data-play]
   :is(

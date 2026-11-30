@@ -12,7 +12,6 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, type Variants } from "motion/react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar02Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
 import { Canvas, events, useFrame } from "@react-three/fiber";
 import { Stats, useTexture } from "@react-three/drei";
@@ -27,6 +26,7 @@ import { Tag } from "@/components/primitives/Tag";
 import { MatesBlock } from "@/components/blocks/MatesBlock";
 import { formatMonth } from "@/lib/date-utils";
 import { RoleBlock } from "@/components/blocks/RoleBlock";
+import { MetaLabel } from "@/components/blocks/MetaLabel";
 import { DateAgo } from "@/components/blocks/DateAgo";
 import { paletteFromImageUrl, paletteFromVideo, type RGB } from "@/lib/dominant-color";
 import { PANEL_FALLBACK, usePanelGradient, type DeckWeight } from "./panel-gradient";
@@ -249,7 +249,7 @@ export type CursorParams = {
 
 export const CURSOR_DEFAULTS: CursorParams = {
   enabled: true,
-  size: 56,
+  size: 46,
   rotate: 23,
   tiltSpeedRef: 200,
   tiltVertical: -1,
@@ -322,7 +322,7 @@ export const HOVER_DEFAULTS: HoverParams = {
   waveWidth: 0.6,
   waveDuration: 0.6,
   waveGlow: 1.2,
-  waveIrid: 0.5,
+  waveIrid: 0.2,
   countOpacity: 1,
   countMin: 1,
   countInset: 10,
@@ -389,7 +389,7 @@ export const DA_DEFAULTS: DaParams = {
   navWave: 1,
   navPixelSize: 0.5,
   navRest: 1,
-  navIrid: 1,
+  navIrid: 0,
   loaderIrid: 0,
   loaderStrength: 1,
   navDriftPeriod: 14,
@@ -740,9 +740,9 @@ function applyArrowNavigation(
 }
 
 // ── Ouverture — image ────────────────────────────────────────────────────
-const PLANE_RADIUS = 24;
-/** Lissage des coins façon Apple (0..1) : 16 % par défaut. */
-const CORNER_SMOOTHING_DEFAULT = 0.16;
+const PLANE_RADIUS = 30;
+/** Lissage des coins façon Apple (0..1) : 12 % par défaut (= `--da-corner-k` 1.2 du CSS). */
+const CORNER_SMOOTHING_DEFAULT = 0.12;
 
 // ── Ouverture — indicateur (vitesses d'amortissement, par seconde) ──────
 const INDICATOR_FADE_SPEED = 26;
@@ -1310,7 +1310,8 @@ function CameraRig({
     const daVars: [string, string][] = [
       ["--da-radius", `${Math.round(da.pixelRadius * 1000) / 10}%`],
       ["--da-nav-irid", String(da.navIrid)],
-      ["--da-nav-wave", String(Math.round(da.navWave * navGain * 1000) / 1000)],
+      // La vague de survol est grise (globals.css) : sa force ne reçoit pas le gain des reflets.
+      ["--da-nav-wave", String(da.navWave)],
       ["--da-cell", `${da.navPixelSize}rem`],
       ["--da-nav-rest", String(Math.round(da.navRest * navGain * 1000) / 1000)],
       ["--ld-irid", String(da.loaderIrid)],
@@ -2768,26 +2769,46 @@ export function PlayCanvas({
                 </motion.div>
               )}
 
-              {/* Rôle(s) et timeline côte à côte, puis la description, puis les mates :
-                  en dernier, pour que leur carte de survol ne cache rien. */}
+              {/* Rôle(s), puis la description, puis les mates et la timeline à leur droite :
+                  en dernier, pour que la carte de survol des mates ne cache rien. Chaque
+                  paramètre a le même libellé (MetaLabel). */}
               <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
-                {/* Rôle(s) puis timeline, sur une même ligne (retour à la ligne si
-                    la place manque). */}
-                {(selectedArtifactDetail.startDate ||
-                  (selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0)) && (
-                  <div className="flex flex-wrap items-start gap-x-10 gap-y-7">
-                    {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
-                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                        <RoleBlock roles={selectedArtifactDetail.roles} />
-                      </motion.div>
-                    )}
+                {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
+                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                    <RoleBlock roles={selectedArtifactDetail.roles} />
+                  </motion.div>
+                )}
+
+                {selectedArtifactDetail.description && (
+                  <motion.div
+                    variants={DETAIL_ITEM_VARIANTS}
+                    className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
+                  >
+                    {selectedArtifactDetail.description}
+                  </motion.div>
+                )}
+
+                {/* Mates puis timeline, sur une même ligne (retour à la ligne si la place manque). */}
+                {((selectedArtifactDetail.contributors &&
+                  selectedArtifactDetail.contributors.length > 0) ||
+                  selectedArtifactDetail.startDate) && (
+                  <div className="flex flex-wrap items-start gap-x-12 gap-y-7">
+                    {selectedArtifactDetail.contributors &&
+                      selectedArtifactDetail.contributors.length > 0 && (
+                        <motion.div variants={DETAIL_ITEM_VARIANTS} className="relative z-10">
+                          <MetaLabel icon={UserMultipleIcon} className="mb-1 mix-blend-multiply">
+                            mates
+                          </MetaLabel>
+                          <MatesBlock
+                            mates={selectedArtifactDetail.contributors as unknown as Mate[]}
+                            size="lg"
+                          />
+                        </motion.div>
+                      )}
 
                     {selectedArtifactDetail.startDate && (
                       <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                        <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
-                          <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
-                          timeline
-                        </div>
+                        <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
                         <DateAgo
                           date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
                           ongoing={!selectedArtifactDetail.endDate}
@@ -2802,7 +2823,7 @@ export function PlayCanvas({
                               return (
                                 <>
                                   {start}
-                                  <span className="px-2 font-semibold text-stone-500">→</span>
+                                  <span className="px-2 font-semibold text-stone-400">→</span>
                                   {end}
                                 </>
                               );
@@ -2813,28 +2834,6 @@ export function PlayCanvas({
                     )}
                   </div>
                 )}
-
-                {selectedArtifactDetail.description && (
-                  <motion.div
-                    variants={DETAIL_ITEM_VARIANTS}
-                    className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
-                  >
-                    {selectedArtifactDetail.description}
-                  </motion.div>
-                )}
-
-                {selectedArtifactDetail.contributors &&
-                  selectedArtifactDetail.contributors.length > 0 && (
-                    <motion.div variants={DETAIL_ITEM_VARIANTS} className="relative z-10">
-                      <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-stone-500 mix-blend-multiply">
-                        <HugeiconsIcon icon={UserMultipleIcon} size={12} strokeWidth={2} />
-                        mates
-                      </div>
-                      <MatesBlock
-                        mates={selectedArtifactDetail.contributors as unknown as Mate[]}
-                      />
-                    </motion.div>
-                  )}
               </div>
             </div>
           </motion.aside>
