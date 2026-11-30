@@ -231,6 +231,8 @@ export function AnimationTab({
       {
         deckPullDistance: num(tr, "deckPullDistance", { label: "Distance pour passer (px de molette)", min: 120, max: 2400, step: 10 }),
         dragPxPerCard: num(tr, "dragPxPerCard", { label: "Distance pour passer (px de drag)", min: 100, max: 1200, step: 10 }),
+        deckReleaseCommit: num(tr, "deckReleaseCommit", { label: "Drag : part si lachee a (part de la distance)", min: 0.05, max: 1, step: 0.01 }),
+        deckFlickVelocity: num(tr, "deckFlickVelocity", { label: "Drag : vitesse de lancer (px/ms)", min: 0.1, max: 3, step: 0.05 }),
         deckResist: num(tr, "deckResist", { label: "Resistance (courbe)", min: 1, max: 6, step: 0.1 }),
         deckLift: num(tr, "deckLift", { label: "Course de la carte (px)", min: 0, max: 300, step: 1 }),
         deckRelease: num(tr, "deckRelease", { label: "Retour si on lache (vitesse)", min: 1, max: 30, step: 0.5 }),
@@ -242,7 +244,7 @@ export function AnimationTab({
         deckTiltLayerGain: num(tr, "deckTiltLayerGain", { label: "Inclinaison des layers (gain par niveau)", min: -1, max: 2, step: 0.05 }),
         deckTiltSmooth: num(tr, "deckTiltSmooth", { label: "Inclinaison : raideur", min: 1, max: 30, step: 0.5 }),
         deckDissolve: num(tr, "deckDissolve", { label: "Evanouissement (courbe)", min: 0.5, max: 6, step: 0.1 }),
-        stepCooldown: num(tr, "stepCooldown", { label: "Verrou apres changement (s)", min: 0, max: 2, step: 0.05 }),
+        stepCooldown: num(tr, "stepCooldown", { label: "Molette a crans : delai entre cartes (s)", min: 0, max: 2, step: 0.05 }),
         detailScrollDamping: num(tr, "detailScrollDamping", { label: "Vitesse du changement", min: 2, max: 30, step: 0.5 }),
       },
       { collapsed: true },

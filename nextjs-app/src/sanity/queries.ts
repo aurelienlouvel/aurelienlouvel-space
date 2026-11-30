@@ -534,10 +534,10 @@ export type Profile = {
 
 export type SocialPlatform = "linkedin" | "github" | "figma";
 
-// Display order on the Info page, whatever order the entries have in Sanity.
-// Lives here (not in the "use client" SocialPill) so the server page reads the
-// real array instead of a client reference.
-export const SOCIAL_PLATFORM_ORDER: SocialPlatform[] = [
+// The platforms the Info page knows how to show; they appear in the order of
+// the entries in Sanity. Lives here (not in the "use client" SocialPill) so the
+// server page reads the real array instead of a client reference.
+export const SOCIAL_PLATFORMS: SocialPlatform[] = [
   "linkedin",
   "github",
   "figma",

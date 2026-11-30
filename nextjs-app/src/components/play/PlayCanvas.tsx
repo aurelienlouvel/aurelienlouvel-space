@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -55,6 +56,13 @@ import {
   type PlayComposition,
 } from "./play-composition";
 import { PlayLoader } from "./PlayLoader";
+import {
+  PAGE_PRESENCE_DEFAULTS,
+  stepPresence,
+  surfaceOpacity,
+  type PagePresenceParams,
+  type PagePresenceState,
+} from "./page-presence";
 import { CursorTrail } from "./CursorTrail";
 import { PlayCursor } from "./PlayCursor";
 import { SHADOW_DEFAULTS, type ShadowParams } from "./CardShadow";
@@ -365,7 +373,7 @@ export const DA_DEFAULTS: DaParams = {
   navPixelSize: 0.5,
   navRest: 1,
   navIrid: 1,
-  loaderIrid: 1,
+  loaderIrid: 0,
   loaderStrength: 1,
   navDriftPeriod: 14,
   navHoverDuration: 1.1,
@@ -410,6 +418,8 @@ export type PlayDebugState = {
   fisheye: FisheyeParams;
   overlay: SelectOverlayParams;
   studio: AnimationStudioParams;
+  /** Entrée et sortie de la page /play (cf. `page-presence.ts`). */
+  page: PagePresenceParams;
 };
 
 export type PlayDebugRef = RefObject<PlayDebugState>;
@@ -451,6 +461,8 @@ export type PlayRuntimeState = {
   cameraSpeed: number;
   /** Zoom réellement appliqué à la caméra (dézoom compris) : sert à convertir les gestes en monde. */
   liveZoom: number;
+  /** Entrée / sortie de la page : 0 = absente, 1 = là (cf. `page-presence.ts`). */
+  page: PagePresenceState;
   /** Survol le plus avancé de la frame (0..1) et progression de sa vague — pour l'inspecteur du debug. */
   hoverInfo: { hov: number; wave: number };
   /** Debug : survol forcé de la carte sélectionnée jusqu'à cet instant (ms, performance.now). */
@@ -511,6 +523,10 @@ export type PlayRuntimeState = {
     deckAimCommit: { x: number; y: number };
     /** Vecteur de drag cumulé depuis le début du geste (px écran). */
     deckDrag: { x: number; y: number };
+    /** Un doigt (ou la souris) tient la carte : elle suit le geste 1:1 et ne retombe pas. */
+    deckDragging: boolean;
+    /** Traction affichée au moment du changement de carte : la carte qui part repart de là, sans saut. */
+    deckPullCommit: number;
     /** Rewind : avancement 0..1 (avant courbe), état d'où il part (t de la timeline, position du deck). */
     rewindU: number;
     rewindFromT: number;
@@ -582,6 +598,7 @@ export function startPlayback(rc: PlayRuntimeState, pointIndex: number) {
   rc.transition.rewindU = 0;
   rc.transition.deckPullRaw = 0;
   rc.transition.deckPullShown = 0;
+  rc.transition.deckDragging = false;
   rc.transition.deckLockUntil = 0;
   rc.transition.passed = false;
   rc.transition.releaseAt = null;
@@ -619,6 +636,7 @@ export function applyResetTransition(rc: PlayRuntimeState) {
     tr.targetColumnScrollY = tr.rewindFromDeck;
     tr.deckPullRaw = 0;
     tr.deckPullShown = 0;
+    tr.deckDragging = false;
     tr.deckFreeze = null;
     tr.rewinding = true;
     tr.phase = "playing";
@@ -716,6 +734,10 @@ const DEFAULT_NEIGHBOR_K = 6;
 
 // ── Ouverture — pan ───────────────────────────────────────────────────────
 const DRAG_THRESHOLD = 6;
+/** Fenêtre (ms) sur laquelle on mesure la vitesse d'un lancer de carte. */
+const DECK_FLICK_WINDOW_MS = 90;
+/** Pause (ms) entre deux événements de molette au-delà de laquelle c'est un nouveau geste. */
+const WHEEL_GESTURE_GAP_MS = 140;
 const VELOCITY_WINDOW_MS = 80;
 const INERTIA_FRICTION = -6;
 const VELOCITY_EPSILON = 0.0001;
@@ -910,9 +932,12 @@ function resistCurve(x: number, power: number): number {
 }
 
 /**
- * Traction du deck : le geste s'accumule dans `deckPullRaw`, la carte suit la
- * courbe de résistance, retombe si on lâche avant le seuil, et au seuil elle
- * part (changement de carte). Retourne le sens du changement (-1, 0, 1).
+ * Traction du deck. Le geste s'accumule dans `deckPullRaw` (|1| = une carte).
+ * - Au drag, la carte suit le doigt sans courbe ni retard ; au-delà du seuil elle
+ *   part et le reste du geste tire déjà la suivante (on peut enchaîner d'un trait).
+ *   La relâche décide (cf. `onPointerUp`) : assez tirée ou lancée, elle part.
+ * - À la molette, une résistance légère, et la carte retombe dès que le geste s'arrête.
+ * Retourne le sens du changement (-1, 0, 1).
  */
 function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConfig, dt: number): number {
   const now = performance.now();
@@ -922,19 +947,23 @@ function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConf
     committed = Math.sign(tr.deckPullRaw);
     tr.deckAimCommit.x = tr.deckAim.x;
     tr.deckAimCommit.y = tr.deckAim.y;
+    tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
     tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + committed;
-    tr.deckPullRaw = 0;
-    tr.deckLockUntil = now + config.stepCooldown * 1000;
+    // Au drag, le surplus du geste reste : la carte suivante est déjà en main.
+    tr.deckPullRaw = tr.deckDragging ? tr.deckPullRaw - committed : 0;
   } else if (
     tr.deckFreeze === null &&
+    !tr.deckDragging &&
     Math.abs(tr.deckPullRaw) > 0.0005 &&
     now - tr.deckInputAt > config.deckHold * 1000
   ) {
     // Geste relâché avant le seuil : la carte redescend.
     tr.deckPullRaw = dampTowards(tr.deckPullRaw, 0, config.deckRelease, dt);
   }
-  const target = Math.sign(tr.deckPullRaw) * resistCurve(Math.abs(tr.deckPullRaw), config.deckResist);
-  tr.deckPullShown = dampTowards(tr.deckPullShown, target, 22, dt);
+  const raw = Math.abs(tr.deckPullRaw);
+  const target = Math.sign(tr.deckPullRaw) * (tr.deckDragging ? raw : resistCurve(raw, config.deckResist));
+  // Au doigt, pas de lissage perceptible : la carte colle au geste.
+  tr.deckPullShown = dampTowards(tr.deckPullShown, target, tr.deckDragging ? 60 : 26, dt);
   if (Math.abs(tr.deckPullShown) < 0.0005) tr.deckPullShown = 0;
   return committed;
 }
@@ -1323,6 +1352,74 @@ function CameraRig({
   return null;
 }
 
+/** Une frame de l'entrée / sortie (top-level, cf. `react-hooks/immutability`). */
+function tickPagePresence(
+  page: PagePresenceState,
+  params: PagePresenceParams,
+  target: 0 | 1,
+  delta: number,
+  reduced: boolean,
+  el: HTMLDivElement | null,
+  active: boolean,
+) {
+  page.target = target;
+  // Un onglet en arrière-plan rend des frames très espacées : on borne le pas.
+  stepPresence(page, params, Math.min(delta, 0.05), reduced);
+  if (el) {
+    const o = surfaceOpacity(page.presence, active);
+    const next = o >= 0.999 ? "" : o.toFixed(3);
+    if (el.style.opacity !== next) el.style.opacity = next;
+  }
+  return page.presence;
+}
+
+/**
+ * Fait vivre l'entrée et la sortie de la page (cf. `page-presence.ts`) : avance
+ * `runtime.page.presence` vers sa cible, écrit l'opacité de la surface à chaque frame
+ * (sans re-render) et prévient quand la sortie est jouée, pour couper le rendu.
+ */
+/** Ce que le driver lit à chaque frame, écrit par PlayCanvas dans un effet de layout. */
+type PagePresenceInput = { active: boolean; target: 0 | 1 };
+
+function PagePresenceDriver({
+  debug,
+  runtime,
+  input,
+  surfaceRef,
+  onHidden,
+}: {
+  debug: PlayDebugRef;
+  runtime: PlayRuntimeRef;
+  /**
+   * Une ref, pas des props : le Canvas rend ses enfants dans son propre reconciler,
+   * un rendu plus tard. Avec des props, les premières frames après un changement de
+   * route lisaient encore l'ancienne page (sortie qui démarrait en retard, ou surface
+   * masquée juste après être revenu sur /play).
+   */
+  input: RefObject<PagePresenceInput>;
+  surfaceRef: RefObject<HTMLDivElement | null>;
+  onHidden: () => void;
+}) {
+  const reduced = useRef(false);
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+  useFrame((_, delta) => {
+    const { active, target } = input.current;
+    const presence = tickPagePresence(
+      runtime.current.page,
+      debug.current.page,
+      target,
+      delta,
+      reduced.current,
+      surfaceRef.current,
+      active,
+    );
+    if (!active && presence <= 0) onHidden();
+  });
+  return null;
+}
+
 export function PlayCanvas({
   artifacts,
   composition = null,
@@ -1332,12 +1429,28 @@ export function PlayCanvas({
   /** Composition posée dans /play/edit ; sans elle, placement automatique. */
   composition?: PlayComposition | null;
   /**
-   * /play est la page affichée. Inactif, le canvas reste monté (la scène 3D
-   * n'est jamais recréée) mais invisible, sans rendu et sans écouteurs.
+   * /play est la page affichée. En quittant la page, la scène joue sa sortie (les
+   * cartes « dépoppent », la surface s'efface par-dessus la page qui arrive), puis le
+   * canvas reste monté (la scène 3D n'est jamais recréée) mais invisible, sans rendu
+   * et sans écouteurs. Au retour, les cartes « repoppent » sur la scène gardée.
    */
   active?: boolean;
 }) {
   const activeRef = useRef(active);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  // `shown` suit `active` à l'ouverture et retombe une fois la sortie jouée : pendant
+  // la sortie, la surface reste visible et la scène rendue.
+  const [shown, setShown] = useState(active);
+  const [seenActive, setSeenActive] = useState(active);
+  if (active !== seenActive) {
+    setSeenActive(active);
+    if (active) setShown(true);
+  }
+  const presenceInput = useRef<PagePresenceInput>({ active, target: 0 });
+  // Masquer seulement si /play n'est toujours pas la page à cet instant.
+  const handleHidden = useCallback(() => {
+    if (!presenceInput.current.active) setShown(false);
+  }, []);
   const debug = useRef<PlayDebugState>({
     plane: {
       radius: PLANE_RADIUS,
@@ -1387,6 +1500,7 @@ export function PlayCanvas({
     fisheye: { ...FISHEYE_DEFAULTS },
     overlay: { ...OVERLAY_DEFAULTS },
     studio: { ...STUDIO_DEFAULTS },
+    page: { ...PAGE_PRESENCE_DEFAULTS },
   });
 
   const runtime = useRef<PlayRuntimeState>({
@@ -1398,6 +1512,7 @@ export function PlayCanvas({
     pointer: { x: 0, y: 0, seen: false },
     cameraSpeed: 0,
     liveZoom: CAMERA_ZOOM,
+    page: { presence: 0, target: 0 },
     hoverInfo: { hov: 0, wave: 0 },
     debugHoverUntil: 0,
     cameraBlur: { x: 0, y: 0 },
@@ -1435,6 +1550,8 @@ export function PlayCanvas({
       deckAim: { x: 0, y: 1 },
       deckAimCommit: { x: 0, y: 1 },
       deckDrag: { x: 0, y: 0 },
+      deckDragging: false,
+      deckPullCommit: 1,
       rewindU: 0,
       rewindFromT: 0,
       rewindFromDeck: 0,
@@ -1615,11 +1732,15 @@ export function PlayCanvas({
 
   const { setProject, clearProject } = useActionBar();
 
-  // Quitter /play : on referme tout sans animation (le rendu est en pause, une
-  // animation de retour ne pourrait pas se jouer) pour retrouver /play au repos.
   useEffect(() => {
     activeRef.current = active;
-    if (active) return;
+  }, [active]);
+
+  // Sortie jouée, surface masquée : on referme tout sans animation (le rendu est en
+  // pause, une animation de retour ne pourrait pas se jouer) pour retrouver /play au
+  // repos. Pendant la sortie, la scène reste telle quelle : c'est elle qui s'en va.
+  useEffect(() => {
+    if (shown) return;
     selectionToken.current++;
     const rc = runtime.current;
     rc.transition.phase = "idle";
@@ -1631,6 +1752,7 @@ export function PlayCanvas({
     rc.transition.targetColumnScrollY = 0;
     rc.transition.deckPullRaw = 0;
     rc.transition.deckPullShown = 0;
+    rc.transition.deckDragging = false;
     rc.repulsor.active = false;
     rc.repulsor.pointIndex = -1;
     rc.hovered = null;
@@ -1647,7 +1769,7 @@ export function PlayCanvas({
     setSelectedArtifactIndex(null);
     setApiStatus("idle");
     clearProject();
-    }, [active, clearProject]);
+  }, [shown, clearProject]);
 
   const handleCloseDetail = useCallback(() => {
     selectionToken.current++;
@@ -1967,8 +2089,23 @@ export function PlayCanvas({
     total > 0 &&
     loaded >= total;
 
+  // Route et scène prêtes, lues par le driver à la frame suivante (avant elle : effet
+  // de layout). En arrivant sur /play, la surface est pleine tout de suite : la frame
+  // suivante peut tarder (rendu repris, textures), les cartes poppent dès qu'elle vient.
+  useLayoutEffect(() => {
+    presenceInput.current.active = active;
+    presenceInput.current.target = active && isReady ? 1 : 0;
+    if (active && surfaceRef.current) surfaceRef.current.style.opacity = "";
+  }, [active, isReady]);
+
+  // Quitter /play avant que le canvas existe : il n'y a pas de sortie à jouer.
+  const canvasMounted = isCalculated && tile !== null && tile.points.length > 0;
+  if (!active && !canvasMounted && shown) setShown(false);
+
   // ── Pan : molette + drag, avec inertie à la relâche ──────────────────────
   useEffect(() => {
+    // Geste de molette en cours (cf. `onWheel`, vue détail).
+    const wheel = { lastAt: 0, lastMag: 0, lastSign: 0, spent: false };
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -2001,13 +2138,36 @@ export function PlayCanvas({
           : (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
         const now = performance.now();
         const tr = runtime.current.transition;
-        // Pendant un rewind, les gestes ne conduisent plus rien.
-        if (tr.rewinding) return;
-        // Après un changement de carte, les gestes (et l'inertie du trackpad) sont ignorés un instant.
-        if (now < tr.deckLockUntil) return;
-        // Chaque cran fait monter la carte : le seuil s'atteint en cumulant `deckPullDistance` px.
+        // Pendant un rewind (ou une carte tenue au doigt), la molette ne conduit rien.
+        if (tr.rewinding || tr.deckDragging || deltaVal === 0) return;
+        const mag = Math.abs(deltaVal);
+        const sign = Math.sign(deltaVal);
+        // Un nouveau geste : une pause, un changement de sens, ou une relance (le
+        // delta remonte alors que l'inertie du trackpad, elle, ne fait que décroître).
+        const fresh =
+          now - wheel.lastAt > WHEEL_GESTURE_GAP_MS ||
+          sign !== wheel.lastSign ||
+          mag > wheel.lastMag * 1.6 + 4;
+        wheel.lastAt = now;
+        wheel.lastMag = mag;
+        wheel.lastSign = sign;
+        if (fresh) wheel.spent = false;
+        // La queue d'inertie du geste qui vient de tourner une carte ne tourne pas la suivante,
+        // mais un nouveau geste passe tout de suite : plus de verrou à attendre.
+        if (wheel.spent) return;
+        tr.deckDrag.x = 0;
+        tr.deckDrag.y = 0;
+        if (e.deltaMode !== 0 || (mag >= 100 && Number.isInteger(deltaVal) && e.deltaX === 0)) {
+          // Molette à crans : un cran = une carte, avec un court délai pour la molette qu'on fait rouler.
+          if (now < tr.deckLockUntil) return;
+          tr.deckPullRaw = sign;
+          tr.deckInputAt = now;
+          return;
+        }
+        // Trackpad : la carte monte avec le geste, le seuil s'atteint en cumulant `deckPullDistance` px.
         tr.deckPullRaw += deltaVal / Math.max(80, debug.current.transition.deckPullDistance);
         tr.deckInputAt = now;
+        if (Math.abs(tr.deckPullRaw) >= 1) wheel.spent = true;
         return;
       }
 
@@ -2036,6 +2196,10 @@ export function PlayCanvas({
         dragMoved.current = false;
         startX = lastX = e.clientX;
         startY = lastY = e.clientY;
+        recent.length = 0;
+        recent.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        runtime.current.transition.deckDrag.x = 0;
+        runtime.current.transition.deckDrag.y = 0;
         return;
       }
       dragging = true;
@@ -2058,28 +2222,33 @@ export function PlayCanvas({
       if (!dragging) return;
 
       if (curPhase === "isolated") {
+        const trd = runtime.current.transition;
+        const now = performance.now();
+        recent.push({ x: e.clientX, y: e.clientY, t: now });
+        while (recent.length > 1 && now - recent[0].t > DECK_FLICK_WINDOW_MS) recent.shift();
         if (!dragMoved.current) {
           const threshold = debug.current.pan.dragThreshold;
-          if (Math.abs(e.clientX - startX) >= threshold || Math.abs(e.clientY - startY) >= threshold) {
-            dragMoved.current = true;
-          }
+          if (Math.abs(e.clientX - startX) < threshold && Math.abs(e.clientY - startY) < threshold) return;
+          dragMoved.current = true;
+          // La carte est prise en main : on repart du point de départ, sans perdre le seuil.
+          lastX = startX;
+          lastY = startY;
+          if (!trd.rewinding) trd.deckDragging = true;
         }
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
+        if (!trd.deckDragging) return;
         const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
         const moveDelta = isDesktopLayout ? dy : dx;
-        const pxPerCard = debug.current.transition.dragPxPerCard ?? 320;
-        const trd = runtime.current.transition;
-        if (dragMoved.current && !trd.rewinding && performance.now() >= trd.deckLockUntil) {
-          // Glisser vers le haut = carte suivante, avec la même résistance que la molette.
-          trd.deckPullRaw -= moveDelta / pxPerCard;
-          trd.deckInputAt = performance.now();
-          // Le geste donne aussi sa direction à la carte (elle suit le doigt).
-          trd.deckDrag.x += dx;
-          trd.deckDrag.y += dy;
-        }
+        const pxPerCard = Math.max(60, debug.current.transition.dragPxPerCard ?? 260);
+        // Glisser vers le haut = carte suivante. La carte suit le doigt, sans résistance.
+        trd.deckPullRaw -= moveDelta / pxPerCard;
+        trd.deckInputAt = now;
+        // Le geste donne aussi sa direction à la carte (elle suit le doigt).
+        trd.deckDrag.x += dx;
+        trd.deckDrag.y += dy;
         return;
       }
 
@@ -2130,10 +2299,31 @@ export function PlayCanvas({
         curPhase === "playing" ||
         curPhase === "returning"
       ) {
+        const trd = runtime.current.transition;
+        if (trd.deckDragging) {
+          trd.deckDragging = false;
+          if (!trd.rewinding) {
+            // La relâche décide : une carte lancée part, une carte assez tirée aussi,
+            // sinon elle revient tout de suite en place.
+            const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
+            let fling = 0;
+            if (recent.length >= 2) {
+              const first = recent[0];
+              const last = recent[recent.length - 1];
+              const dt = last.t - first.t;
+              const fresh = performance.now() - last.t < DECK_FLICK_WINDOW_MS;
+              if (dt > 5 && fresh) fling = -((isDesktopLayout ? last.y - first.y : last.x - first.x) / dt);
+            }
+            const flick = debug.current.transition.deckFlickVelocity ?? 0.35;
+            const commitAt = debug.current.transition.deckReleaseCommit ?? 0.28;
+            if (Math.abs(fling) >= flick) trd.deckPullRaw = Math.sign(fling);
+            else if (Math.abs(trd.deckPullRaw) >= commitAt) trd.deckPullRaw = Math.sign(trd.deckPullRaw);
+            else trd.deckInputAt = 0;
+          }
+        }
         dragging = false;
         dragMoved.current = false;
-        runtime.current.transition.deckDrag.x = 0;
-        runtime.current.transition.deckDrag.y = 0;
+        recent.length = 0;
         return;
       }
       if (dragging && dragMoved.current && recent.length >= 2) {
@@ -2261,6 +2451,8 @@ export function PlayCanvas({
         if (Math.abs(tr.columnScrollY - tr.targetColumnScrollY) < 0.05) {
           tr.deckAimCommit.x = 0;
           tr.deckAimCommit.y = next;
+          // La carte part de sa place (pas de traction au clavier) : sans saut.
+          tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
         }
         tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + next;
         return;
@@ -2292,10 +2484,11 @@ export function PlayCanvas({
 
   return (
     <div
+      ref={surfaceRef}
       id="play-surface"
       data-lenis-prevent
       aria-hidden={!active}
-      className={`fixed inset-0 bg-white ${active ? "" : "invisible pointer-events-none"}`}
+      className={`fixed inset-0 bg-white ${shown ? "" : "invisible"} ${active ? "" : "pointer-events-none"}`}
     >
       <PlayLoader isReady={isReady} />
 
@@ -2308,7 +2501,7 @@ export function PlayCanvas({
             flat
             // Hors /play : plus aucune frame, mais la scène (contexte WebGL,
             // textures, layout) reste intacte pour le retour.
-            frameloop={active ? "always" : "never"}
+            frameloop={shown ? "always" : "never"}
             orthographic
             dpr={[1, 1.5]}
             camera={{ position: [0, 0, 100], zoom: CAMERA_ZOOM, near: 0.1, far: 1000 }}
@@ -2338,6 +2531,13 @@ export function PlayCanvas({
             }}
           >
             {showDebug && active && <Stats className="!top-4 !left-4" />}
+            <PagePresenceDriver
+              debug={debug}
+              runtime={runtime}
+              input={presenceInput}
+              surfaceRef={surfaceRef}
+              onHidden={handleHidden}
+            />
             <CameraRig
               debug={debug}
               runtime={runtime}

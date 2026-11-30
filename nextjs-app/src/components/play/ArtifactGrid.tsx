@@ -19,6 +19,7 @@ import { uniformsOf } from "./rounded-frame";
 import type { TransitionConfig } from "./transition-presets";
 import { REWIND_LAND_ZONE, rewindLandMix } from "./transition-timeline";
 import { pointRestRotation } from "./rest-rotation";
+import { cardPresence, spreadPresence, type PagePresenceParams } from "./page-presence";
 import posthog from "posthog-js";
 
 /**
@@ -142,6 +143,8 @@ function stepKinematicMeshes(
   burst: TransitionConfig,
   hover: HoverParams,
   rotationRange: number,
+  pageParams: PagePresenceParams,
+  view: { x: number; y: number; radius: number },
 ) {
   if (!phys.enabled) {
     displacementRef.current = 0;
@@ -210,6 +213,12 @@ function stepKinematicMeshes(
   const selX = rc.selectedPos.x;
   const selY = rc.selectedPos.y;
 
+  // Entrée / sortie de la page : les cartes poppent du centre de l'écran vers les bords
+  // et la mosaïque se déploie autour de ce centre (cf. `page-presence.ts`).
+  const presence = rc.page.presence;
+  const entering = presence < 1;
+  const spread = entering ? spreadPresence(presence, pageParams) : 1;
+
   // Répulsion radiale unifiée en coordonnées monde depuis l'artifact sélectionné
   for (let k = 0; k < COPIES; k++) {
     const group = groupRefs[k];
@@ -246,7 +255,16 @@ function stepKinematicMeshes(
           (rc.transition.phase === "playing" && frame.reveal > 0.001) ||
           (rc.transition.phase === "returning" && frame.reveal > 0.001));
 
-      if (shouldHideInMosaic) {
+      let pageScale = 1;
+      let pageAlpha = 1;
+      if (entering) {
+        const dist = Math.min(1, Math.hypot(worldX - view.x, worldY - view.y) / Math.max(1, view.radius));
+        const pop = cardPresence(presence, dist, hash01(i * 53.7 + k * 97.3 + 11), pageParams);
+        pageScale = pop.scale;
+        pageAlpha = pop.alpha;
+      }
+
+      if (shouldHideInMosaic || pageAlpha <= 0.002) {
         mesh.visible = false;
         continue;
       }
@@ -309,7 +327,17 @@ function stepKinematicMeshes(
         rc.hoverInfo.wave = wave;
       }
 
-      mesh.position.set(pt.x + curDx, pt.y + curDy, 0);
+      if (entering) {
+        // Écartement autour du centre de l'écran, en monde, ramené dans le repère du groupe.
+        mesh.position.set(
+          view.x + (gx + pt.x + curDx - view.x) * spread - gx,
+          view.y + (gy + pt.y + curDy - view.y) * spread - gy,
+          0,
+        );
+        scale *= pageScale;
+      } else {
+        mesh.position.set(pt.x + curDx, pt.y + curDy, 0);
+      }
       // Les matériaux n'écrivent ni ne testent la profondeur : la tuile qui
       // s'ouvre (et s'incline) passe devant ses voisines au seul `renderOrder`,
       // sous le deck (≥ 70) et la vague de sélection (20).
@@ -327,11 +355,12 @@ function stepKinematicMeshes(
         // La tuile ciblée reste à opacité 1 (jamais de semi-transparence fantôme),
         // sauf quand elle accueille une autre carte : elle se révèle au même rythme
         // que la carte s'efface.
-        const targetOpacity = isTarget
+        let targetOpacity = isTarget
           ? landing
             ? 1 - rewindLandMix(frame.reveal)
             : 1
           : frame.mosaicOpacity;
+        targetOpacity *= pageAlpha;
         if (mat.opacity !== targetOpacity) {
           mat.opacity = targetOpacity;
         }
@@ -390,7 +419,7 @@ export function ArtifactGrid({
   dragMoved: RefObject<boolean>;
   onStartSelect?: (artifactIndex: number, point: LayoutPoint) => void;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const { TILE_W, TILE_H, points } = tile;
 
   const groupRefs = useRef<(Group | null)[]>(Array(COPIES).fill(null));
@@ -440,6 +469,12 @@ export function ArtifactGrid({
       debug.current.transition,
       debug.current.hover,
       debug.current.plane.rotationRange,
+      debug.current.page,
+      {
+        x: camera.position.x,
+        y: camera.position.y,
+        radius: Math.hypot(size.width, size.height) / (2 * Math.max(0.01, camera.zoom)),
+      },
     );
   });
 

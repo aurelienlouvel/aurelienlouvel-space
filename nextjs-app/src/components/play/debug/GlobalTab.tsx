@@ -9,6 +9,7 @@ export function GlobalTab({ state }: { state: PlayDebugRef }) {
   const cam = state.current.camera;
   const pan = state.current.pan;
   const cursor = state.current.cursor;
+  const page = state.current.page;
 
   useControls("Global", () => ({
     Camera: folder({
@@ -49,6 +50,18 @@ export function GlobalTab({ state }: { state: PlayDebugRef }) {
         { collapsed: true },
       ),
     }),
+
+    "Transition de page": folder(
+      {
+        pageEnterMs: num(page, "enterMs", { label: "Entree (ms)", min: 0, max: 3000, step: 50 }),
+        pageExitMs: num(page, "exitMs", { label: "Sortie (ms)", min: 0, max: 2000, step: 50 }),
+        pageCardSpan: num(page, "cardSpan", { label: "Duree du pop d une carte (part)", min: 0.1, max: 1, step: 0.05 }),
+        pageOvershoot: num(page, "overshoot", { label: "Rebond du pop (0 = aucun)", min: 0, max: 3, step: 0.05 }),
+        pageZoom: num(page, "zoom", { label: "Zoom de la mosaique (0 = aucun)", min: 0, max: 0.4, step: 0.01 }),
+        pageJitter: num(page, "jitter", { label: "Desordre (0 = centre vers bords)", min: 0, max: 1, step: 0.02 }),
+      },
+      { collapsed: false },
+    ),
 
     Cursor: folder({
       cursorEnabled: toggle(cursor, "enabled", "Curseur personnalise"),

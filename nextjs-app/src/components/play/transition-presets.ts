@@ -147,7 +147,7 @@ export type TransitionConfig = {
   ambientSpeed: number; // Cycles de vie par seconde des pixels de fond (0.1 = un pixel vit 10 s)
   ambientFade: number; // Apparition de la couche à l'ouverture du pack, et changement de carte (s) ; la sortie va deux fois plus vite
   cardExit: number; // Course de la carte qui s'en va, en hauteurs de carte
-  stepCooldown: number; // Délai minimal entre deux cartes (s) : verrou après un changement
+  stepCooldown: number; // Molette à crans : délai minimal entre deux cartes (s). Le trackpad n'a plus de verrou (un geste = une carte)
   deckPullDistance: number; // Défilement (px de molette) à fournir pour passer à la carte suivante
   deckResist: number; // Raideur de la résistance : la carte monte beaucoup au début puis de moins en moins (≥ 1)
   deckLift: number; // Course maximale de la carte pendant la traction (px écran)
@@ -166,7 +166,9 @@ export type TransitionConfig = {
   deckTiltLayerGain: number; // Inclinaison supplémentaire des layers plus profonds (× par niveau)
   deckTiltSmooth: number; // Raideur de l'inclinaison (par seconde)
   deckDissolve: number; // Courbe d'évanouissement de la carte qui part (1 = linéaire, 2 = tardive)
-  dragPxPerCard: number; // Distance de drag (px) pour passer une carte
+  dragPxPerCard: number; // Distance de drag (px) pour tirer une carte jusqu'au bout (elle part d'elle-même au-delà)
+  deckReleaseCommit: number; // 0..1 — part de cette distance à partir de laquelle la carte part quand on lâche
+  deckFlickVelocity: number; // Vitesse de lancer (px/ms) qui fait partir la carte quelle que soit la distance
 
   // ── 4. Retour ────────────────────────────────────────────────────────────
   repulseReturnDelay: number; // Délai avant le retour de la mosaïque (s)
@@ -317,7 +319,7 @@ const BASE_AMPLITUDES = {
   mobileMediaHeightRatio: 0.48,
   maxMediaWidthRatio: 0.38,
   maxMediaHeightRatio: 0.74,
-  detailScrollDamping: 8,
+  detailScrollDamping: 11,
   stackScale: 0.9,
   stackPeek: 22,
   stackDepth: 4,
@@ -334,12 +336,12 @@ const BASE_AMPLITUDES = {
   ambientSpeed: 0.12,
   ambientFade: 1.2,
   cardExit: 0.7,
-  stepCooldown: 0.55,
-  deckPullDistance: 1030,
-  deckResist: 2.6,
+  stepCooldown: 0.18,
+  deckPullDistance: 340,
+  deckResist: 1.6,
   deckLift: 135,
   deckRelease: 9,
-  deckHold: 0.14,
+  deckHold: 0.1,
   deckShimmer: 1,
   deckDissolveAmount: 0.64,
   deckCellCols: 6,
@@ -353,7 +355,9 @@ const BASE_AMPLITUDES = {
   deckTiltLayerGain: 0.35,
   deckTiltSmooth: 8,
   deckDissolve: 3.6,
-  dragPxPerCard: 580,
+  dragPxPerCard: 260,
+  deckReleaseCommit: 0.28,
+  deckFlickVelocity: 0.35,
   repulseReturnDelay: 0.25,
   cameraReturnDelay: 0.0,
   landscapeTextWidthRatio: 0.42,

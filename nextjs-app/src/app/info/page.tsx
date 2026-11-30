@@ -10,7 +10,7 @@ import {
   awardsQuery,
   toolsQuery,
   toolGroupsQuery,
-  SOCIAL_PLATFORM_ORDER,
+  SOCIAL_PLATFORMS,
   type Profile,
   type ProfileStory,
   type ExperienceItem,
@@ -31,7 +31,7 @@ import {
   getStravaActivities,
 } from "@/lib/info-fetchers";
 import { PageShell } from "@/components/layout/PageShell";
-import { TimelineRow } from "@/components/blocks/TimelineRow";
+import { SideProjectRow, TimelineRow } from "@/components/blocks/TimelineRow";
 import { SocialPill } from "@/components/blocks/SocialPill";
 import { TimelineGroup } from "@/components/blocks/TimelineGroup";
 import { TimelineSection } from "@/components/blocks/TimelineEntry";
@@ -258,12 +258,13 @@ export default async function InfoPage() {
       ? stories.map((story) => resolveStorySlide(story))
       : [Promise.resolve(EMPTY_PHOTO_SLIDE)];
 
-  // Une entrée par plateforme, dans un ordre fixe ; une plateforme sans URL
-  // dans Sanity n'est simplement pas affichée.
-  const socials = SOCIAL_PLATFORM_ORDER.flatMap((platform) => {
-    const social = profile.socials?.find((s) => s.platform === platform);
-    return social ? [social] : [];
-  });
+  // Une entrée par plateforme, dans l'ordre de Sanity ; une plateforme sans
+  // URL dans Sanity n'est simplement pas affichée.
+  const socials = (profile.socials ?? []).filter(
+    (social, index, all) =>
+      SOCIAL_PLATFORMS.includes(social.platform) &&
+      all.findIndex((s) => s.platform === social.platform) === index,
+  );
   // Côté choisi dans Sanity ; sans choix, à gauche.
   const leftSocials = socials.filter((s) => s.side !== "right");
   const rightSocials = socials.filter((s) => s.side === "right");
@@ -281,9 +282,6 @@ export default async function InfoPage() {
                   <div>
                     <h1 className="text-lg! leading-tight! font-bold tracking-tight text-stone-900">
                       {profile.firstName} {profile.lastName}
-                      <span className="ml-2 font-medium text-stone-400">
-                        b. 2002
-                      </span>
                     </h1>
                     {profile.jobTitle && (
                       <p className="mt-0.5 text-base text-stone-500">
@@ -387,16 +385,14 @@ export default async function InfoPage() {
                 <TimelineSection section="side_projects" className="flex flex-col gap-4">
                   {sideProjects.map((sp, i) => (
                     <AnimatedItem key={sp._id} delay={0.12 + i * 0.05}>
-                      <TimelineRow
+                      <SideProjectRow
                         id={sp._id}
-                        description={sp.description}
-                        orgName={sp.organisation?.name ?? null}
-                        logoUrl={sp.organisation?.logoUrl ?? null}
-                        websiteUrl={sp.url ?? sp.organisation?.websiteUrl ?? null}
                         title={sp.title}
+                        logoUrl={sp.organisation?.logoUrl ?? null}
+                        url={sp.url ?? sp.organisation?.websiteUrl ?? null}
                         startDate={sp.startDate}
                         endDate={sp.endDate}
-                        ongoingFallback
+                        description={sp.description}
                       />
                     </AnimatedItem>
                   ))}
