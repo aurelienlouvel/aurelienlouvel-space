@@ -97,6 +97,16 @@ export function panelGradient(color: RGB): { c1: string; c2: string } {
   return { c1, c2 };
 }
 
+/**
+ * Teinte de fond très proche du blanc, dans la couleur d'une marque. Un logo
+ * sans vraie couleur (noir, blanc, gris) renvoie `null` : le fond reste neutre.
+ */
+export function brandTint(color: RGB): string | null {
+  const [h, s] = rgbToHsl(color);
+  if (s < 0.15) return null;
+  return `hsl(${Math.round(h)} ${Math.round(Math.min(0.9, s) * 100)}% 96%)`;
+}
+
 export const NEUTRAL_PANEL = { c1: "rgb(255 255 255)", c2: "rgb(255 255 255)" };
 
 /* ── Palette de 3 teintes (pour le dégradé animé du side panel) ─────────── */

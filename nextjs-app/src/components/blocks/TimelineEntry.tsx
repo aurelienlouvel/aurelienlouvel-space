@@ -22,8 +22,7 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import posthog from "posthog-js";
 import { portableComponents } from "@/components/blocks/TextBlock";
 import { LogoTile } from "@/components/blocks/LogoTile";
-import { Separator } from "@/components/ui/Separator";
-import { formatDateRange } from "@/lib/date-utils";
+import { brandTint, colorFromImageUrl } from "@/lib/dominant-color";
 import { refreshScrollLimit } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 
@@ -146,10 +145,8 @@ export function WebsiteLink({
 }
 
 /**
- * Une seule ligne de temps : à l'ouverture, la hauteur s'ouvre et le contenu
- * arrive presque aussitôt, en légère cascade ; à la fermeture, il s'efface
- * vite pendant que la hauteur se replie. Ce qui n'appartient qu'à la ligne
- * fermée (poste, dates, fil d'un groupe) s'efface et revient en fondu. Avec
+ * À l'ouverture, la hauteur s'ouvre et la description arrive presque aussitôt ;
+ * à la fermeture, elle s'efface vite pendant que la hauteur se replie. Avec
  * `instant` (`prefers-reduced-motion`), les mêmes états sans transition.
  */
 function buildVariants(instant: boolean) {
@@ -161,9 +158,6 @@ function buildVariants(instant: boolean) {
   const fadeIn: Transition = instant
     ? INSTANT
     : { duration: 0.32, ease: EASE_OPEN };
-  const fadeBack: Transition = instant
-    ? INSTANT
-    : { duration: 0.28, ease: EASE_OPEN, delay: 0.1 };
 
   const panel: Variants = {
     closed: { height: 0, transition: closing },
@@ -186,79 +180,47 @@ function buildVariants(instant: boolean) {
     closed: { opacity: 0, y: 2, transition: fadeOut },
     open: { opacity: 1, y: 0, transition: fadeIn },
   };
-  // Le poste et les dates de la ligne fermée : se replient en fondu.
-  const summary: Variants = {
-    // `overflow` reste visible au repos pour que la ligne « it was … » des
-    // dates ne soit pas coupée.
-    shown: {
-      height: "auto",
-      opacity: 1,
-      transition: { ...closing, opacity: fadeBack },
-      transitionEnd: { overflow: "visible" },
-    },
-    hidden: {
-      height: 0,
-      opacity: 0,
-      overflow: "hidden",
-      transition: { ...opening, opacity: fadeOut },
-    },
-  };
-  // Le lien du site, sous le nom : l'inverse du résumé (il s'ouvre quand
-  // l'entrée s'ouvre).
-  const reveal: Variants = {
-    shown: {
-      height: "auto",
-      opacity: 1,
-      transition: { ...opening, opacity: { ...fadeIn, delay: 0.08 } },
-      transitionEnd: { overflow: "visible" },
-    },
-    hidden: {
-      height: 0,
-      opacity: 0,
-      overflow: "hidden",
-      transition: { ...closing, opacity: fadeOut },
-    },
-  };
-  // Les dates à droite, le fil d'un groupe, la flèche, le nom qui change.
-  const fade: Variants = {
-    shown: { opacity: 1, transition: fadeBack },
-    hidden: { opacity: 0, transition: fadeOut },
-  };
-  const fadeInOpen: Variants = {
-    shown: { opacity: 1, transition: fadeIn },
-    hidden: { opacity: 0, transition: fadeOut },
-  };
-  return { panel, content, item, summary, reveal, fade, fadeInOpen };
+  return { panel, content, item };
 }
 const VARIANTS = buildVariants(false);
 const VARIANTS_INSTANT = buildVariants(true);
 
+/** La teinte de fond d'une entrée ouverte, tirée du logo (`null` : gris neutre). */
+function useBrandTint(logoUrl: string | null) {
+  const [tint, setTint] = useState<string | null>(null);
+  useEffect(() => {
+    if (!logoUrl) return;
+    let cancelled = false;
+    colorFromImageUrl(logoUrl).then((color) => {
+      if (!cancelled) setTint(color ? brandTint(color) : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [logoUrl]);
+  return tint;
+}
+
 /**
  * Une entrée de la timeline (une ligne, ou un groupe de postes dans la même
- * organisation). Au clic, elle se déplie sur place, sur le fond gris du
- * survol, et pousse ce qui suit :
- *
- * - en-tête : le logo et le nom de la ligne, qui restent où ils sont ; avec un
- *   site, son adresse (sans `https://`) apparaît sous le nom, et c'est le seul
- *   lien de l'entrée (nouvel onglet) ;
- * - un séparateur ;
- * - chaque poste : titre, dates, description, l'un sous l'autre.
+ * organisation). La ligne ne bouge pas à l'ouverture : seule la description se
+ * déplie dessous, et le fond prend une teinte très claire de la couleur
+ * dominante du logo (gris neutre pour un logo noir, blanc ou sans couleur).
+ * Le site de l'organisation, s'il y en a un, suit la description.
  *
  * Un bouton disclosure (`aria-expanded`, `aria-controls`) couvre l'en-tête ;
- * Échap ou un clic hors de l'entrée la referme, par la même animation. Une
- * seule entrée ouverte par section.
+ * Échap ou un clic hors de l'entrée la referme. Une seule entrée ouverte par
+ * section ; sans description ni site, l'entrée ne s'ouvre pas.
  */
 export function TimelineEntry({
   id,
   trackTitle,
   org,
   roles,
-  ongoingFallback = false,
   primary,
   aside,
   summary,
   logoAside,
-  staticRow = false,
   className,
 }: {
   id: string;
@@ -266,20 +228,14 @@ export function TimelineEntry({
   trackTitle: string;
   org: TimelineCardOrg;
   roles: TimelineCardRole[];
-  ongoingFallback?: boolean;
-  /** La ligne en gras quand l'entrée est fermée (par défaut, le nom de l'organisation). */
+  /** La ligne en gras (par défaut, le nom de l'organisation). */
   primary?: string;
-  /** À droite de la ligne en gras, fermée seulement (les dates). */
+  /** À droite de la ligne en gras (les dates). */
   aside?: ReactNode;
-  /** Sous la ligne en gras, fermée seulement (poste, dates en mobile, postes d'un groupe). */
+  /** Sous la ligne en gras (poste, dates en mobile, postes d'un groupe, lien). */
   summary?: ReactNode;
-  /** Sous le logo, fermée seulement (le fil d'un groupe). */
+  /** Sous le logo (le fil d'un groupe). */
   logoAside?: ReactNode;
-  /**
-   * La ligne reste telle quelle à l'ouverture (Side projects) : `aside` et
-   * `summary` ne s'effacent pas, et seul le contenu des postes se déplie.
-   */
-  staticRow?: boolean;
   /** Classes du cadre (marges, espacement). */
   className?: string;
 }) {
@@ -288,12 +244,18 @@ export function TimelineEntry({
   const reduceMotion = useReducedMotion();
   const v = reduceMotion ? VARIANTS_INSTANT : VARIANTS;
   const panelId = useId();
-  // Le fond gris reste tant que le panneau n'a pas fini de se replier, quel
+  const tint = useBrandTint(org.logoUrl);
+  // Le fond reste tant que le panneau n'a pas fini de se replier, quel
   // que soit le chemin de fermeture (ligne, Échap, clic dehors, autre entrée).
   const [expanded, setExpanded] = useState(open);
   if (open && !expanded) setExpanded(true);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const described = roles.filter((role) => hasDescription(role.description));
+  // Dans un groupe, le titre du poste distingue les descriptions.
+  const labelled = described.length > 1;
+  const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
   // Échap et clic hors de l'entrée la referment.
   useEffect(() => {
@@ -324,19 +286,11 @@ export function TimelineEntry({
     }
   }
 
-  const rowName = primary ?? org.name;
-  const swapsName = rowName !== org.name;
-  const state = open && !staticRow ? "hidden" : "shown";
-  const visibleRoles = roles.filter(
-    (role) => role.title || role.startDate || hasDescription(role.description),
-  );
-  // Rien à déplier (side project sans description) : la ligne ne s'ouvre pas.
-  const expandable = visibleRoles.length > 0;
-
   return (
     <div
       ref={rootRef}
       data-open={expanded ? "" : undefined}
+      style={open && tint ? { backgroundColor: tint } : undefined}
       className={cn(
         "group/entry relative rounded-2xl transition-[background-color,scale] duration-300",
         "hover:bg-stone-50 data-[open]:bg-stone-50",
@@ -353,7 +307,7 @@ export function TimelineEntry({
           aria-controls={panelId}
           aria-label={trackTitle}
           onClick={toggle}
-          className="absolute -inset-4 cursor-pointer rounded-2xl disabled:cursor-default outline-none focus-visible:ring-2 focus-visible:ring-stone-300"
+          className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-stone-300 disabled:cursor-default"
         />
         {/* Le clic sur la ligne passe par ici ; le bouton porte l'état pour le clavier et les lecteurs d'écran. */}
         <div
@@ -363,82 +317,23 @@ export function TimelineEntry({
             expandable && "cursor-pointer",
           )}
         >
-          <span className="contents">
-            <span className="row-span-2 flex flex-col items-center">
-              <TimelineLogo name={org.name} logoUrl={org.logoUrl} />
-              {logoAside && (
-                <motion.span
-                  variants={v.fade}
-                  initial={false}
-                  animate={state}
-                  className="flex w-full flex-1 flex-col items-center"
-                >
-                  {logoAside}
-                </motion.span>
-              )}
-            </span>
-            <span className="col-start-2 row-start-1 flex min-w-0 items-center self-start">
-              <span className="relative min-w-0 text-lg font-bold text-stone-900">
-                {/* Awards : le titre de la ligne laisse la place au nom de l'organisation. */}
-                <motion.span
-                  variants={swapsName ? v.fade : undefined}
-                  initial={false}
-                  animate={state}
-                  className={cn(
-                    open &&
-                      swapsName &&
-                      "absolute top-0 left-0 whitespace-nowrap",
-                  )}
-                >
-                  {rowName}
-                </motion.span>
-                {swapsName && (
-                  <motion.span
-                    variants={v.fadeInOpen}
-                    initial={false}
-                    animate={open ? "shown" : "hidden"}
-                    aria-hidden={!open}
-                    className={cn(
-                      !open && "absolute top-0 left-0 whitespace-nowrap",
-                    )}
-                  >
-                    {org.name}
-                  </motion.span>
-                )}
+          <span className="row-span-2 flex flex-col items-center">
+            <TimelineLogo name={org.name} logoUrl={org.logoUrl} />
+            {logoAside && (
+              <span className="flex w-full flex-1 flex-col items-center">
+                {logoAside}
               </span>
+            )}
+          </span>
+          <span className="col-start-2 row-start-1 flex min-w-0 items-center self-start">
+            <span className="min-w-0 text-lg font-bold text-stone-900">
+              {primary ?? org.name}
             </span>
           </span>
-          {aside && (
-            <motion.span
-              variants={v.fade}
-              initial={false}
-              animate={state}
-              className="col-start-3 row-start-1"
-            >
-              {aside}
-            </motion.span>
-          )}
-          {(summary || org.websiteUrl) && (
+          {aside && <span className="col-start-3 row-start-1">{aside}</span>}
+          {summary && (
             <div className="col-span-2 col-start-2 row-start-2 flex flex-col">
-              {summary && (
-                <motion.div
-                  variants={v.summary}
-                  initial={false}
-                  animate={state}
-                >
-                  {summary}
-                </motion.div>
-              )}
-              {org.websiteUrl && (
-                <motion.div
-                  variants={v.reveal}
-                  initial={false}
-                  animate={open ? "shown" : "hidden"}
-                  aria-hidden={!open}
-                >
-                  <WebsiteLink url={org.websiteUrl} focusable={open} />
-                </motion.div>
-              )}
+              {summary}
             </div>
           )}
         </div>
@@ -464,71 +359,39 @@ export function TimelineEntry({
             onAnimationComplete={refreshScrollLimit}
             className="relative overflow-hidden"
           >
-            <motion.div variants={v.content}>
-              {visibleRoles.length > 0 && (
-                <>
-                  <motion.div variants={v.item}>
-                    <Separator className="mt-4 bg-stone-200/70" />
-                  </motion.div>
-                  <div className="flex flex-col gap-6 pt-5 pb-1">
-                    {visibleRoles.map((role) => (
-                      <motion.div key={role.id} variants={v.item}>
-                        <RoleBlock
-                          role={role}
-                          ongoingFallback={ongoingFallback}
-                        />
-                      </motion.div>
-                    ))}
+            {/* Aligné sur le texte de la ligne (logo 40px + gouttière 16px). */}
+            <motion.div
+              variants={v.content}
+              className="flex flex-col gap-4 pt-3 pb-1 pl-14"
+            >
+              {described.map((role) => (
+                <motion.div key={role.id} variants={v.item}>
+                  {labelled && role.title && (
+                    <h3 className="mb-1 text-sm font-semibold text-stone-800">
+                      {role.title}
+                    </h3>
+                  )}
+                  <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
+                    <PortableText
+                      value={
+                        role.description as Parameters<
+                          typeof PortableText
+                        >[0]["value"]
+                      }
+                      components={portableComponents}
+                    />
                   </div>
-                </>
+                </motion.div>
+              ))}
+              {org.websiteUrl && (
+                <motion.div variants={v.item}>
+                  <WebsiteLink url={org.websiteUrl} />
+                </motion.div>
               )}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-function RoleBlock({
-  role,
-  ongoingFallback,
-}: {
-  role: TimelineCardRole;
-  ongoingFallback: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      {(role.title || role.startDate) && (
-        <div className="flex flex-col">
-          {role.title && (
-            <h3 className="text-base font-semibold text-stone-900">
-              {role.title}
-              {role.contractType && (
-                <span className="font-normal text-stone-400">
-                  {" "}
-                  · {role.contractType}
-                </span>
-              )}
-            </h3>
-          )}
-          {role.startDate && (
-            <span className="text-sm font-medium text-stone-500">
-              {formatDateRange(role.startDate, role.endDate, ongoingFallback)}
-            </span>
-          )}
-        </div>
-      )}
-      {hasDescription(role.description) && (
-        <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
-          <PortableText
-            value={
-              role.description as Parameters<typeof PortableText>[0]["value"]
-            }
-            components={portableComponents}
-          />
-        </div>
-      )}
     </div>
   );
 }

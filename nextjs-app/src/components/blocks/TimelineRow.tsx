@@ -46,12 +46,11 @@ export function TimelineDates({
 }
 
 /**
- * Une ligne de la timeline. Au clic, elle se déplie sur place en carte
- * (voir `TimelineEntry`) : l'organisation en en-tête, puis le titre, les dates et la
- * description. Doit vivre dans une `TimelineSection`.
+ * Une ligne de la timeline. Au clic, la description se déplie dessous (voir
+ * `TimelineEntry`). Doit vivre dans une `TimelineSection`.
  *
  * `titleFirst` (Awards) : la ligne met le titre en gras et l'organisation
- * dessous ; la carte garde l'organisation en en-tête et le titre dessous.
+ * dessous.
  */
 export function TimelineRow({
   id,
@@ -97,7 +96,6 @@ export function TimelineRow({
           description,
         },
       ]}
-      ongoingFallback={ongoingFallback}
       primary={primary}
       aside={
         startDate && (
@@ -165,7 +163,6 @@ export function SideProjectRow({
       org={{ name: title, logoUrl }}
       roles={[{ id, startDate: null, endDate: null, description }]}
       primary={title}
-      staticRow
       aside={
         startDate && (
           <TimelineDates
