@@ -59,7 +59,7 @@ export function ToolGroups({
             <figure
               key={group._id}
               className={cn(
-                "flex flex-col items-center justify-between gap-4 rounded-3xl p-5 pb-4",
+                "flex flex-col items-center justify-between gap-4 rounded-3xl p-6 pb-4",
                 group.color ? `bg-${group.color}-50` : "bg-stone-50",
               )}
             >
@@ -79,7 +79,7 @@ export function ToolGroups({
           <div
             className={cn(
               "flex basis-full justify-center sm:justify-start",
-              filled.length > 0 && "p-5",
+              filled.length > 0 && "p-6",
             )}
           >
             <ToolGrid tools={loose} />
