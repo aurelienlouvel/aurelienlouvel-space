@@ -443,11 +443,27 @@ export const profileQuery = defineQuery(`
       icon,
       value,
       tagline,
-      cardTitle
+      cardTitle,
+      source,
+      "items": items[defined(name)] {
+        _key,
+        name,
+        note,
+        url,
+        "logoUrl": logo.asset->url + "?w=160&h=160&fit=crop&auto=format"
+      }
     },
     "socials": socials[defined(platform) && defined(url)]{ _key, platform, url, side }
   }
 `);
+
+export type FavoriteItem = {
+  _key: string;
+  name: string;
+  note: string | null;
+  url: string | null;
+  logoUrl: string | null;
+};
 
 export type ProfileStory =
   | {
@@ -516,6 +532,24 @@ export type ProfileStory =
       _key: string;
       _type: "storyBgg";
       username: string | null;
+      cardTitle: string | null;
+      icon: string | null;
+    }
+  | {
+      _key: string;
+      _type: "storyRecent";
+      source: "strava" | "letterboxd" | "valorant" | null;
+      shareUrl: string | null;
+      username: string | null;
+      trackerUrl: string | null;
+      region: string | null;
+      cardTitle: string | null;
+      icon: string | null;
+    }
+  | {
+      _key: string;
+      _type: "storyFavoriteApps" | "storyFavoriteFoundries";
+      items: FavoriteItem[] | null;
       cardTitle: string | null;
       icon: string | null;
     }

@@ -116,7 +116,7 @@ export function PlayPillPixels({ active, hoverKey }: { active: boolean; hoverKey
   return (
     <span
       aria-hidden="true"
-      className="da-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+      className="da-pill pointer-events-none absolute inset-0 overflow-hidden rounded-lg"
     >
       {active && (
         <span className="da-drift absolute inset-y-0 left-0 flex w-max">
