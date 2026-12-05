@@ -779,3 +779,41 @@ export async function getBggEntries(
     return [];
   }
 }
+
+// ─── Favoris (apps, fonderies) ───────────────────────────────────────────────
+
+/**
+ * Logo d'un favori à partir de son lien : l'icône de l'app pour un lien App Store
+ * (`apps.apple.com/…/id123`, via l'API iTunes Lookup, sans clé), sinon le favicon
+ * du site (service de favicons de Google, 128 px). `null` sans lien exploitable :
+ * la carte affiche alors l'initiale.
+ */
+export async function getFavoriteLogo(url: string | null): Promise<string | null> {
+  if (!url) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+
+  if (parsed.hostname === "apps.apple.com") {
+    const appId = parsed.pathname.match(/id(\d+)/)?.[1];
+    if (!appId) return null;
+    try {
+      const res = await fetch(`https://itunes.apple.com/lookup?id=${appId}`, {
+        next: { revalidate: 86400 },
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        results?: { artworkUrl512?: string; artworkUrl100?: string }[];
+      };
+      const app = json.results?.[0];
+      return app?.artworkUrl512 ?? app?.artworkUrl100 ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=128`;
+}
