@@ -125,6 +125,13 @@ function favoritesStory({
                 type: 'url',
               }),
               defineField({
+                name: 'affiliateUrl',
+                title: 'Affiliate / referral link (optional)',
+                description:
+                  'Opened on click instead of Link (Link still provides the logo). Marked with a small gift badge.',
+                type: 'url',
+              }),
+              defineField({
                 name: 'logo',
                 title: 'Logo (optional)',
                 description: 'Overrides the logo found from the link.',

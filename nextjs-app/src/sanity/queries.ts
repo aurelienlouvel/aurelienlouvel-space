@@ -476,6 +476,7 @@ export const profileQuery = defineQuery(`
         name,
         note,
         url,
+        affiliateUrl,
         "logoUrl": logo.asset->url + "?w=160&h=160&fit=crop&auto=format"
       }
     },
@@ -488,6 +489,7 @@ export type FavoriteItem = {
   name: string;
   note: string | null;
   url: string | null;
+  affiliateUrl: string | null;
   logoUrl: string | null;
 };
 

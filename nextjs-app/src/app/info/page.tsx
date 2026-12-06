@@ -310,6 +310,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
           name: item.name,
           note: item.note,
           url: item.url,
+          affiliateUrl: item.affiliateUrl ?? null,
           logoUrl: item.logoUrl ?? (await getFavoriteLogo(item.url)),
         })),
       );

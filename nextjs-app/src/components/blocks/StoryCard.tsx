@@ -173,6 +173,8 @@ export type StorySlide =
         name: string;
         note: string | null;
         url: string | null;
+        /** Lien d'affiliation / de parrainage : prioritaire au clic sur `url`. */
+        affiliateUrl: string | null;
         logoUrl: string | null;
       }[];
     }
@@ -1685,7 +1687,7 @@ export function SlideContent({
       return <RecentCard slide={slide} />;
 
     case "favorites":
-      return <FavoritesCard slide={slide} />;
+      return <FavoritesCard slide={slide} isFront={isFront} />;
   }
 }
 
