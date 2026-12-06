@@ -194,7 +194,7 @@ const FAVORITES_STYLE = {
     label: "Favorite apps",
     icon: DashboardSquare01Icon,
     card: "bg-gradient-to-br from-zinc-800 via-zinc-900 to-black text-white",
-    note: "text-white/60",
+    note: "text-white/70",
     tile: "rounded-[22%] bg-white/10",
   },
   foundries: {
@@ -227,6 +227,61 @@ function FavoriteLogo({
 
 export function FavoritesCard({ slide }: { slide: FavoritesSlide }) {
   const style = FAVORITES_STYLE[slide.kind];
+
+  // Apps : une grille d'icônes façon écran d'accueil (jusqu'à 8, 4 par rangée),
+  // le nom sous l'icône. Fonderies : une liste (jusqu'à 4), le nom en grand.
+  if (slide.kind === "apps") {
+    const apps = slide.items.slice(0, 8);
+    return (
+      <div className={cn("relative flex h-full w-full flex-col overflow-hidden", style.card)}>
+        <CardHeader icon={slide.icon} fallback={style.icon} label={slide.cardTitle || style.label} />
+        <ul className="mt-auto grid grid-cols-4 gap-x-2 gap-y-3 p-4 pt-0">
+          {apps.map((item) => {
+            const tile: ReactNode = (
+              <>
+                <div
+                  className={cn(
+                    "flex aspect-square w-full items-center justify-center overflow-hidden",
+                    style.tile,
+                  )}
+                >
+                  {item.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.logoUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-lg font-bold opacity-70">{item.name.charAt(0)}</span>
+                  )}
+                </div>
+                <span className={cn("mt-1 block w-full truncate text-center text-[0.6875rem] font-medium", style.note)}>
+                  {item.name}
+                </span>
+              </>
+            );
+            return (
+              <li key={item._key} className="min-w-0">
+                {item.url ? (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    // Un clic sur le lien ne fait pas passer à la story suivante.
+                    onClick={(e) => e.stopPropagation()}
+                    className="block transition-transform hover:scale-105"
+                    title={item.note ?? item.name}
+                  >
+                    {tile}
+                  </a>
+                ) : (
+                  <div title={item.note ?? item.name}>{tile}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
   const items = slide.items.slice(0, 4);
 
   return (

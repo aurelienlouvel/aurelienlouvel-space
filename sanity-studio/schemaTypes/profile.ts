@@ -44,12 +44,14 @@ function favoritesStory({
   title,
   icon,
   defaultLabel,
+  maxItems,
   initialItems,
 }: {
   name: string
   title: string
   icon: IconSvgElement
   defaultLabel: string
+  maxItems: number
   initialItems: {name: string; url?: string}[]
 }) {
   return {
@@ -92,10 +94,10 @@ function favoritesStory({
       defineField({
         name: 'items',
         title: 'Items',
-        description: 'Three is the sweet spot: the card shows up to four.',
+        description: `Up to ${maxItems}.`,
         type: 'array',
         initialValue: initialItems.map((item, i) => ({_key: `init${i}`, ...item})),
-        validation: (Rule) => Rule.max(4),
+        validation: (Rule) => Rule.max(maxItems),
         of: [
           {
             type: 'object',
@@ -626,7 +628,6 @@ export const profileType = defineType({
                 'Recent activity'
               return {
                 title: cardTitle || `Recent · ${sourceLabel}`,
-                subtitle: 'Last 3',
                 media: pickedIconMedia(icon),
               }
             },
@@ -702,6 +703,7 @@ export const profileType = defineType({
           title: 'Favorite apps',
           icon: DashboardSquare01Icon,
           defaultLabel: 'Favorite apps',
+          maxItems: 8,
           initialItems: [
             {name: 'Bump', url: 'https://apps.apple.com/fr/app/id6471519217'},
             {name: 'Ami'},
@@ -713,6 +715,7 @@ export const profileType = defineType({
           title: 'Favorite foundries',
           icon: TextFontIcon,
           defaultLabel: 'Favorite foundries',
+          maxItems: 4,
           initialItems: [{name: 'Pangram Pangram', url: 'https://pangrampangram.com'}],
         }),
         {
