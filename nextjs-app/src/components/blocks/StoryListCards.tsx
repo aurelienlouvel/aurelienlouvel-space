@@ -191,7 +191,7 @@ export function RecentCard({ slide }: { slide: RecentSlide }) {
 
 const FAVORITES_STYLE = {
   apps: {
-    label: "Favorite apps",
+    label: "Apps",
     icon: DashboardSquare01Icon,
     card: "bg-gradient-to-br from-zinc-800 via-zinc-900 to-black text-white",
     note: "text-white/70",

@@ -700,9 +700,9 @@ export const profileType = defineType({
         },
         favoritesStory({
           name: 'storyFavoriteApps',
-          title: 'Favorite apps',
+          title: 'Apps',
           icon: DashboardSquare01Icon,
-          defaultLabel: 'Favorite apps',
+          defaultLabel: 'Apps',
           maxItems: 8,
           initialItems: [
             {name: 'Bump', url: 'https://apps.apple.com/fr/app/id6471519217'},
