@@ -415,8 +415,8 @@ export default async function InfoPage() {
                 </div>
 
                 {profile.bio && (
-                  <div className="rounded-3xl bg-stone-50 p-6">
-                    <p className="text-base leading-relaxed text-stone-600">
+                  <div className="rounded-xl bg-stone-50 p-6">
+                    <p className="text-base leading-relaxed text-stone-600 [text-box:trim-both_cap_alphabetic]">
                       {profile.bio}
                     </p>
                   </div>

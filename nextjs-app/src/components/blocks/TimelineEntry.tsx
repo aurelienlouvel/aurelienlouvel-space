@@ -84,7 +84,7 @@ export function TimelineLogo({
     <LogoTile
       name={name}
       logoUrl={logoUrl}
-      className="h-10 w-10 rounded-lg text-base"
+      className="h-10 w-10 rounded-md text-base"
     />
   );
 }
