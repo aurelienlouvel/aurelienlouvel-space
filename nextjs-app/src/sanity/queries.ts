@@ -46,6 +46,8 @@ const contentBlockFields = `
     embedUrl,
     embedScrollable,
     embedScrollFactor,
+    link,
+    shortcuts,
     icon,
     value,
     unit,
@@ -115,6 +117,7 @@ export type MediaItem = {
   embedUrl: string | null;
   embedScrollable: boolean | null;
   embedScrollFactor: number | null;
+  link: string | null;
 };
 
 export type BlockMedia = {
@@ -138,6 +141,28 @@ export type BlockCard = {
   _key: string;
   items: CardItem[] | null;
   caption: string | null;
+};
+
+export type FeatureItem = {
+  _key: string;
+  title: string | null;
+  description: unknown[] | null; // portable text
+  shortcuts: string[] | null;
+  imageUrl: string | null;
+  imageRef: string | null;
+  imageAlt: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  imageHotspot: { x: number; y: number; width: number; height: number } | null;
+  imageCrop: { top: number; bottom: number; left: number; right: number } | null;
+  videoFileUrl: string | null;
+  link: string | null;
+};
+
+export type BlockFeatures = {
+  _type: "blockFeatures";
+  _key: string;
+  items: FeatureItem[] | null;
 };
 
 export type BlockQuote = {
@@ -169,6 +194,7 @@ export type Block =
   | BlockText
   | BlockMedia
   | BlockCard
+  | BlockFeatures
   | BlockQuote
   | BlockCallout
   | BlockIntegration;

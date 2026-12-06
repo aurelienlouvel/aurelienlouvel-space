@@ -44,6 +44,27 @@ function getEmbedUrl(url: string): string | null {
   return null;
 }
 
+// ─── Lien optionnel autour d'un média ─────────────────────────────────────────
+function MaybeLink({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: React.ReactNode;
+}) {
+  if (!href) return <>{children}</>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block cursor-pointer"
+    >
+      {children}
+    </a>
+  );
+}
+
 // ─── Rendu d'un item individuel (image ou vidéo) ──────────────────────────────
 function MediaCell({
   item,
@@ -75,6 +96,7 @@ function MediaCell({
             />
           </div>
         ) : item.videoFileUrl ? (
+          <MaybeLink href={item.link}>
           <video
             src={item.videoFileUrl}
             autoPlay
@@ -85,6 +107,7 @@ function MediaCell({
             className="w-full rounded-2xl"
             style={containerStyle}
           />
+          </MaybeLink>
         ) : null}
         {item.caption && (
           <figcaption className="mt-4 text-sm text-stone-600 text-center px-1">
@@ -98,6 +121,7 @@ function MediaCell({
   if (!item.imageUrl && !item.imageRef) return null;
   return (
     <figure>
+      <MaybeLink href={item.link}>
       <div className="overflow-hidden rounded-2xl" style={containerStyle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -107,6 +131,7 @@ function MediaCell({
           style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
         />
       </div>
+      </MaybeLink>
       {item.caption && (
         <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
           {item.caption}
@@ -133,6 +158,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
             />
           </div>
         ) : item.videoFileUrl ? (
+          <MaybeLink href={item.link}>
           <video
             src={item.videoFileUrl}
             autoPlay
@@ -142,6 +168,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
             preload="metadata"
             className="w-full rounded-2xl"
           />
+          </MaybeLink>
         ) : null}
         {item.caption && (
           <figcaption className="mt-4 text-sm text-stone-600 text-center px-1">
@@ -155,6 +182,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
   if (!item.imageUrl && !item.imageRef) return null;
   return (
     <figure>
+      <MaybeLink href={item.link}>
       <div className="overflow-hidden rounded-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -164,6 +192,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
           style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
         />
       </div>
+      </MaybeLink>
       {item.caption && (
         <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
           {item.caption}
