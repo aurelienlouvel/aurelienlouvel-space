@@ -24,12 +24,14 @@ import {
 import {
   getAppleMusicPlaylistTracks,
   getBggEntries,
+  getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
   getLetterboxdEntries,
   getMapData,
   getStravaActivities,
 } from "@/lib/info-fetchers";
+import { getValorantMatches } from "@/lib/valorant";
 import { PageShell } from "@/components/layout/PageShell";
 import { SideProjectRow, TimelineRow } from "@/components/blocks/TimelineRow";
 import { SocialPill } from "@/components/blocks/SocialPill";
@@ -71,6 +73,93 @@ const EMPTY_PHOTO_SLIDE: StorySlide = {
   cardTitle: null,
   icon: null,
 };
+
+type RecentItem = Extract<StorySlide, { type: "recent" }>["items"][number];
+
+const VALORANT_RESULT = {
+  victory: { label: "Victory", color: "#4ade80" },
+  defeat: { label: "Defeat", color: "#f87171" },
+  draw: { label: "Draw", color: "#d4d4d8" },
+} as const;
+
+function formatKm(km: number | null) {
+  return km == null ? null : `${km.toFixed(km < 10 ? 1 : 0)} km`;
+}
+
+function formatMinutes(totalSec: number | null) {
+  if (totalSec == null) return null;
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.round((totalSec % 3600) / 60);
+  return h > 0 ? `${h}h${m.toString().padStart(2, "0")}` : `${m} min`;
+}
+
+/** Date courte des lignes « recent » : « 3 déc. ». */
+function shortDate(iso: string | null) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
+}
+
+/** Les 3 dernières entrées d'une source, déjà mises en forme pour la carte. */
+async function resolveRecentItems(
+  story: Extract<ProfileStory, { _type: "storyRecent" }>,
+): Promise<RecentItem[]> {
+  switch (story.source) {
+    case "strava": {
+      const activities = await getStravaActivities(story.shareUrl, 3);
+      return activities.map((a) => ({
+        title: a.activityName ?? "Activity",
+        meta: [formatKm(a.distanceKm ?? null), formatMinutes(a.durationSec ?? null)]
+          .filter(Boolean)
+          .join(" · ") || null,
+        date: shortDate(a.date ?? null),
+        imageUrl: null,
+        url: null,
+        kind: a.activityType ?? null,
+        rating: null,
+        badge: null,
+      }));
+    }
+    case "letterboxd": {
+      const entries = await getLetterboxdEntries(story.username, 3);
+      return entries.map((e) => ({
+        title: [e.filmTitle ?? "Film", e.filmYear ? `(${e.filmYear})` : null].filter(Boolean).join(" "),
+        meta: e.rating != null ? `${e.rating}/5` : null,
+        date: shortDate(e.watchedDate ?? null),
+        imageUrl: e.posterUrl ?? null,
+        url: e.filmUrl ?? null,
+        kind: null,
+        rating: e.rating ?? null,
+        badge: null,
+      }));
+    }
+    case "valorant": {
+      const matches = await getValorantMatches(story.trackerUrl, story.region, 3);
+      return matches.map((m) => ({
+        title: [m.score?.replace("-", "–"), m.mapName].filter(Boolean).join(" · "),
+        meta:
+          [
+            m.agentName,
+            m.kills != null && m.deaths != null && m.assists != null
+              ? `${m.kills}/${m.deaths}/${m.assists}`
+              : null,
+            m.acs != null ? `${m.acs} ACS` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || null,
+        date: shortDate(m.startedAt),
+        imageUrl: m.agentIconUrl,
+        url: story.trackerUrl,
+        kind: null,
+        rating: null,
+        badge: VALORANT_RESULT[m.result],
+      }));
+    }
+    default:
+      return [];
+  }
+}
 
 // Resolves ONE story's slide data. Deliberately not awaited by its caller —
 // InfoPage hands the resulting promises straight to StoryStack as-is, so each
@@ -204,6 +293,35 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         })),
       };
     }
+    case "storyRecent":
+      if (!story.source) return EMPTY_PHOTO_SLIDE;
+      return {
+        type: "recent",
+        source: story.source,
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items: await resolveRecentItems(story),
+      };
+    case "storyFavoriteApps":
+    case "storyFavoriteFoundries": {
+      const items = await Promise.all(
+        (story.items ?? []).map(async (item) => ({
+          _key: item._key,
+          name: item.name,
+          note: item.note,
+          url: item.url,
+          affiliateUrl: item.affiliateUrl ?? null,
+          logoUrl: item.logoUrl ?? (await getFavoriteLogo(item.url)),
+        })),
+      );
+      return {
+        type: "favorites",
+        kind: story._type === "storyFavoriteApps" ? "apps" : "foundries",
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items,
+      };
+    }
     case "storyFact":
       return {
         type: "fact",
@@ -298,8 +416,8 @@ export default async function InfoPage() {
                 </div>
 
                 {profile.bio && (
-                  <div className="rounded-3xl bg-stone-50 p-6">
-                    <p className="text-base leading-relaxed text-stone-600">
+                  <div className="rounded-xl bg-stone-50 p-6">
+                    <p className="text-base leading-relaxed text-stone-600 [text-box:trim-both_cap_alphabetic]">
                       {profile.bio}
                     </p>
                   </div>

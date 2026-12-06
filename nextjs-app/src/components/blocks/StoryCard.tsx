@@ -14,6 +14,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Icon } from "@/components/primitives/Icon";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
+import { FavoritesCard, RecentCard } from "./StoryListCards";
 import {
   Backward02Icon,
   Bicycle01Icon,
@@ -140,6 +141,41 @@ export type StorySlide =
         rating: number | null;
         posterUrl: string | null;
         filmUrl: string | null;
+      }[];
+    }
+  | {
+      type: "recent";
+      source: "strava" | "letterboxd" | "valorant";
+      cardTitle: string | null;
+      icon: string | null;
+      // Déjà mis en forme côté serveur (page Info) : la carte ne fait qu'afficher.
+      items: {
+        title: string;
+        meta: string | null;
+        date: string | null;
+        imageUrl: string | null;
+        url: string | null;
+        /** Type d'activité Strava (Run, Ride…), pour l'icône. */
+        kind: string | null;
+        /** Note Letterboxd (sur 5), affichée avec une étoile. */
+        rating: number | null;
+        /** Résultat Valorant (VICTORY, DEFEAT…) devant le titre. */
+        badge: { label: string; color: string } | null;
+      }[];
+    }
+  | {
+      type: "favorites";
+      kind: "apps" | "foundries";
+      cardTitle: string | null;
+      icon: string | null;
+      items: {
+        _key: string;
+        name: string;
+        note: string | null;
+        url: string | null;
+        /** Lien d'affiliation / de parrainage : prioritaire au clic sur `url`. */
+        affiliateUrl: string | null;
+        logoUrl: string | null;
       }[];
     }
   | {
@@ -1646,6 +1682,12 @@ export function SlideContent({
 
     case "bgg":
       return <BggCard slide={slide} isFront={isFront} />;
+
+    case "recent":
+      return <RecentCard slide={slide} />;
+
+    case "favorites":
+      return <FavoritesCard slide={slide} isFront={isFront} />;
   }
 }
 
