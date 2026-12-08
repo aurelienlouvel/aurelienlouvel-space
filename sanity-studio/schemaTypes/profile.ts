@@ -447,21 +447,26 @@ export const profileType = defineType({
         },
         {
           type: 'object',
-          name: 'storyValorant',
-          title: 'Gaming',
+          name: 'storyVideoGames',
+          title: 'Video Games',
           icon: storyTypeIcon(GameController03Icon),
           preview: {
-            select: {subtitle: 'trackerUrl', cardTitle: 'cardTitle', icon: 'icon'},
+            select: {cardTitle: 'cardTitle', icon: 'icon', games: 'games'},
             prepare({
-              subtitle,
               cardTitle,
               icon,
+              games,
             }: {
-              subtitle?: string
               cardTitle?: string
               icon?: string
+              games?: Array<{name?: string}>
             }) {
-              return {title: cardTitle || 'Gaming', subtitle, media: pickedIconMedia(icon)}
+              const names = (games ?? []).map((game) => game.name).filter(Boolean)
+              return {
+                title: cardTitle || 'fav video games',
+                subtitle: names.length ? names.join(' · ') : 'Valorant · TFT (default)',
+                media: pickedIconMedia(icon),
+              }
             },
           },
           fields: [
@@ -476,30 +481,60 @@ export const profileType = defineType({
               name: 'cardTitle',
               title: 'Label',
               type: 'string',
-              // Frontend default reads "Valorant", not "Gaming".
-              placeholder: 'Valorant',
+              placeholder: 'fav video games',
             }),
             defineField({
-              name: 'trackerUrl',
-              title: 'Tracker.gg Profile',
-              type: 'url',
-              validation: (Rule) => Rule.required(),
+              name: 'games',
+              title: 'Games',
+              type: 'array',
+              description:
+                'In order, favorite first (up to 4 are shown). Leave empty to show Valorant and TFT. Valorant and TFT get their artwork automatically when no image is set.',
+              validation: (Rule) => Rule.max(4),
+              of: [
+                {
+                  type: 'object',
+                  name: 'videoGame',
+                  title: 'Game',
+                  preview: {select: {title: 'name', media: 'image'}},
+                  fields: [
+                    defineField({
+                      name: 'name',
+                      title: 'Name',
+                      type: 'string',
+                      validation: (Rule) => Rule.required(),
+                    }),
+                    defineField({name: 'image', title: 'Artwork', type: 'image'}),
+                    defineField({name: 'url', title: 'Link', type: 'url'}),
+                  ],
+                },
+              ],
             }),
-            defineField({
-              name: 'region',
-              title: 'Region',
-              type: 'string',
-              options: {
-                list: [
-                  {title: 'Europe', value: 'eu'},
-                  {title: 'North America', value: 'na'},
-                  {title: 'Asia Pacific', value: 'ap'},
-                  {title: 'Korea', value: 'kr'},
-                ],
-                layout: 'radio',
-              },
-              initialValue: 'eu',
-            }),
+          ],
+        },
+        {
+          // Legacy: the old live "last Valorant match" card. Kept only so the
+          // existing item still opens in the Studio; the site now renders it
+          // as the Video Games card (Valorant + TFT). Replace it with a
+          // "Video Games" item, then this type can go.
+          type: 'object',
+          name: 'storyValorant',
+          title: 'Valorant (old, replace with Video Games)',
+          icon: storyTypeIcon(GameController03Icon),
+          preview: {
+            select: {cardTitle: 'cardTitle', icon: 'icon'},
+            prepare({cardTitle, icon}: {cardTitle?: string; icon?: string}) {
+              return {
+                title: cardTitle || 'Valorant',
+                subtitle: 'Old card, shown as Video Games on the site',
+                media: pickedIconMedia(icon),
+              }
+            },
+          },
+          fields: [
+            defineField({name: 'icon', title: 'Icon', type: 'string', hidden: true}),
+            defineField({name: 'cardTitle', title: 'Label', type: 'string', readOnly: true}),
+            defineField({name: 'trackerUrl', title: 'Tracker.gg Profile', type: 'url', readOnly: true}),
+            defineField({name: 'region', title: 'Region', type: 'string', hidden: true}),
           ],
         },
         {

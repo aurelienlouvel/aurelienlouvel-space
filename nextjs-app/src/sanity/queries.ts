@@ -464,9 +464,12 @@ export const profileQuery = defineQuery(`
       username,
       address,
       label,
-      trackerUrl,
-      region,
       icon,
+      "games": games[]{
+        name,
+        url,
+        "imageUrl": image.asset->url + "?w=600&q=85&auto=format"
+      },
       value,
       tagline,
       cardTitle
@@ -525,9 +528,17 @@ export type ProfileStory =
     }
   | {
       _key: string;
+      // Legacy item: rendered as the video games card with its defaults.
       _type: "storyValorant";
-      trackerUrl: string | null;
-      region: string | null;
+      cardTitle: string | null;
+      icon: string | null;
+    }
+  | {
+      _key: string;
+      _type: "storyVideoGames";
+      games:
+        | { name: string | null; url: string | null; imageUrl: string | null }[]
+        | null;
       cardTitle: string | null;
       icon: string | null;
     }

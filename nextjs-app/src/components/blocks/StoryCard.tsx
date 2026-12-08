@@ -123,11 +123,14 @@ export type StorySlide =
       lon: number | null;
     }
   | {
-      type: "valorant";
+      type: "videoGames";
       cardTitle: string | null;
       icon: string | null;
-      trackerUrl: string | null;
-      region: string | null;
+      games: {
+        name: string | null;
+        url: string | null;
+        imageUrl: string | null;
+      }[];
     }
   | {
       type: "letterboxd";
@@ -220,8 +223,8 @@ function getWeatherIcon(
 
 // ─── Shared primitives ─────────────────────────────────────────────────────────
 
-// Shared "nothing to show yet" state — used while a card is still fetching
-// (Valorant), when a slide genuinely has no data (empty Sanity field), and as
+// Shared "nothing to show yet" state — used while a card is still fetching,
+// when a slide genuinely has no data (empty Sanity field), and as
 // StoryStack's Suspense fallback for a slide whose own data promise hasn't
 // resolved yet. Deliberately content-free: no icon, no label, just a neutral
 // gradient, so it never looks like a broken/mislabeled card mid-stack.
@@ -1108,6 +1111,116 @@ const BggCard = memo(function BggCard({
   );
 });
 
+// ─── Video games card ───────────────────────────────────────────────────────
+
+type GameSlot = {
+  left: number;
+  top: number;
+  width: number;
+  rotate: number;
+  zIndex: number;
+};
+
+// Hand-placed sticker layouts, one per game count (favorite first). The
+// card is 6:7; with two games the tall Valorant player card (268×640) sits
+// left, overlapping the square TFT arena on the right. Fixed arrays, not
+// Math.random(), so SSR and the first client paint always agree.
+const GAME_SLOTS: Record<number, GameSlot[]> = {
+  1: [{ left: 27, top: 16, width: 46, rotate: -3, zIndex: 1 }],
+  2: [
+    { left: 13, top: 15, width: 29, rotate: -5, zIndex: 2 },
+    { left: 40, top: 27, width: 48, rotate: 4, zIndex: 1 },
+  ],
+  3: [
+    { left: 10, top: 16, width: 27, rotate: -5, zIndex: 3 },
+    { left: 40, top: 14, width: 34, rotate: 4, zIndex: 1 },
+    { left: 52, top: 44, width: 34, rotate: -3, zIndex: 2 },
+  ],
+  4: [
+    { left: 9, top: 15, width: 27, rotate: -5, zIndex: 3 },
+    { left: 40, top: 13, width: 30, rotate: 4, zIndex: 1 },
+    { left: 63, top: 34, width: 28, rotate: -4, zIndex: 2 },
+    { left: 37, top: 50, width: 28, rotate: 3, zIndex: 4 },
+  ],
+};
+
+// Same springy, staggered pop-in as the board games card, and only once the
+// card is up front, so the reveal never plays off-screen.
+const GAME_TILE_MOTION = [0, 1, 2, 3].map((i) => ({
+  hidden: { opacity: 0, scale: 0 },
+  transition: { ...BGG_ENTER_TRANSITION, delay: BGG_BASE_DELAY + i * BGG_STAGGER },
+}));
+
+// memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
+// would otherwise re-render the tiles ten times a second.
+const VideoGamesCard = memo(function VideoGamesCard({
+  slide,
+  isFront = true,
+}: {
+  slide: Extract<StorySlide, { type: "videoGames" }>;
+  isFront?: boolean;
+}) {
+  const games = slide.games.filter((game) => game.name).slice(0, 4);
+  if (games.length === 0) {
+    return <PlaceholderSlide />;
+  }
+  const slots = GAME_SLOTS[games.length];
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-stone-900">
+      {games.map((game, i) => {
+        const slot = slots[i];
+        const motionProps = GAME_TILE_MOTION[i];
+        return (
+          <motion.div
+            key={`${game.name}-${i}`}
+            className="absolute overflow-hidden rounded-lg shadow-lg"
+            style={{
+              left: `${slot.left}%`,
+              top: `${slot.top}%`,
+              width: `${slot.width}%`,
+              zIndex: slot.zIndex,
+            }}
+            initial="hidden"
+            animate={isFront ? "shown" : "hidden"}
+            variants={{
+              hidden: motionProps.hidden,
+              shown: { opacity: 1, scale: 1, rotate: slot.rotate },
+            }}
+            transition={motionProps.transition}
+          >
+            {game.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={game.imageUrl}
+                alt={game.name ?? ""}
+                className="block h-auto w-full"
+              />
+            ) : (
+              <div className="flex aspect-square w-full items-center justify-center bg-stone-700 p-3 text-center text-sm font-semibold text-white">
+                {game.name}
+              </div>
+            )}
+          </motion.div>
+        );
+      })}
+
+      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
+      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
+        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
+        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+          {slide.cardTitle || "fav video games"}
+        </span>
+      </div>
+
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent" />
+      <p className="absolute bottom-0 left-0 p-4 pb-5 text-lg font-semibold leading-tight text-white drop-shadow">
+        {games.map((game) => game.name).join(" · ")}
+      </p>
+    </div>
+  );
+});
+
 // ─── Fact card ──────────────────────────────────────────────────────────────
 
 // Builds a diagonal gradient from the image's palette swatches (dominant +
@@ -1638,8 +1751,8 @@ export function SlideContent({
       );
     }
 
-    case "valorant":
-      return <ValorantCard slide={slide} />;
+    case "videoGames":
+      return <VideoGamesCard slide={slide} isFront={isFront} />;
 
     case "letterboxd":
       return <LetterboxdCard slide={slide} round={round} />;
@@ -1647,202 +1760,4 @@ export function SlideContent({
     case "bgg":
       return <BggCard slide={slide} isFront={isFront} />;
   }
-}
-
-// ─── Valorant card ────────────────────────────────────────────────────────────
-
-type MatchData = {
-  result: "victory" | "defeat" | "draw";
-  score: string | null;
-  mapName: string | null;
-  mapSplashUrl: string | null;
-  agentName: string | null;
-  agentIconUrl: string | null;
-  kills: number | null;
-  deaths: number | null;
-  assists: number | null;
-  acs: number | null;
-  hsPercent: number | null;
-  rank: string | null;
-  rankIconUrl: string | null;
-  startedAt: string | null;
-};
-
-async function fetchValorantMatch(
-  trackerUrl: string,
-  region: string | null,
-): Promise<MatchData | null> {
-  try {
-    const params = new URLSearchParams({ trackerUrl });
-    if (region) params.set("region", region);
-    const res = await fetch(`/api/valorant?${params.toString()}`);
-    if (!res.ok) return null;
-    return (await res.json()) as MatchData | null;
-  } catch {
-    return null;
-  }
-}
-
-// Result → accent colour, full-card gradient & label. Draw is a neutral grey.
-const RESULT_STYLE = {
-  victory: {
-    label: "VICTORY",
-    accent: "#4ade80",
-    gradient:
-      "linear-gradient(to top, rgba(0,60,20,1) 0%, rgba(0,60,20,0.85) 35%, rgba(0,40,15,0.4) 65%, transparent 100%)",
-  },
-  defeat: {
-    label: "DEFEAT",
-    accent: "#f87171",
-    gradient:
-      "linear-gradient(to top, rgba(60,0,15,1) 0%, rgba(60,0,15,0.85) 35%, rgba(40,0,10,0.4) 65%, transparent 100%)",
-  },
-  draw: {
-    label: "DRAW",
-    accent: "#9ca3af",
-    gradient:
-      "linear-gradient(to top, rgba(38,38,42,1) 0%, rgba(38,38,42,0.85) 35%, rgba(28,28,31,0.4) 65%, transparent 100%)",
-  },
-} as const;
-
-function ValorantCard({
-  slide,
-}: {
-  slide: Extract<StorySlide, { type: "valorant" }>;
-}) {
-  const [data, setData] = useState<MatchData | null>(null);
-  const [loading, setLoading] = useState(!!slide.trackerUrl);
-
-  useEffect(() => {
-    if (!slide.trackerUrl) return;
-    fetchValorantMatch(slide.trackerUrl, slide.region)
-      .then(setData)
-      .finally(() => setLoading(false));
-  }, [slide.trackerUrl, slide.region]);
-
-  if (loading || !data) {
-    return <PlaceholderSlide />;
-  }
-
-  const r = RESULT_STYLE[data.result];
-
-  return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden text-white">
-      {/* Map — full opacity, no dim */}
-      {data.mapSplashUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={data.mapSplashUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-
-      {/* Win/loss gradient — very pronounced */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-full"
-        style={{ background: r.gradient }}
-      />
-      {/* Top veil */}
-      <div
-        className="absolute inset-x-0 top-0 h-20"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, transparent 100%)",
-        }}
-      />
-
-      {/* Top bar — same style as other cards */}
-      <div className="relative flex items-center gap-1.5 px-5 pt-5 pb-2">
-        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
-        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Valorant"}
-        </span>
-      </div>
-
-      {/* Result + map name + score */}
-      <div className="relative mt-auto px-5 pb-2">
-        {data.mapName && (
-          <span className="mb-1 block text-[9px] font-bold tracking-[0.2em] uppercase text-white/40">
-            {data.mapName}
-          </span>
-        )}
-        <div className="mt-1 flex items-center gap-2">
-          <span
-            className="block text-2xl font-black leading-none tracking-tight"
-            style={{ color: r.accent }}
-          >
-            {r.label}
-          </span>
-          {data.score && (
-            <span className="text-2xl font-bold text-white/80">
-              {data.score.replace("-", " - ")}
-            </span>
-          )}
-        </div>
-
-        {data.startedAt && (
-          <span className="text-sm font-semibold text-white/60">
-            {new Date(data.startedAt).toLocaleDateString("fr-FR", {
-              hour: "numeric",
-              day: "numeric",
-              month: "short",
-            })}
-          </span>
-        )}
-      </div>
-
-      {/* Stats row: agent icon + KDA · ACS · HS% aligned left */}
-      <div className="relative mx-5 flex items-center gap-4 border-t border-white/[0.07] py-3">
-        {data.agentIconUrl && (
-          <div className="relative h-9 w-9 shrink-0">
-            <div className="h-full w-full overflow-hidden rounded-lg border border-white/20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={data.agentIconUrl}
-                alt={data.agentName ?? ""}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            {data.rankIconUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.rankIconUrl}
-                alt={data.rank ?? ""}
-                className="absolute -top-2 -right-2 h-5 w-5 object-contain drop-shadow"
-              />
-            )}
-          </div>
-        )}
-        <div className="flex gap-4">
-          {data.kills != null &&
-            data.deaths != null &&
-            data.assists != null && (
-              <div>
-                <span className="text-lg font-bold leading-none text-white">
-                  {data.kills}/{data.deaths}/{data.assists}
-                </span>
-                <span className="block text-[9px] text-white/40">K/D/A</span>
-              </div>
-            )}
-          {data.acs != null && (
-            <div>
-              <span className="text-lg font-bold leading-none text-white">
-                {data.acs}
-              </span>
-              <span className="block text-[9px] text-white/40">ACS</span>
-            </div>
-          )}
-          {data.hsPercent != null && (
-            <div>
-              <span className="text-lg font-bold leading-none text-white">
-                {data.hsPercent}%
-              </span>
-              <span className="block text-[9px] text-white/40">HS</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }

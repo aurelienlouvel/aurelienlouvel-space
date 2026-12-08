@@ -63,6 +63,34 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
   return groups;
 }
 
+// Video games card defaults, favorite first. Artwork is Riot's own, served
+// by valorant-api.com (the default "VALORANT Card" player card) and Data
+// Dragon (a TFT arena, version pinned so the URL never moves).
+const VALORANT_ART =
+  "https://media.valorant-api.com/playercards/9fb348bc-41a0-91ad-8a3e-818035c4e561/largeart.png";
+const TFT_ART =
+  "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-arena/87.png";
+
+const DEFAULT_VIDEO_GAMES = [
+  {
+    name: "Valorant",
+    url: "https://playvalorant.com",
+    imageUrl: VALORANT_ART,
+  },
+  {
+    name: "TFT",
+    url: "https://teamfighttactics.leagueoflegends.com",
+    imageUrl: TFT_ART,
+  },
+];
+
+function defaultVideoGameArt(name: string | null): string | null {
+  const key = name?.trim().toLowerCase() ?? "";
+  if (key === "valorant") return VALORANT_ART;
+  if (key === "tft" || key.includes("teamfight")) return TFT_ART;
+  return null;
+}
+
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
   imageUrl: null,
@@ -157,13 +185,31 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
       };
     }
     case "storyValorant":
+      // Legacy item (the old live "last match" card): its label was about
+      // Valorant alone, so it gets the video games card's defaults instead.
       return {
-        type: "valorant",
+        type: "videoGames",
+        cardTitle: null,
+        icon: story.icon,
+        games: DEFAULT_VIDEO_GAMES,
+      };
+    case "storyVideoGames": {
+      const games = (story.games ?? [])
+        .filter((game) => game.name)
+        .slice(0, 4)
+        .map((game) => ({
+          name: game.name,
+          url: game.url,
+          // Valorant and TFT get their default artwork when none is set.
+          imageUrl: game.imageUrl ?? defaultVideoGameArt(game.name),
+        }));
+      return {
+        type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        trackerUrl: story.trackerUrl,
-        region: story.region,
+        games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
       };
+    }
     case "storyLetterboxd": {
       const entries = await getLetterboxdEntries(story.username);
       return {
