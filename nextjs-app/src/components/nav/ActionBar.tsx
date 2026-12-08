@@ -73,7 +73,7 @@ function NavLink({
       }}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "relative flex h-11 items-center rounded-xl px-3 text-base transition-all",
+        "relative flex h-11 items-center rounded-md px-3 text-base transition-all",
         !isActive && "hover:scale-[0.98]",
         isActive
           ? "text-zinc-950 -rotate-3 scale-105"
@@ -83,7 +83,7 @@ function NavLink({
       {isActive && (
         <motion.div
           layoutId={NAV_PILL_LAYOUT_ID}
-          className="absolute inset-0 rounded-xl bg-zinc-50"
+          className="absolute inset-0 rounded-md bg-zinc-50"
           transition={NAV_PILL_TRANSITION}
         />
       )}
@@ -190,7 +190,7 @@ export function ActionBar() {
         <motion.div
           ref={barRef}
           style={{ width: widthMv }}
-          className="relative h-16 rounded-3xl border border-border/60 bg-white shadow-md backdrop-blur-2xl"
+          className="relative h-16 rounded-xl border border-border/60 bg-white shadow-md backdrop-blur-2xl"
         >
           {mode === "nav" ? (
             <div className="flex h-full items-center px-2 whitespace-nowrap">
@@ -272,7 +272,7 @@ export function ActionBar() {
 
                   <motion.button
                     onClick={handleCopy}
-                    className="flex h-10 items-center gap-1.5 rounded-xl bg-main-50 px-3 text-base text-main-500 cursor-pointer"
+                    className="flex h-10 items-center gap-1.5 rounded-md bg-main-50 px-3 text-base text-main-500 cursor-pointer"
                     style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
@@ -303,7 +303,7 @@ export function ActionBar() {
                   });
                 }}
                 aria-label="Go back"
-                className="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-50 text-zinc-600 cursor-pointer"
+                className="flex h-10 w-12 shrink-0 items-center justify-center rounded-md bg-zinc-50 text-zinc-600 cursor-pointer"
                 whileHover={{ scale: 0.93 }}
                 whileTap={{ scale: 0.87 }}
                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
@@ -333,7 +333,7 @@ export function ActionBar() {
                     }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-main-50 px-3 text-base font-medium text-main-500"
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-main-50 px-3 text-base font-medium text-main-500"
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
                     transition={{ type: "spring", stiffness: 400, damping: 17 }}
