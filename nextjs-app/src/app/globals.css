@@ -430,6 +430,13 @@ body.body-project {
   * {
     corner-shape: superellipse(var(--da-corner-k, 1.2));
   }
+  /* Un élément `rounded-full` (bouton play/pause du player, boutons précédent/suivant,
+     pastilles) reste un vrai cercle : sur un rayon de 50 %, le lissage en fait un
+     squircle, visiblement « pas rond ». Le sélecteur d'attribut couvre aussi les
+     variantes (`md:rounded-full`, `rounded-full!`…). */
+  [class*="rounded-full"] {
+    corner-shape: round;
+  }
 }
 
 /* ── DA « Pixels » (cf. src/lib/da.ts) ─────────────────────────────────────
