@@ -1114,20 +1114,56 @@ const BggCard = memo(function BggCard({
 
 // ─── Video games card ───────────────────────────────────────────────────────
 
-// Same springy, staggered pop-in as the board games card, and only once the
-// card is up front, so the reveal never plays off-screen.
-const GAME_ICON_MOTION = [0, 1, 2, 3].map((i) => ({
-  variants: {
-    hidden: { opacity: 0, scale: 0 },
-    shown: { opacity: 1, scale: 1 },
-  },
-  transition: { ...BGG_ENTER_TRANSITION, delay: BGG_BASE_DELAY + i * BGG_STAGGER },
-}));
+type GameSlot = {
+  left: number;
+  top: number;
+  width: number;
+  rotate: number;
+  zIndex: number;
+};
 
-// A home-screen row of app icons, favorite first, each with its name right
-// underneath. An icon with an `iconBg` is a logo shown inside a tile of that
-// colour; without one, the image fills the whole tile.
-//
+// Big app icons, overlapping and tilted like stickers, favorite first; each
+// name sits right under its own icon and tilts with it. The card is 6:7, so
+// a square icon `width`% wide is `width * 6/7`% tall. Fixed arrays, not
+// Math.random(), so SSR and the first client paint always agree.
+const GAME_SLOTS: Record<number, GameSlot[]> = {
+  1: [{ left: 25, top: 20, width: 50, rotate: -6, zIndex: 1 }],
+  2: [
+    { left: 9, top: 21, width: 46, rotate: -9, zIndex: 1 },
+    { left: 45, top: 30, width: 46, rotate: 8, zIndex: 2 },
+  ],
+  3: [
+    { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
+    { left: 33, top: 32, width: 38, rotate: 5, zIndex: 3 },
+    { left: 58, top: 16, width: 36, rotate: 10, zIndex: 2 },
+  ],
+  4: [
+    { left: 6, top: 15, width: 34, rotate: -9, zIndex: 1 },
+    { left: 56, top: 13, width: 34, rotate: 8, zIndex: 2 },
+    { left: 14, top: 48, width: 32, rotate: 6, zIndex: 3 },
+    { left: 52, top: 50, width: 32, rotate: -7, zIndex: 4 },
+  ],
+};
+
+// Same springy, staggered pop-in as the board games card, landing on each
+// icon's tilt, and only once the card is up front, so the reveal never
+// plays off-screen.
+const GAME_ICON_MOTION = Object.fromEntries(
+  Object.entries(GAME_SLOTS).map(([count, slots]) => [
+    count,
+    slots.map((slot, i) => ({
+      variants: {
+        hidden: { opacity: 0, scale: 0, rotate: 0 },
+        shown: { opacity: 1, scale: 1, rotate: slot.rotate },
+      },
+      transition: {
+        ...BGG_ENTER_TRANSITION,
+        delay: BGG_BASE_DELAY + i * BGG_STAGGER,
+      },
+    })),
+  ]),
+);
+
 // memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
 // would otherwise re-render the icons ten times a second.
 const VideoGamesCard = memo(function VideoGamesCard({
@@ -1141,21 +1177,30 @@ const VideoGamesCard = memo(function VideoGamesCard({
   if (games.length === 0) {
     return <PlaceholderSlide />;
   }
+  const slots = GAME_SLOTS[games.length];
+  const motions = GAME_ICON_MOTION[games.length];
 
   return (
-    <div className="relative flex h-full w-full items-center justify-center bg-stone-900 text-white">
-      <div className="flex items-start justify-center gap-[8%] px-6">
-        {games.map((game, i) => (
+    <div className="relative h-full w-full overflow-hidden bg-stone-900 text-white">
+      {games.map((game, i) => {
+        const slot = slots[i];
+        return (
           <motion.div
             key={`${game.name}-${i}`}
-            className="flex w-[30%] max-w-28 flex-col items-center gap-2"
+            className="absolute flex flex-col items-center gap-2"
+            style={{
+              left: `${slot.left}%`,
+              top: `${slot.top}%`,
+              width: `${slot.width}%`,
+              zIndex: slot.zIndex,
+            }}
             initial="hidden"
             animate={isFront ? "shown" : "hidden"}
-            variants={GAME_ICON_MOTION[i].variants}
-            transition={GAME_ICON_MOTION[i].transition}
+            variants={motions[i].variants}
+            transition={motions[i].transition}
           >
             <div
-              className="aspect-square w-full overflow-hidden rounded-[22%] shadow-lg ring-1 ring-white/10"
+              className="aspect-square w-full overflow-hidden rounded-[22%] shadow-xl ring-1 ring-white/10"
               style={{ background: game.iconBg ?? "var(--color-stone-700)" }}
             >
               {game.imageUrl ? (
@@ -1171,14 +1216,14 @@ const VideoGamesCard = memo(function VideoGamesCard({
                 />
               ) : null}
             </div>
-            <span className="text-center text-sm font-medium leading-tight">
+            <span className="text-center text-base font-semibold leading-tight drop-shadow">
               {game.name}
             </span>
           </motion.div>
-        ))}
-      </div>
+        );
+      })}
 
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 drop-shadow">
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 drop-shadow">
         <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || "fav video games"}
