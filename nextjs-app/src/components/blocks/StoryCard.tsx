@@ -1129,8 +1129,8 @@ type GameSlot = {
 const GAME_SLOTS: Record<number, GameSlot[]> = {
   1: [{ left: 25, top: 20, width: 50, rotate: -6, zIndex: 1 }],
   2: [
-    { left: 9, top: 21, width: 46, rotate: -9, zIndex: 1 },
-    { left: 45, top: 30, width: 46, rotate: 8, zIndex: 2 },
+    { left: 6, top: 18, width: 44, rotate: -9, zIndex: 1 },
+    { left: 48, top: 31, width: 44, rotate: 8, zIndex: 2 },
   ],
   3: [
     { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
