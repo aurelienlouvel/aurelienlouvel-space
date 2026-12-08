@@ -63,19 +63,10 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
   return groups;
 }
 
-// Video games card defaults, favorite first. Icons are Riot's own: the
-// default VALORANT player card (valorant-api.com) and the TFT logo from the
-// League client (CommunityDragon), shown on TFT's navy.
-const VALORANT_ICON = {
-  imageUrl:
-    "https://media.valorant-api.com/playercards/9fb348bc-41a0-91ad-8a3e-818035c4e561/smallart.png",
-  iconBg: null,
-};
-const TFT_ICON = {
-  imageUrl:
-    "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-social/global/default/player-notifications/tft-notification-logo.svg",
-  iconBg: "#0a1428",
-};
+// Video games card defaults, favorite first. The app icons were picked by
+// oré and live in public/games (256 px WebP).
+const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
+const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
 
 const DEFAULT_VIDEO_GAMES = [
   { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
