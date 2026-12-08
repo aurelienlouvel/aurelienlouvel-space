@@ -63,31 +63,33 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
   return groups;
 }
 
-// Video games card defaults, favorite first. Artwork is Riot's own, served
-// by valorant-api.com (the default "VALORANT Card" player card) and Data
-// Dragon (a TFT arena, version pinned so the URL never moves).
-const VALORANT_ART =
-  "https://media.valorant-api.com/playercards/9fb348bc-41a0-91ad-8a3e-818035c4e561/largeart.png";
-const TFT_ART =
-  "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-arena/87.png";
+// Video games card defaults, favorite first. Icons are Riot's own: the
+// default VALORANT player card (valorant-api.com) and the TFT logo from the
+// League client (CommunityDragon), shown on TFT's navy.
+const VALORANT_ICON = {
+  imageUrl:
+    "https://media.valorant-api.com/playercards/9fb348bc-41a0-91ad-8a3e-818035c4e561/smallart.png",
+  iconBg: null,
+};
+const TFT_ICON = {
+  imageUrl:
+    "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-social/global/default/player-notifications/tft-notification-logo.svg",
+  iconBg: "#0a1428",
+};
 
 const DEFAULT_VIDEO_GAMES = [
-  {
-    name: "Valorant",
-    url: "https://playvalorant.com",
-    imageUrl: VALORANT_ART,
-  },
+  { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
   {
     name: "TFT",
     url: "https://teamfighttactics.leagueoflegends.com",
-    imageUrl: TFT_ART,
+    ...TFT_ICON,
   },
 ];
 
-function defaultVideoGameArt(name: string | null): string | null {
+function defaultVideoGameIcon(name: string | null) {
   const key = name?.trim().toLowerCase() ?? "";
-  if (key === "valorant") return VALORANT_ART;
-  if (key === "tft" || key.includes("teamfight")) return TFT_ART;
+  if (key === "valorant") return VALORANT_ICON;
+  if (key === "tft" || key.includes("teamfight")) return TFT_ICON;
   return null;
 }
 
@@ -200,8 +202,13 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         .map((game) => ({
           name: game.name,
           url: game.url,
-          // Valorant and TFT get their default artwork when none is set.
-          imageUrl: game.imageUrl ?? defaultVideoGameArt(game.name),
+          // Valorant and TFT get their default icon when none is set.
+          ...(game.imageUrl
+            ? { imageUrl: game.imageUrl, iconBg: null }
+            : (defaultVideoGameIcon(game.name) ?? {
+                imageUrl: null,
+                iconBg: null,
+              })),
         }));
       return {
         type: "videoGames",

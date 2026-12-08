@@ -488,7 +488,7 @@ export const profileType = defineType({
               title: 'Games',
               type: 'array',
               description:
-                'In order, favorite first (up to 4 are shown). Leave empty to show Valorant and TFT. Valorant and TFT get their artwork automatically when no image is set.',
+                'In order, favorite first (up to 4 are shown). Leave empty to show Valorant and TFT. Valorant and TFT get their app icon automatically when none is set.',
               validation: (Rule) => Rule.max(4),
               of: [
                 {
@@ -503,7 +503,12 @@ export const profileType = defineType({
                       type: 'string',
                       validation: (Rule) => Rule.required(),
                     }),
-                    defineField({name: 'image', title: 'Artwork', type: 'image'}),
+                    defineField({
+                      name: 'image',
+                      title: 'App icon',
+                      type: 'image',
+                      description: 'Square image, shown as a rounded app icon.',
+                    }),
                     defineField({name: 'url', title: 'Link', type: 'url'}),
                   ],
                 },
