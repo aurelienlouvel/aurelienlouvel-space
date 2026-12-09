@@ -2,7 +2,7 @@
 
 import { formatDateRange } from "@/lib/date-utils";
 import { DateAgo } from "@/components/blocks/DateAgo";
-import { TimelineEntry } from "@/components/blocks/TimelineEntry";
+import { TimelineEntry, WebsiteLink } from "@/components/blocks/TimelineEntry";
 
 /** La plage de dates : à droite à partir de `sm`, sous le titre en mobile. */
 export function TimelineDates({
@@ -160,7 +160,7 @@ export function SideProjectRow({
     <TimelineEntry
       id={id}
       trackTitle={title}
-      org={{ name: title, logoUrl, websiteUrl: url }}
+      org={{ name: title, logoUrl }}
       roles={[{ id, startDate: null, endDate: null, description }]}
       primary={title}
       aside={
@@ -174,13 +174,22 @@ export function SideProjectRow({
         )
       }
       summary={
-        startDate && (
-          <TimelineDates
-            startDate={startDate}
-            endDate={endDate}
-            ongoingFallback
-            placement="below"
-          />
+        (url || startDate) && (
+          <div className="flex flex-col">
+            {startDate && (
+              <TimelineDates
+                startDate={startDate}
+                endDate={endDate}
+                ongoingFallback
+                placement="below"
+              />
+            )}
+            {url && (
+              <span className="mt-0.5 flex">
+                <WebsiteLink url={url} />
+              </span>
+            )}
+          </div>
         )
       }
       className="-mx-2 px-4 py-4"

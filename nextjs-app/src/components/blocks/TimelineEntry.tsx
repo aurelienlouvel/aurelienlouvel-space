@@ -72,7 +72,7 @@ function hasDescription(description: unknown[] | null | undefined) {
   return Array.isArray(description) && description.length > 0;
 }
 
-/** Le logo d'une entrée. */
+/** Le logo d'une entrée, arrondi comme une icône d'app (22 %, soit ~9 px). */
 export function TimelineLogo({
   name,
   logoUrl,
@@ -84,7 +84,7 @@ export function TimelineLogo({
     <LogoTile
       name={name}
       logoUrl={logoUrl}
-      className="h-10 w-10 rounded-xl text-base"
+      className="h-10 w-10 rounded-[22%] text-base"
     />
   );
 }
@@ -206,12 +206,11 @@ function useBrandTint(logoUrl: string | null) {
  * organisation). La ligne ne bouge pas à l'ouverture : seule la description se
  * déplie dessous, et le fond prend une teinte très claire de la couleur
  * dominante du logo (gris neutre pour un logo noir, blanc ou sans couleur).
- * Le site de l'organisation, s'il y en a un, reste visible sur la carte, sous
- * le résumé (donc sous la date en mobile), cliquable sans déplier.
+ * Le site de l'organisation, s'il y en a un, suit la description.
  *
  * Un bouton disclosure (`aria-expanded`, `aria-controls`) couvre l'en-tête ;
  * Échap ou un clic hors de l'entrée la referme. Une seule entrée ouverte par
- * section ; sans description, l'entrée ne s'ouvre pas.
+ * section ; sans description ni site, l'entrée ne s'ouvre pas.
  */
 export function TimelineEntry({
   id,
@@ -233,7 +232,7 @@ export function TimelineEntry({
   primary?: string;
   /** À droite de la ligne en gras (les dates). */
   aside?: ReactNode;
-  /** Sous la ligne en gras (poste, dates en mobile, postes d'un groupe) ; le site suit. */
+  /** Sous la ligne en gras (poste, dates en mobile, postes d'un groupe, lien). */
   summary?: ReactNode;
   /** Sous le logo (le fil d'un groupe). */
   logoAside?: ReactNode;
@@ -256,7 +255,7 @@ export function TimelineEntry({
   const described = roles.filter((role) => hasDescription(role.description));
   // Dans un groupe, le titre du poste distingue les descriptions.
   const labelled = described.length > 1;
-  const expandable = described.length > 0;
+  const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
   // Échap et clic hors de l'entrée la referment.
   useEffect(() => {
@@ -330,14 +329,9 @@ export function TimelineEntry({
             </span>
           </span>
           {aside && <span className="col-start-3 row-start-1">{aside}</span>}
-          {(summary || org.websiteUrl) && (
+          {summary && (
             <div className="col-span-2 col-start-2 row-start-2 flex flex-col">
               {summary}
-              {org.websiteUrl && (
-                <span className="mt-1 flex">
-                  <WebsiteLink url={org.websiteUrl} />
-                </span>
-              )}
             </div>
           )}
         </div>
@@ -387,6 +381,11 @@ export function TimelineEntry({
                   </div>
                 </motion.div>
               ))}
+              {org.websiteUrl && (
+                <motion.div variants={v.item}>
+                  <WebsiteLink url={org.websiteUrl} />
+                </motion.div>
+              )}
             </motion.div>
           </motion.div>
         )}
