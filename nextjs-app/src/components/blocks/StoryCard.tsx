@@ -14,6 +14,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Icon } from "@/components/primitives/Icon";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
+import { FavoritesCard } from "./StoryFavoritesCards";
 import {
   Backward02Icon,
   Bicycle01Icon,
@@ -157,6 +158,21 @@ export type StorySlide =
         rating: number | null;
         imageUrl: string | null;
         gameUrl: string | null;
+      }[];
+    }
+  | {
+      type: "favorites";
+      kind: "apps" | "foundries" | "brands";
+      cardTitle: string | null;
+      icon: string | null;
+      items: {
+        _key: string;
+        name: string;
+        note: string | null;
+        url: string | null;
+        /** Lien d'affiliation / de parrainage : prioritaire au clic sur `url`. */
+        affiliateUrl: string | null;
+        logoUrl: string | null;
       }[];
     };
 
@@ -1132,8 +1148,8 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   2: [
     // Favorite up front, bottom left; the second one behind it, higher up
     // on the right.
-    { left: 8, top: 37, width: 46, rotate: -8, zIndex: 2 },
-    { left: 46, top: 21, width: 42, rotate: 9, zIndex: 1 },
+    { left: 8, top: 44, width: 46, rotate: -8, zIndex: 2 },
+    { left: 46, top: 28, width: 42, rotate: 9, zIndex: 1 },
   ],
   3: [
     { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
@@ -1785,5 +1801,8 @@ export function SlideContent({
 
     case "bgg":
       return <BggCard slide={slide} isFront={isFront} />;
+
+    case "favorites":
+      return <FavoritesCard slide={slide} isFront={isFront} />;
   }
 }

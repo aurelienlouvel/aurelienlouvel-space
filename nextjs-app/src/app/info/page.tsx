@@ -24,6 +24,7 @@ import {
 import {
   getAppleMusicPlaylistTracks,
   getBggEntries,
+  getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
   getLetterboxdEntries,
@@ -86,6 +87,12 @@ function defaultVideoGameIcon(name: string | null) {
   if (key === "tft" || key.includes("teamfight")) return TFT_ICON;
   return null;
 }
+
+const FAVORITES_KIND = {
+  storyFavoriteApps: "apps",
+  storyFavoriteFoundries: "foundries",
+  storyFavoriteBrands: "brands",
+} as const;
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
@@ -251,6 +258,27 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
           imageUrl: entry.imageUrl ?? null,
           gameUrl: entry.gameUrl ?? null,
         })),
+      };
+    }
+    case "storyFavoriteApps":
+    case "storyFavoriteFoundries":
+    case "storyFavoriteBrands": {
+      const items = await Promise.all(
+        (story.items ?? []).map(async (item) => ({
+          _key: item._key,
+          name: item.name,
+          note: item.note,
+          url: item.url,
+          affiliateUrl: item.affiliateUrl ?? null,
+          logoUrl: item.logoUrl ?? (await getFavoriteLogo(item.url)),
+        })),
+      );
+      return {
+        type: "favorites",
+        kind: FAVORITES_KIND[story._type],
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items,
       };
     }
     case "storyFact":
