@@ -13,6 +13,9 @@ import {
   Cards02Icon,
   GameController03Icon,
   InformationCircleIcon,
+  DashboardSquare01Icon,
+  ShoppingBag02Icon,
+  TextFontIcon,
 } from '@hugeicons/core-free-icons'
 import {IconInput} from './components/IconInput'
 import {hugeIconMap} from './lib/hugeIcons'
@@ -31,6 +34,115 @@ function storyTypeIcon(icon: IconSvgElement) {
 function pickedIconMedia(icon?: string) {
   const iconData = icon ? hugeIconMap[icon] : undefined
   return iconData ? () => createElement(HugeiconsIcon, {icon: iconData, size: 20}) : undefined
+}
+
+// Carte « favoris » (apps, marques, fonderies) : une liste courte de noms avec logo et
+// lien. Le logo se résout côté site : image chargée ici, sinon l'icône de
+// l'App Store (lien apps.apple.com), sinon le favicon du site, sinon l'initiale.
+function favoritesStory({
+  name,
+  title,
+  icon,
+  defaultLabel,
+  maxItems,
+  initialItems,
+}: {
+  name: string
+  title: string
+  icon: IconSvgElement
+  defaultLabel: string
+  maxItems: number
+  initialItems: {name: string; url?: string}[]
+}) {
+  return {
+    type: 'object',
+    name,
+    title,
+    icon: storyTypeIcon(icon),
+    preview: {
+      select: {cardTitle: 'cardTitle', icon: 'icon', items: 'items'},
+      prepare({
+        cardTitle,
+        icon: picked,
+        items,
+      }: {
+        cardTitle?: string
+        icon?: string
+        items?: {name?: string}[]
+      }) {
+        return {
+          title: cardTitle || defaultLabel,
+          subtitle: (items ?? []).map((item) => item.name).filter(Boolean).join(' · '),
+          media: pickedIconMedia(picked),
+        }
+      },
+    },
+    fields: [
+      defineField({
+        name: 'icon',
+        title: 'Icon',
+        type: 'string',
+        description: 'Leave empty to use the default icon for this card.',
+        components: {input: IconInput},
+      }),
+      defineField({
+        name: 'cardTitle',
+        title: 'Label',
+        type: 'string',
+        placeholder: defaultLabel,
+      }),
+      defineField({
+        name: 'items',
+        title: 'Items',
+        description: `Up to ${maxItems}.`,
+        type: 'array',
+        initialValue: initialItems.map((item, i) => ({_key: `init${i}`, ...item})),
+        validation: (Rule) => Rule.max(maxItems),
+        of: [
+          {
+            type: 'object',
+            name: 'favoriteItem',
+            title: 'Item',
+            preview: {select: {title: 'name', subtitle: 'note', media: 'logo'}},
+            fields: [
+              defineField({
+                name: 'name',
+                title: 'Name',
+                type: 'string',
+                validation: (Rule) => Rule.required(),
+              }),
+              defineField({
+                name: 'note',
+                title: 'Note (optional)',
+                description: 'One short line under the name, e.g. what you love about it.',
+                type: 'string',
+              }),
+              defineField({
+                name: 'url',
+                title: 'Link',
+                description:
+                  'App Store link (apps.apple.com) for an app: its icon is used as the logo. Website otherwise: its favicon is used.',
+                type: 'url',
+              }),
+              defineField({
+                name: 'affiliateUrl',
+                title: 'Affiliate / referral link (optional)',
+                description:
+                  'Opened on click instead of Link (Link still provides the logo). Marked with a small gift badge.',
+                type: 'url',
+              }),
+              defineField({
+                name: 'logo',
+                title: 'Logo (optional)',
+                description: 'Overrides the logo found from the link.',
+                type: 'image',
+              }),
+            ],
+          },
+        ],
+      }),
+    ],
+  }
 }
 
 export const profileType = defineType({
@@ -548,6 +660,39 @@ export const profileType = defineType({
             defineField({name: 'region', title: 'Region', type: 'string', hidden: true}),
           ],
         },
+        favoritesStory({
+          name: 'storyFavoriteApps',
+          title: 'Apps',
+          icon: DashboardSquare01Icon,
+          defaultLabel: 'Apps',
+          maxItems: 8,
+          initialItems: [
+            {name: 'Bump', url: 'https://apps.apple.com/fr/app/id6471519217'},
+            {name: 'Ami'},
+            {name: 'Joko', url: 'https://apps.apple.com/fr/app/id1378996692'},
+          ],
+        }),
+        favoritesStory({
+          name: 'storyFavoriteBrands',
+          title: 'Brands',
+          icon: ShoppingBag02Icon,
+          defaultLabel: 'Brands',
+          maxItems: 8,
+          initialItems: [
+            {name: 'Apple', url: 'https://www.apple.com'},
+            {name: 'Nothing', url: 'https://nothing.tech'},
+            {name: 'Trendt Vision'},
+            {name: 'On', url: 'https://www.on.com'},
+          ],
+        }),
+        favoritesStory({
+          name: 'storyFavoriteFoundries',
+          title: 'Favorite foundries',
+          icon: TextFontIcon,
+          defaultLabel: 'Favorite foundries',
+          maxItems: 4,
+          initialItems: [{name: 'Pangram Pangram', url: 'https://pangrampangram.com'}],
+        }),
         {
           type: 'object',
           name: 'storyFact',
