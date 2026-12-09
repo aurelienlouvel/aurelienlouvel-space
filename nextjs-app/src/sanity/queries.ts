@@ -465,6 +465,7 @@ export const profileQuery = defineQuery(`
       address,
       label,
       icon,
+      "backgroundUrl": background.asset->url + "?w=640&q=80&auto=format",
       "games": games[]{
         name,
         url,
@@ -536,6 +537,7 @@ export type ProfileStory =
   | {
       _key: string;
       _type: "storyVideoGames";
+      backgroundUrl: string | null;
       games:
         | { name: string | null; url: string | null; imageUrl: string | null }[]
         | null;

@@ -126,6 +126,7 @@ export type StorySlide =
       type: "videoGames";
       cardTitle: string | null;
       icon: string | null;
+      backgroundUrl: string | null;
       games: {
         name: string | null;
         url: string | null;
@@ -1129,8 +1130,10 @@ type GameSlot = {
 const GAME_SLOTS: Record<number, GameSlot[]> = {
   1: [{ left: 25, top: 20, width: 50, rotate: -6, zIndex: 1 }],
   2: [
-    { left: 6, top: 18, width: 44, rotate: -9, zIndex: 1 },
-    { left: 48, top: 31, width: 44, rotate: 8, zIndex: 2 },
+    // Favorite up front, bottom left; the second one behind it, higher up
+    // on the right.
+    { left: 8, top: 37, width: 46, rotate: -8, zIndex: 2 },
+    { left: 46, top: 21, width: 42, rotate: 9, zIndex: 1 },
   ],
   3: [
     { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
@@ -1182,6 +1185,17 @@ const VideoGamesCard = memo(function VideoGamesCard({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-stone-900 text-white">
+      {/* Blurred artwork behind the icons, scaled up so the blur never
+          shows a soft edge, then darkened for the white names. */}
+      {slide.backgroundUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={slide.backgroundUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-xl"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/55" />
       {games.map((game, i) => {
         const slot = slots[i];
         return (

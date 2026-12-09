@@ -484,6 +484,12 @@ export const profileType = defineType({
               placeholder: 'fav video games',
             }),
             defineField({
+              name: 'background',
+              title: 'Background',
+              type: 'image',
+              description: 'Shown blurred behind the icons. Leave empty to use the default Valorant artwork.',
+            }),
+            defineField({
               name: 'games',
               title: 'Games',
               type: 'array',

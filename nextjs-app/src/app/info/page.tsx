@@ -68,6 +68,9 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
 const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
 const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
 
+// Valorant artwork picked by oré, shown blurred behind the icons.
+const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
+
 const DEFAULT_VIDEO_GAMES = [
   { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
   {
@@ -184,6 +187,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         type: "videoGames",
         cardTitle: null,
         icon: story.icon,
+        backgroundUrl: DEFAULT_VIDEO_GAMES_BACKGROUND,
         games: DEFAULT_VIDEO_GAMES,
       };
     case "storyVideoGames": {
@@ -205,6 +209,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
+        backgroundUrl: story.backgroundUrl ?? DEFAULT_VIDEO_GAMES_BACKGROUND,
         games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
       };
     }
