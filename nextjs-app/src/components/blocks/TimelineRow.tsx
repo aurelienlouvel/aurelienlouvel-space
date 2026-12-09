@@ -2,7 +2,7 @@
 
 import { formatDateRange } from "@/lib/date-utils";
 import { DateAgo } from "@/components/blocks/DateAgo";
-import { TimelineEntry, WebsiteLink } from "@/components/blocks/TimelineEntry";
+import { TimelineEntry } from "@/components/blocks/TimelineEntry";
 
 /** La plage de dates : à droite à partir de `sm`, sous le titre en mobile. */
 export function TimelineDates({
@@ -135,8 +135,8 @@ export function TimelineRow({
 }
 
 /**
- * Un side project : le titre en gras, son lien directement dessous (cliquable
- * sans déplier), les dates à droite. Au clic, la ligne ne déplie que la
+ * Un side project : le titre en gras, les dates à droite (dessous en mobile),
+ * puis son lien, cliquable sans déplier. Au clic, la ligne ne déplie que la
  * description ; sans description, elle ne s'ouvre pas.
  */
 export function SideProjectRow({
@@ -160,7 +160,7 @@ export function SideProjectRow({
     <TimelineEntry
       id={id}
       trackTitle={title}
-      org={{ name: title, logoUrl }}
+      org={{ name: title, logoUrl, websiteUrl: url }}
       roles={[{ id, startDate: null, endDate: null, description }]}
       primary={title}
       aside={
@@ -174,18 +174,13 @@ export function SideProjectRow({
         )
       }
       summary={
-        (url || startDate) && (
-          <div className="flex flex-col">
-            {url && <WebsiteLink url={url} />}
-            {startDate && (
-              <TimelineDates
-                startDate={startDate}
-                endDate={endDate}
-                ongoingFallback
-                placement="below"
-              />
-            )}
-          </div>
+        startDate && (
+          <TimelineDates
+            startDate={startDate}
+            endDate={endDate}
+            ongoingFallback
+            placement="below"
+          />
         )
       }
       className="-mx-2 px-4 py-4"
