@@ -63,6 +63,30 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
   return groups;
 }
 
+// Video games card defaults, favorite first. The app icons were picked by
+// oré and live in public/games (256 px WebP).
+const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
+const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
+
+// Valorant artwork picked by oré, shown blurred behind the icons.
+const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
+
+const DEFAULT_VIDEO_GAMES = [
+  { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
+  {
+    name: "TFT",
+    url: "https://teamfighttactics.leagueoflegends.com",
+    ...TFT_ICON,
+  },
+];
+
+function defaultVideoGameIcon(name: string | null) {
+  const key = name?.trim().toLowerCase() ?? "";
+  if (key === "valorant") return VALORANT_ICON;
+  if (key === "tft" || key.includes("teamfight")) return TFT_ICON;
+  return null;
+}
+
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
   imageUrl: null,
@@ -157,13 +181,38 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
       };
     }
     case "storyValorant":
+      // Legacy item (the old live "last match" card): its label was about
+      // Valorant alone, so it gets the video games card's defaults instead.
       return {
-        type: "valorant",
+        type: "videoGames",
+        cardTitle: null,
+        icon: story.icon,
+        backgroundUrl: DEFAULT_VIDEO_GAMES_BACKGROUND,
+        games: DEFAULT_VIDEO_GAMES,
+      };
+    case "storyVideoGames": {
+      const games = (story.games ?? [])
+        .filter((game) => game.name)
+        .slice(0, 4)
+        .map((game) => ({
+          name: game.name,
+          url: game.url,
+          // Valorant and TFT get their default icon when none is set.
+          ...(game.imageUrl
+            ? { imageUrl: game.imageUrl, iconBg: null }
+            : (defaultVideoGameIcon(game.name) ?? {
+                imageUrl: null,
+                iconBg: null,
+              })),
+        }));
+      return {
+        type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        trackerUrl: story.trackerUrl,
-        region: story.region,
+        backgroundUrl: story.backgroundUrl ?? DEFAULT_VIDEO_GAMES_BACKGROUND,
+        games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
       };
+    }
     case "storyLetterboxd": {
       const entries = await getLetterboxdEntries(story.username);
       return {
