@@ -72,7 +72,7 @@ function hasDescription(description: unknown[] | null | undefined) {
   return Array.isArray(description) && description.length > 0;
 }
 
-/** Le logo d'une entrée, arrondi comme une icône d'app (24 %, soit ~10 px). */
+/** Le logo d'une entrée, arrondi comme une icône d'app (16 %, le rayon de la DA). */
 export function TimelineLogo({
   name,
   logoUrl,
@@ -84,7 +84,7 @@ export function TimelineLogo({
     <LogoTile
       name={name}
       logoUrl={logoUrl}
-      className="h-10 w-10 rounded-[24%] text-base"
+      className="h-10 w-10 rounded-[16%] text-base"
     />
   );
 }
