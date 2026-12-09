@@ -1132,8 +1132,8 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   2: [
     // Favorite up front, bottom left; the second one behind it, higher up
     // on the right.
-    { left: 8, top: 37, width: 46, rotate: -8, zIndex: 2 },
-    { left: 46, top: 21, width: 42, rotate: 9, zIndex: 1 },
+    { left: 8, top: 44, width: 46, rotate: -8, zIndex: 2 },
+    { left: 46, top: 28, width: 42, rotate: 9, zIndex: 1 },
   ],
   3: [
     { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
