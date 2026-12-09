@@ -123,11 +123,16 @@ export type StorySlide =
       lon: number | null;
     }
   | {
-      type: "valorant";
+      type: "videoGames";
       cardTitle: string | null;
       icon: string | null;
-      trackerUrl: string | null;
-      region: string | null;
+      backgroundUrl: string | null;
+      games: {
+        name: string | null;
+        url: string | null;
+        imageUrl: string | null;
+        iconBg: string | null;
+      }[];
     }
   | {
       type: "letterboxd";
@@ -220,8 +225,8 @@ function getWeatherIcon(
 
 // ─── Shared primitives ─────────────────────────────────────────────────────────
 
-// Shared "nothing to show yet" state — used while a card is still fetching
-// (Valorant), when a slide genuinely has no data (empty Sanity field), and as
+// Shared "nothing to show yet" state — used while a card is still fetching,
+// when a slide genuinely has no data (empty Sanity field), and as
 // StoryStack's Suspense fallback for a slide whose own data promise hasn't
 // resolved yet. Deliberately content-free: no icon, no label, just a neutral
 // gradient, so it never looks like a broken/mislabeled card mid-stack.
@@ -1108,6 +1113,140 @@ const BggCard = memo(function BggCard({
   );
 });
 
+// ─── Video games card ───────────────────────────────────────────────────────
+
+type GameSlot = {
+  left: number;
+  top: number;
+  width: number;
+  rotate: number;
+  zIndex: number;
+};
+
+// Big app icons, overlapping and tilted like stickers, favorite first; each
+// name sits right under its own icon and tilts with it. The card is 6:7, so
+// a square icon `width`% wide is `width * 6/7`% tall. Fixed arrays, not
+// Math.random(), so SSR and the first client paint always agree.
+const GAME_SLOTS: Record<number, GameSlot[]> = {
+  1: [{ left: 25, top: 20, width: 50, rotate: -6, zIndex: 1 }],
+  2: [
+    // Favorite up front, bottom left; the second one behind it, higher up
+    // on the right.
+    { left: 8, top: 37, width: 46, rotate: -8, zIndex: 2 },
+    { left: 46, top: 21, width: 42, rotate: 9, zIndex: 1 },
+  ],
+  3: [
+    { left: 6, top: 18, width: 38, rotate: -9, zIndex: 1 },
+    { left: 33, top: 32, width: 38, rotate: 5, zIndex: 3 },
+    { left: 58, top: 16, width: 36, rotate: 10, zIndex: 2 },
+  ],
+  4: [
+    { left: 6, top: 15, width: 34, rotate: -9, zIndex: 1 },
+    { left: 56, top: 13, width: 34, rotate: 8, zIndex: 2 },
+    { left: 14, top: 48, width: 32, rotate: 6, zIndex: 3 },
+    { left: 52, top: 50, width: 32, rotate: -7, zIndex: 4 },
+  ],
+};
+
+// Same springy, staggered pop-in as the board games card, landing on each
+// icon's tilt, and only once the card is up front, so the reveal never
+// plays off-screen.
+const GAME_ICON_MOTION = Object.fromEntries(
+  Object.entries(GAME_SLOTS).map(([count, slots]) => [
+    count,
+    slots.map((slot, i) => ({
+      variants: {
+        hidden: { opacity: 0, scale: 0, rotate: 0 },
+        shown: { opacity: 1, scale: 1, rotate: slot.rotate },
+      },
+      transition: {
+        ...BGG_ENTER_TRANSITION,
+        delay: BGG_BASE_DELAY + i * BGG_STAGGER,
+      },
+    })),
+  ]),
+);
+
+// memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
+// would otherwise re-render the icons ten times a second.
+const VideoGamesCard = memo(function VideoGamesCard({
+  slide,
+  isFront = true,
+}: {
+  slide: Extract<StorySlide, { type: "videoGames" }>;
+  isFront?: boolean;
+}) {
+  const games = slide.games.filter((game) => game.name).slice(0, 4);
+  if (games.length === 0) {
+    return <PlaceholderSlide />;
+  }
+  const slots = GAME_SLOTS[games.length];
+  const motions = GAME_ICON_MOTION[games.length];
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-stone-900 text-white">
+      {/* Blurred artwork behind the icons, scaled up so the blur never
+          shows a soft edge, then darkened for the white names. */}
+      {slide.backgroundUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={slide.backgroundUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-xl"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/55" />
+      {games.map((game, i) => {
+        const slot = slots[i];
+        return (
+          <motion.div
+            key={`${game.name}-${i}`}
+            className="absolute flex flex-col items-center gap-2"
+            style={{
+              left: `${slot.left}%`,
+              top: `${slot.top}%`,
+              width: `${slot.width}%`,
+              zIndex: slot.zIndex,
+            }}
+            initial="hidden"
+            animate={isFront ? "shown" : "hidden"}
+            variants={motions[i].variants}
+            transition={motions[i].transition}
+          >
+            <div
+              className="aspect-square w-full overflow-hidden rounded-[22%] shadow-xl ring-1 ring-white/10"
+              style={{ background: game.iconBg ?? "var(--color-stone-700)" }}
+            >
+              {game.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={game.imageUrl}
+                  alt=""
+                  className={
+                    game.iconBg
+                      ? "h-full w-full object-contain p-[20%]"
+                      : "h-full w-full object-cover"
+                  }
+                />
+              ) : null}
+            </div>
+            <span className="text-center text-base font-semibold leading-tight drop-shadow">
+              {game.name}
+            </span>
+          </motion.div>
+        );
+      })}
+
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 drop-shadow">
+        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
+        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+          {slide.cardTitle || "fav video games"}
+        </span>
+      </div>
+    </div>
+  );
+});
+
 // ─── Fact card ──────────────────────────────────────────────────────────────
 
 // Builds a diagonal gradient from the image's palette swatches (dominant +
@@ -1638,8 +1777,8 @@ export function SlideContent({
       );
     }
 
-    case "valorant":
-      return <ValorantCard slide={slide} />;
+    case "videoGames":
+      return <VideoGamesCard slide={slide} isFront={isFront} />;
 
     case "letterboxd":
       return <LetterboxdCard slide={slide} round={round} />;
@@ -1647,202 +1786,4 @@ export function SlideContent({
     case "bgg":
       return <BggCard slide={slide} isFront={isFront} />;
   }
-}
-
-// ─── Valorant card ────────────────────────────────────────────────────────────
-
-type MatchData = {
-  result: "victory" | "defeat" | "draw";
-  score: string | null;
-  mapName: string | null;
-  mapSplashUrl: string | null;
-  agentName: string | null;
-  agentIconUrl: string | null;
-  kills: number | null;
-  deaths: number | null;
-  assists: number | null;
-  acs: number | null;
-  hsPercent: number | null;
-  rank: string | null;
-  rankIconUrl: string | null;
-  startedAt: string | null;
-};
-
-async function fetchValorantMatch(
-  trackerUrl: string,
-  region: string | null,
-): Promise<MatchData | null> {
-  try {
-    const params = new URLSearchParams({ trackerUrl });
-    if (region) params.set("region", region);
-    const res = await fetch(`/api/valorant?${params.toString()}`);
-    if (!res.ok) return null;
-    return (await res.json()) as MatchData | null;
-  } catch {
-    return null;
-  }
-}
-
-// Result → accent colour, full-card gradient & label. Draw is a neutral grey.
-const RESULT_STYLE = {
-  victory: {
-    label: "VICTORY",
-    accent: "#4ade80",
-    gradient:
-      "linear-gradient(to top, rgba(0,60,20,1) 0%, rgba(0,60,20,0.85) 35%, rgba(0,40,15,0.4) 65%, transparent 100%)",
-  },
-  defeat: {
-    label: "DEFEAT",
-    accent: "#f87171",
-    gradient:
-      "linear-gradient(to top, rgba(60,0,15,1) 0%, rgba(60,0,15,0.85) 35%, rgba(40,0,10,0.4) 65%, transparent 100%)",
-  },
-  draw: {
-    label: "DRAW",
-    accent: "#9ca3af",
-    gradient:
-      "linear-gradient(to top, rgba(38,38,42,1) 0%, rgba(38,38,42,0.85) 35%, rgba(28,28,31,0.4) 65%, transparent 100%)",
-  },
-} as const;
-
-function ValorantCard({
-  slide,
-}: {
-  slide: Extract<StorySlide, { type: "valorant" }>;
-}) {
-  const [data, setData] = useState<MatchData | null>(null);
-  const [loading, setLoading] = useState(!!slide.trackerUrl);
-
-  useEffect(() => {
-    if (!slide.trackerUrl) return;
-    fetchValorantMatch(slide.trackerUrl, slide.region)
-      .then(setData)
-      .finally(() => setLoading(false));
-  }, [slide.trackerUrl, slide.region]);
-
-  if (loading || !data) {
-    return <PlaceholderSlide />;
-  }
-
-  const r = RESULT_STYLE[data.result];
-
-  return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden text-white">
-      {/* Map — full opacity, no dim */}
-      {data.mapSplashUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={data.mapSplashUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-
-      {/* Win/loss gradient — very pronounced */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-full"
-        style={{ background: r.gradient }}
-      />
-      {/* Top veil */}
-      <div
-        className="absolute inset-x-0 top-0 h-20"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, transparent 100%)",
-        }}
-      />
-
-      {/* Top bar — same style as other cards */}
-      <div className="relative flex items-center gap-1.5 px-5 pt-5 pb-2">
-        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
-        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Valorant"}
-        </span>
-      </div>
-
-      {/* Result + map name + score */}
-      <div className="relative mt-auto px-5 pb-2">
-        {data.mapName && (
-          <span className="mb-1 block text-[9px] font-bold tracking-[0.2em] uppercase text-white/40">
-            {data.mapName}
-          </span>
-        )}
-        <div className="mt-1 flex items-center gap-2">
-          <span
-            className="block text-2xl font-black leading-none tracking-tight"
-            style={{ color: r.accent }}
-          >
-            {r.label}
-          </span>
-          {data.score && (
-            <span className="text-2xl font-bold text-white/80">
-              {data.score.replace("-", " - ")}
-            </span>
-          )}
-        </div>
-
-        {data.startedAt && (
-          <span className="text-sm font-semibold text-white/60">
-            {new Date(data.startedAt).toLocaleDateString("fr-FR", {
-              hour: "numeric",
-              day: "numeric",
-              month: "short",
-            })}
-          </span>
-        )}
-      </div>
-
-      {/* Stats row: agent icon + KDA · ACS · HS% aligned left */}
-      <div className="relative mx-5 flex items-center gap-4 border-t border-white/[0.07] py-3">
-        {data.agentIconUrl && (
-          <div className="relative h-9 w-9 shrink-0">
-            <div className="h-full w-full overflow-hidden rounded-lg border border-white/20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={data.agentIconUrl}
-                alt={data.agentName ?? ""}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            {data.rankIconUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={data.rankIconUrl}
-                alt={data.rank ?? ""}
-                className="absolute -top-2 -right-2 h-5 w-5 object-contain drop-shadow"
-              />
-            )}
-          </div>
-        )}
-        <div className="flex gap-4">
-          {data.kills != null &&
-            data.deaths != null &&
-            data.assists != null && (
-              <div>
-                <span className="text-lg font-bold leading-none text-white">
-                  {data.kills}/{data.deaths}/{data.assists}
-                </span>
-                <span className="block text-[9px] text-white/40">K/D/A</span>
-              </div>
-            )}
-          {data.acs != null && (
-            <div>
-              <span className="text-lg font-bold leading-none text-white">
-                {data.acs}
-              </span>
-              <span className="block text-[9px] text-white/40">ACS</span>
-            </div>
-          )}
-          {data.hsPercent != null && (
-            <div>
-              <span className="text-lg font-bold leading-none text-white">
-                {data.hsPercent}%
-              </span>
-              <span className="block text-[9px] text-white/40">HS</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }
