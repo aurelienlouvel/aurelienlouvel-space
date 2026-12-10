@@ -72,7 +72,7 @@ function hasDescription(description: unknown[] | null | undefined) {
   return Array.isArray(description) && description.length > 0;
 }
 
-/** Le logo d'une entrée. */
+/** Le logo d'une entrée, arrondi à 16 px. */
 export function TimelineLogo({
   name,
   logoUrl,
@@ -84,7 +84,7 @@ export function TimelineLogo({
     <LogoTile
       name={name}
       logoUrl={logoUrl}
-      className="h-10 w-10 rounded-xl text-base"
+      className="h-10 w-10 rounded-[16px] text-base"
     />
   );
 }
