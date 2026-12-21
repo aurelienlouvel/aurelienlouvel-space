@@ -3,19 +3,27 @@ import type { ToolGroupItem, ToolItem } from "@/sanity/queries";
 import { ToolPill } from "@/components/blocks/ToolPill";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/utils";
+import { MOBILE_TRACKS, packToolGroups } from "@/lib/tool-layout";
 
-// Les logos d'un groupe, sur deux rangées : autant de colonnes que la moitié
-// des outils (4 au plus en mobile, pour tenir dans l'écran).
-function ToolGrid({ tools }: { tools: ToolItem[] }) {
+// Les logos d'un groupe. Dès `sm`, sur deux rangées : autant de colonnes que
+// la moitié des outils. En mobile, `mobileCols` colonnes, choisies par
+// `packToolGroups` (4 au plus, pour tenir dans l'écran).
+function ToolGrid({
+  tools,
+  mobileCols = Math.min(MOBILE_TRACKS, Math.ceil(tools.length / 2)),
+}: {
+  tools: ToolItem[];
+  mobileCols?: number;
+}) {
   const cols = Math.ceil(tools.length / 2);
   return (
     <div
-      style={{ "--tool-cols": cols } as CSSProperties}
+      style={
+        { "--tool-cols": cols, "--tool-cols-m": mobileCols } as CSSProperties
+      }
       className={cn(
-        "grid w-fit place-items-center gap-x-4 gap-y-4 sm:gap-x-6 sm:gap-y-5",
-        cols >= 4
-          ? "grid-cols-4"
-          : "grid-cols-[repeat(var(--tool-cols),minmax(0,1fr))]",
+        "grid w-fit place-items-center gap-x-3 gap-y-4 sm:gap-x-6 sm:gap-y-5",
+        "grid-cols-[repeat(var(--tool-cols-m),minmax(0,1fr))]",
         "sm:grid-cols-[repeat(var(--tool-cols),minmax(0,1fr))]",
       )}
     >
@@ -36,6 +44,11 @@ function ToolGrid({ tools }: { tools: ToolItem[] }) {
  * nulle, `min-w-full`) : s'il est plus long que la grille, il déborde de
  * part et d'autre, centré. Les cadres s'enchaînent en `flex-wrap`, et ceux
  * d'une même ligne ont la même hauteur.
+ *
+ * En mobile, les cadres se rangent sur une grille de 4 colonnes au lieu de
+ * s'enchaîner : `packToolGroups` donne à chacun sa largeur (2 à 4 colonnes)
+ * et sa grille de logos pour que chaque ligne soit pleine, sans trou à
+ * droite. Le cadre s'étire alors sur sa largeur, logos centrés.
  */
 export function ToolGroups({
   groups,
@@ -49,21 +62,26 @@ export function ToolGroups({
   );
   const loose = tools.filter((tool) => !grouped.has(tool._id));
   const filled = groups.filter((group) => (group.tools ?? []).length > 0);
+  const shapes = packToolGroups(
+    filled.map((group) => (group.tools ?? []).length),
+  );
 
   return (
     <TooltipProvider>
-      <div className="flex flex-wrap gap-3 sm:gap-4">
-        {filled.map((group) => {
+      <div className="grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+        {filled.map((group, i) => {
           const groupTools = group.tools ?? [];
+          const shape = shapes[i];
           return (
             <figure
               key={group._id}
+              style={{ "--tool-span": shape.span } as CSSProperties}
               className={cn(
-                "flex flex-col items-center justify-between gap-4 rounded-3xl p-6 pb-4",
+                "col-span-(--tool-span) flex flex-col items-center justify-between gap-4 rounded-3xl px-4 pt-6 pb-4 sm:px-6",
                 group.color ? `bg-${group.color}-50` : "bg-stone-50",
               )}
             >
-              <ToolGrid tools={groupTools} />
+              <ToolGrid tools={groupTools} mobileCols={shape.cols} />
               <figcaption
                 className={cn(
                   "flex w-0 min-w-full justify-center whitespace-nowrap font-mono text-xs",
@@ -78,7 +96,7 @@ export function ToolGroups({
         {loose.length > 0 && (
           <div
             className={cn(
-              "flex basis-full justify-center sm:justify-start",
+              "col-span-full flex basis-full justify-center sm:justify-start",
               filled.length > 0 && "p-6",
             )}
           >
