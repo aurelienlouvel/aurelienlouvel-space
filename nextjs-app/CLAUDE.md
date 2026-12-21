@@ -256,8 +256,9 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 - En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
   « Build in Progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
-  rectangle de 28 × 4 pixels gris (DA de la pastille play) mi-progress mi-loader, qui se remplit de gauche à
-  droite avec un front tiré au hasard (motif « scatter », « columns », « diagonal » ou « rows », largeur et
+  champ aéré de 28 × 4 cases (DA de la pastille play : 40 à 60 % des cases portent un pixel gris très peu
+  opaque, les autres restent blanches) mi-progress mi-loader, qui se remplit de gauche à droite (front vif,
+  traîne qui retombe et scintille) avec un front tiré au hasard (motif « scatter », « columns », « diagonal » ou « rows », largeur et
   rythme aléatoires), une vague sur les pixels allumés, puis se vide et repart sur un nouveau tirage.
 - Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`).
 - Le curseur de /play est dessiné par `PlayCursor` (46 px par défaut, incliné selon la vitesse du pointeur par un ressort
