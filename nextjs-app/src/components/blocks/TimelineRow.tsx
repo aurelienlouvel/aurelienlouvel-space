@@ -135,8 +135,8 @@ export function TimelineRow({
 }
 
 /**
- * Un side project : le titre en gras, son lien directement dessous (cliquable
- * sans déplier), les dates à droite. Au clic, la ligne ne déplie que la
+ * Un side project : le titre en gras, les dates à droite (dessous en mobile),
+ * puis son lien, cliquable sans déplier. Au clic, la ligne ne déplie que la
  * description ; sans description, elle ne s'ouvre pas.
  */
 export function SideProjectRow({
@@ -176,7 +176,6 @@ export function SideProjectRow({
       summary={
         (url || startDate) && (
           <div className="flex flex-col">
-            {url && <WebsiteLink url={url} />}
             {startDate && (
               <TimelineDates
                 startDate={startDate}
@@ -184,6 +183,11 @@ export function SideProjectRow({
                 ongoingFallback
                 placement="below"
               />
+            )}
+            {url && (
+              <span className="mt-0.5 flex">
+                <WebsiteLink url={url} />
+              </span>
             )}
           </div>
         )
