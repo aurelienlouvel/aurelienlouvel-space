@@ -3,22 +3,24 @@
 import { useEffect, useRef } from "react";
 
 /**
- * La barre de pixels sous « Build in Progress » (/play en production) : un champ aéré de
- * carrés gris (une part des cases seulement, très peu opaques, les autres restent blanches), dans la DA de la pastille « play » de la nav, entre une barre de progression
- * et un loader. Les pixels s'allument de gauche à droite, mais pas en ligne : chacun a son
- * seuil, tiré au hasard autour de sa colonne, donc le front avance en dents de scie et
- * change à chaque passage. Le front est vif, la traîne retombe et scintille. La progression accélère, cale, repart (jamais linéaire), une
- * vague balaie les pixels allumés pendant qu'elle avance ; une fois pleine, la barre se
- * vide et repart sur un nouveau motif. Le premier motif est tiré au montage : un nouveau
- * à chaque visite.
+ * La barre de pixels sous « Build in Progress » (/play en production), dans la DA de la
+ * pastille « play » de la nav : un champ aéré de carrés gris arrondis (une part des cases
+ * seulement, très peu opaques, les autres restent blanches), dont la silhouette n'est pas un
+ * rectangle et change à chaque passage. Entre une barre de progression et un loader : les
+ * pixels s'allument de gauche à droite, chacun à son seuil tiré au hasard, donc le front
+ * avance en dents de scie. Le front est vif, la traîne retombe et scintille ; la progression
+ * accélère, cale, repart, et une vague balaie les pixels allumés. Une fois pleine, la barre
+ * se vide et repart sur un nouveau motif (le premier est tiré au montage : un par visite).
  *
  * Tout passe par une boucle requestAnimationFrame qui n'écrit l'opacité et l'échelle d'une
  * case que quand elles changent (comme `PanelPixels`). Avec prefers-reduced-motion, la
  * barre reste figée à mi-chemin.
  */
 
-const COLS = 28;
-const ROWS = 4;
+const COLS = 18;
+const ROWS = 5;
+/** Arrondi des pixels : un peu plus que la DA par défaut (16 %). */
+const RADIUS = "30%";
 /** L'écart entre deux pixels (rem), le même que dans la pastille de la nav. */
 const GAP = 0.125;
 /** Opacité d'une case éteinte : rien, la case reste blanche (comme dans la pastille). */
@@ -50,7 +52,19 @@ function newCycle(random: () => number): Cycle {
   const strength = new Float32Array(COLS * ROWS);
   const twinkle = new Float32Array(COLS * ROWS);
   // Part des cases qui portent un pixel de ce passage : jamais toutes, le rectangle reste aéré.
-  const share = 0.4 + random() * 0.2;
+  const share = 0.65 + random() * 0.15;
+  // Silhouette du passage : pas un rectangle. Chaque colonne a sa propre hauteur, autour d'un axe
+  // qui ondule, plus basse aux deux bouts ; deux ondes aux phases tirées font la forme.
+  const phaseA = random() * Math.PI * 2;
+  const phaseB = random() * Math.PI * 2;
+  const freq = 1 + random() * 1.5;
+  const inside = (c: number, r: number) => {
+    const x = c / (COLS - 1);
+    const taper = Math.sin(Math.PI * (0.08 + x * 0.84));
+    const axis = (ROWS - 1) / 2 + Math.sin(x * Math.PI * freq + phaseA) * 0.7;
+    const half = 0.6 + taper * (1.3 + 0.6 * Math.sin(x * Math.PI * 2.3 + phaseB));
+    return Math.abs(r - axis) <= half;
+  };
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const i = r * COLS + c;
@@ -62,7 +76,7 @@ function newCycle(random: () => number): Cycle {
       // « columns » : toute la colonne partage presque le même seuil.
       const jitter = pattern === "columns" ? (random() - 0.5) * 0.02 : (random() - 0.5) * spread;
       thresholds[i] = Math.min(1, Math.max(0, base * (1 - spread) + spread / 2 + jitter));
-      strength[i] = random() < share ? 0.07 + random() * 0.16 : 0;
+      strength[i] = inside(c, r) && random() < share ? 0.07 + random() * 0.16 : 0;
       twinkle[i] = random() * Math.PI * 2;
     }
   }
@@ -178,7 +192,7 @@ export function BuildProgress() {
             cellsRef.current[i] = el;
           }}
           className="da-cell"
-          style={{ opacity: GHOST, transform: "scale(0.7)" }}
+          style={{ opacity: GHOST, transform: "scale(0.7)", borderRadius: RADIUS }}
         />
       ))}
     </div>
