@@ -15,9 +15,13 @@ import {
 } from "./PlayCanvas";
 import type { LayoutPoint, LayoutTile } from "./layout-types";
 import { ArtifactPlane, type PlaneUniforms } from "./ArtifactPlane";
+import type { TileCover } from "./SecondaryGalleryPlanes";
 import { uniformsOf } from "./rounded-frame";
 import type { TransitionConfig } from "./transition-presets";
-import { restRotation } from "./rest-rotation";
+import { REWIND_LAND_ZONE, rewindLandMix } from "./transition-timeline";
+import { pointRestRotation } from "./rest-rotation";
+import { cardPresence, spreadPresence, type PagePresenceParams } from "./page-presence";
+import posthog from "posthog-js";
 
 /**
  * Isole un plane : si son média ne charge pas (404, CORS, réseau…), seul ce
@@ -140,6 +144,8 @@ function stepKinematicMeshes(
   burst: TransitionConfig,
   hover: HoverParams,
   rotationRange: number,
+  pageParams: PagePresenceParams,
+  view: { x: number; y: number; radius: number },
 ) {
   if (!phys.enabled) {
     displacementRef.current = 0;
@@ -208,6 +214,12 @@ function stepKinematicMeshes(
   const selX = rc.selectedPos.x;
   const selY = rc.selectedPos.y;
 
+  // Entrée / sortie de la page : les cartes poppent du centre de l'écran vers les bords
+  // et la mosaïque se déploie autour de ce centre (cf. `page-presence.ts`).
+  const presence = rc.page.presence;
+  const entering = presence < 1;
+  const spread = entering ? spreadPresence(presence, pageParams) : 1;
+
   // Répulsion radiale unifiée en coordonnées monde depuis l'artifact sélectionné
   for (let k = 0; k < COPIES; k++) {
     const group = groupRefs[k];
@@ -231,13 +243,29 @@ function stepKinematicMeshes(
       // expansion dans la colonne (reveal > 0.001).
       // Pendant la phase de pause (0.6s) et la micro-animation de lock, la tuile reste
       // rigoureusement visible avec opacité 1, empêchant tout clignotement ou disparition.
+      // Retour d'une carte qui n'est pas le média de la tuile : sur la fin de la course,
+      // la tuile reparaît sous elle et la carte s'y fond (cf. `SecondaryGalleryPlanes`).
+      const landing =
+        rc.transition.rewinding === true &&
+        rc.transition.keepOther &&
+        frame.reveal < REWIND_LAND_ZONE;
       const shouldHideInMosaic =
         isTarget &&
+        !landing &&
         (rc.transition.phase === "isolated" ||
           (rc.transition.phase === "playing" && frame.reveal > 0.001) ||
           (rc.transition.phase === "returning" && frame.reveal > 0.001));
 
-      if (shouldHideInMosaic) {
+      let pageScale = 1;
+      let pageAlpha = 1;
+      if (entering) {
+        const dist = Math.min(1, Math.hypot(worldX - view.x, worldY - view.y) / Math.max(1, view.radius));
+        const pop = cardPresence(presence, dist, hash01(i * 53.7 + k * 97.3 + 11), pageParams);
+        pageScale = pop.scale;
+        pageAlpha = pop.alpha;
+      }
+
+      if (shouldHideInMosaic || pageAlpha <= 0.002) {
         mesh.visible = false;
         continue;
       }
@@ -269,9 +297,9 @@ function stepKinematicMeshes(
         }
       }
 
-      // Survol : léger grossissement + inclinaison amortis, et une vague irisée
-      // qui part du bas gauche. L'état vient du mesh (cf. ArtifactPlane), et
-      // retombe dès qu'une transition démarre.
+      // Survol : léger grossissement + inclinaison amortis, et une bande blanche
+      // lumineuse qui traverse la carte depuis le bas gauche. L'état vient du mesh
+      // (cf. ArtifactPlane), et retombe dès qu'une transition démarre.
       const idle = rc.transition.phase === "idle";
       if (!idle) mesh.userData.hovered = false;
       // « Rejouer le survol » (debug) force le survol de la carte sélectionnée un instant.
@@ -300,22 +328,45 @@ function stepKinematicMeshes(
         rc.hoverInfo.wave = wave;
       }
 
-      mesh.position.set(pt.x + curDx, pt.y + curDy, 0);
+      if (entering) {
+        // Écartement autour du centre de l'écran, en monde, ramené dans le repère du groupe.
+        mesh.position.set(
+          view.x + (gx + pt.x + curDx - view.x) * spread - gx,
+          view.y + (gy + pt.y + curDy - view.y) * spread - gy,
+          0,
+        );
+        scale *= pageScale;
+      } else {
+        mesh.position.set(pt.x + curDx, pt.y + curDy, 0);
+      }
+      // Les matériaux n'écrivent ni ne testent la profondeur : la tuile qui
+      // s'ouvre (et s'incline) passe devant ses voisines au seul `renderOrder`,
+      // sous le deck (≥ 70) et la vague de sélection (20).
+      mesh.renderOrder = isTarget && !idle ? 10 : 0;
       mesh.scale.set(pt.width * scale, pt.height * scale, 1);
       // Contrairement à la bascule X/Y (aplatie par la caméra orthographique,
       // cf. ArtifactPlane.tsx), une rotation Z reste un pur tourni dans le
       // plan de l'écran : parfaitement visible telle quelle, sans warp shader.
       // Rotation « posée à la main » au repos ; la tuile qui s'ouvre se redresse (frame.rest).
-      const restRot = restRotation(i, rotationRange) * (isTarget && !idle ? frame.rest : 1);
+      const restRot = pointRestRotation(pt, i, rotationRange) * (isTarget && !idle ? frame.rest : 1);
       mesh.rotation.z = (isTarget && !idle ? frame.tileRoll : hoverTilt) + restRot;
 
       const mat = mesh.material as MeshBasicMaterial | undefined;
       if (mat) {
-        // La tuile ciblée reste à opacité 1 (jamais de semi-transparence fantôme)
-        const targetOpacity = isTarget ? 1 : frame.mosaicOpacity;
+        // La tuile ciblée reste à opacité 1 (jamais de semi-transparence fantôme),
+        // sauf quand elle accueille une autre carte : elle se révèle au même rythme
+        // que la carte s'efface.
+        let targetOpacity = isTarget
+          ? landing
+            ? 1 - rewindLandMix(frame.reveal)
+            : 1
+          : frame.mosaicOpacity;
+        targetOpacity *= pageAlpha;
         if (mat.opacity !== targetOpacity) {
           mat.opacity = targetOpacity;
         }
+        // Mosaïque effacée : inutile de dessiner une tuile à opacité 0.
+        mesh.visible = targetOpacity > 0.002;
         // Bascule 3D : un warp de perspective locale dans le shader (cf.
         // ArtifactPlane.tsx), pas une rotation Object3D — sous la caméra
         // orthographique de la scène, une rotation ne produirait qu'un
@@ -336,6 +387,8 @@ function stepKinematicMeshes(
           uniforms.uHoverWave.value = idle ? wave : 0;
           uniforms.uHoverWaveAmp.value = hover.waveAmp;
           uniforms.uHoverWaveWidth.value = hover.waveWidth;
+          uniforms.uHoverWaveGlow.value = hover.waveGlow;
+          uniforms.uHoverWaveIrid.value = hover.waveIrid;
           uniforms.uTime.value = (performance.now() / 1000) % 1000;
         }
       }
@@ -353,6 +406,7 @@ function stepKinematicMeshes(
 export function ArtifactGrid({
   textureUrls,
   mediaKinds,
+  covers,
   tile,
   debug,
   runtime,
@@ -361,13 +415,18 @@ export function ArtifactGrid({
 }: {
   textureUrls: string[];
   mediaKinds: MediaKind[];
+  /**
+   * Carte gardée par une tuile après qu'on a quitté son projet (indexée comme `textureUrls`) : la tuile
+   * montre alors ce média, rogné « cover » à sa forme, à la place de son premier média.
+   */
+  covers?: Record<number, TileCover | undefined>;
   tile: LayoutTile;
   debug: PlayDebugRef;
   runtime: PlayRuntimeRef;
   dragMoved: RefObject<boolean>;
   onStartSelect?: (artifactIndex: number, point: LayoutPoint) => void;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const { TILE_W, TILE_H, points } = tile;
 
   const groupRefs = useRef<(Group | null)[]>(Array(COPIES).fill(null));
@@ -417,6 +476,12 @@ export function ArtifactGrid({
       debug.current.transition,
       debug.current.hover,
       debug.current.plane.rotationRange,
+      debug.current.page,
+      {
+        x: camera.position.x,
+        y: camera.position.y,
+        radius: Math.hypot(size.width, size.height) / (2 * Math.max(0.01, camera.zoom)),
+      },
     );
   });
 
@@ -450,8 +515,13 @@ export function ArtifactGrid({
     const rc = runtime.current;
     if (dragMoved.current || rc.transition.phase !== "idle") return;
     applySelect(rc, pointIndex, world, width, height);
-    startPlayback(rc, pointIndex);
+    // Une tuile qui garde une couverture rouvre sur cette carte : le deck démarre sur son média.
+    const point = points[pointIndex];
+    startPlayback(rc, pointIndex, point ? (covers?.[point.artifactIndex]?.mediaIndex ?? 0) : 0);
     if (points[pointIndex]) {
+      posthog.capture("play_artifact_selected", {
+        artifact_index: points[pointIndex].artifactIndex,
+      });
       onStartSelect?.(points[pointIndex].artifactIndex, {
         ...points[pointIndex],
         x: world.x,
@@ -474,30 +544,35 @@ export function ArtifactGrid({
             }}
             position={[dx * TILE_W, dy * TILE_H, 0]}
           >
-            {points.map((point, i) => (
-              <PlaneBoundary key={i} url={textureUrls[point.artifactIndex]}>
-              <Suspense fallback={null}>
-                <ArtifactPlane
-                  url={textureUrls[point.artifactIndex]}
-                  kind={mediaKinds[point.artifactIndex]}
-                  x={point.x}
-                  y={point.y}
-                  width={point.width}
-                  height={point.height}
-                  debug={debug}
-                  runtime={runtime}
-                  meshRef={(mesh) => {
-                    if (!meshRefs.current[k]) meshRefs.current[k] = [];
-                    meshRefs.current[k][i] = mesh;
-                  }}
-                  onHoverChange={(hovering, world) =>
-                    handleHover(i, world, point.width, point.height, hovering)
-                  }
-                  onSelect={(world) => handleSelect(i, world, point.width, point.height)}
-                />
-              </Suspense>
-              </PlaneBoundary>
-            ))}
+            {points.map((point, i) => {
+              const cover = covers?.[point.artifactIndex];
+              const url = cover?.url ?? textureUrls[point.artifactIndex];
+              return (
+                <PlaneBoundary key={i} url={url}>
+                  <Suspense fallback={null}>
+                    <ArtifactPlane
+                      url={url}
+                      kind={cover?.kind ?? mediaKinds[point.artifactIndex]}
+                      mapRatio={cover?.ratio}
+                      x={point.x}
+                      y={point.y}
+                      width={point.width}
+                      height={point.height}
+                      debug={debug}
+                      runtime={runtime}
+                      meshRef={(mesh) => {
+                        if (!meshRefs.current[k]) meshRefs.current[k] = [];
+                        meshRefs.current[k][i] = mesh;
+                      }}
+                      onHoverChange={(hovering, world) =>
+                        handleHover(i, world, point.width, point.height, hovering)
+                      }
+                      onSelect={(world) => handleSelect(i, world, point.width, point.height)}
+                    />
+                  </Suspense>
+                </PlaneBoundary>
+              );
+            })}
           </group>
         );
       })}

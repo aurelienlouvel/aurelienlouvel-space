@@ -2,7 +2,7 @@
 
 import { useRef, useState, useLayoutEffect } from "react";
 import { Role } from "@/components/primitives/Role";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { MetaLabel } from "@/components/blocks/MetaLabel";
 import { CapIcon } from "@hugeicons/core-free-icons";
 
 const MAX_WIDTH = 320;
@@ -49,10 +49,7 @@ export function RoleBlock({ roles }: { roles: RoleItem[] }) {
 
   return (
     <div style={width !== null ? { width } : undefined}>
-      <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-400 mb-3">
-        <HugeiconsIcon icon={CapIcon} size={12} strokeWidth={2} />
-        {roles.length > 1 ? "roles" : "role"}
-      </div>
+      <MetaLabel icon={CapIcon}>{roles.length > 1 ? "roles" : "role"}</MetaLabel>
       <div
         ref={chipsRef}
         className="flex flex-wrap gap-1"

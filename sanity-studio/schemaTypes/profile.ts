@@ -13,6 +13,9 @@ import {
   Cards02Icon,
   GameController03Icon,
   InformationCircleIcon,
+  DashboardSquare01Icon,
+  ShoppingBag02Icon,
+  TextFontIcon,
 } from '@hugeicons/core-free-icons'
 import {IconInput} from './components/IconInput'
 import {hugeIconMap} from './lib/hugeIcons'
@@ -31,6 +34,115 @@ function storyTypeIcon(icon: IconSvgElement) {
 function pickedIconMedia(icon?: string) {
   const iconData = icon ? hugeIconMap[icon] : undefined
   return iconData ? () => createElement(HugeiconsIcon, {icon: iconData, size: 20}) : undefined
+}
+
+// Carte « favoris » (apps, marques, fonderies) : une liste courte de noms avec logo et
+// lien. Le logo se résout côté site : image chargée ici, sinon l'icône de
+// l'App Store (lien apps.apple.com), sinon le favicon du site, sinon l'initiale.
+function favoritesStory({
+  name,
+  title,
+  icon,
+  defaultLabel,
+  maxItems,
+  initialItems,
+}: {
+  name: string
+  title: string
+  icon: IconSvgElement
+  defaultLabel: string
+  maxItems: number
+  initialItems: {name: string; url?: string}[]
+}) {
+  return {
+    type: 'object',
+    name,
+    title,
+    icon: storyTypeIcon(icon),
+    preview: {
+      select: {cardTitle: 'cardTitle', icon: 'icon', items: 'items'},
+      prepare({
+        cardTitle,
+        icon: picked,
+        items,
+      }: {
+        cardTitle?: string
+        icon?: string
+        items?: {name?: string}[]
+      }) {
+        return {
+          title: cardTitle || defaultLabel,
+          subtitle: (items ?? []).map((item) => item.name).filter(Boolean).join(' · '),
+          media: pickedIconMedia(picked),
+        }
+      },
+    },
+    fields: [
+      defineField({
+        name: 'icon',
+        title: 'Icon',
+        type: 'string',
+        description: 'Leave empty to use the default icon for this card.',
+        components: {input: IconInput},
+      }),
+      defineField({
+        name: 'cardTitle',
+        title: 'Label',
+        type: 'string',
+        placeholder: defaultLabel,
+      }),
+      defineField({
+        name: 'items',
+        title: 'Items',
+        description: `Up to ${maxItems}.`,
+        type: 'array',
+        initialValue: initialItems.map((item, i) => ({_key: `init${i}`, ...item})),
+        validation: (Rule) => Rule.max(maxItems),
+        of: [
+          {
+            type: 'object',
+            name: 'favoriteItem',
+            title: 'Item',
+            preview: {select: {title: 'name', subtitle: 'note', media: 'logo'}},
+            fields: [
+              defineField({
+                name: 'name',
+                title: 'Name',
+                type: 'string',
+                validation: (Rule) => Rule.required(),
+              }),
+              defineField({
+                name: 'note',
+                title: 'Note (optional)',
+                description: 'One short line under the name, e.g. what you love about it.',
+                type: 'string',
+              }),
+              defineField({
+                name: 'url',
+                title: 'Link',
+                description:
+                  'App Store link (apps.apple.com) for an app: its icon is used as the logo. Website otherwise: its favicon is used.',
+                type: 'url',
+              }),
+              defineField({
+                name: 'affiliateUrl',
+                title: 'Affiliate / referral link (optional)',
+                description:
+                  'Opened on click instead of Link (Link still provides the logo). Marked with a small gift badge.',
+                type: 'url',
+              }),
+              defineField({
+                name: 'logo',
+                title: 'Logo (optional)',
+                description: 'Overrides the logo found from the link.',
+                type: 'image',
+              }),
+            ],
+          },
+        ],
+      }),
+    ],
+  }
 }
 
 export const profileType = defineType({
@@ -447,21 +559,26 @@ export const profileType = defineType({
         },
         {
           type: 'object',
-          name: 'storyValorant',
-          title: 'Gaming',
+          name: 'storyVideoGames',
+          title: 'Video Games',
           icon: storyTypeIcon(GameController03Icon),
           preview: {
-            select: {subtitle: 'trackerUrl', cardTitle: 'cardTitle', icon: 'icon'},
+            select: {cardTitle: 'cardTitle', icon: 'icon', games: 'games'},
             prepare({
-              subtitle,
               cardTitle,
               icon,
+              games,
             }: {
-              subtitle?: string
               cardTitle?: string
               icon?: string
+              games?: Array<{name?: string}>
             }) {
-              return {title: cardTitle || 'Gaming', subtitle, media: pickedIconMedia(icon)}
+              const names = (games ?? []).map((game) => game.name).filter(Boolean)
+              return {
+                title: cardTitle || 'fav video games',
+                subtitle: names.length ? names.join(' · ') : 'Valorant · TFT (default)',
+                media: pickedIconMedia(icon),
+              }
             },
           },
           fields: [
@@ -476,32 +593,106 @@ export const profileType = defineType({
               name: 'cardTitle',
               title: 'Label',
               type: 'string',
-              // Frontend default reads "Valorant", not "Gaming".
-              placeholder: 'Valorant',
+              placeholder: 'fav video games',
             }),
             defineField({
-              name: 'trackerUrl',
-              title: 'Tracker.gg Profile',
-              type: 'url',
-              validation: (Rule) => Rule.required(),
+              name: 'background',
+              title: 'Background',
+              type: 'image',
+              description: 'Shown blurred behind the icons. Leave empty to use the default Valorant artwork.',
             }),
             defineField({
-              name: 'region',
-              title: 'Region',
-              type: 'string',
-              options: {
-                list: [
-                  {title: 'Europe', value: 'eu'},
-                  {title: 'North America', value: 'na'},
-                  {title: 'Asia Pacific', value: 'ap'},
-                  {title: 'Korea', value: 'kr'},
-                ],
-                layout: 'radio',
-              },
-              initialValue: 'eu',
+              name: 'games',
+              title: 'Games',
+              type: 'array',
+              description:
+                'In order, favorite first (up to 4 are shown). Leave empty to show Valorant and TFT. Valorant and TFT get their app icon automatically when none is set.',
+              validation: (Rule) => Rule.max(4),
+              of: [
+                {
+                  type: 'object',
+                  name: 'videoGame',
+                  title: 'Game',
+                  preview: {select: {title: 'name', media: 'image'}},
+                  fields: [
+                    defineField({
+                      name: 'name',
+                      title: 'Name',
+                      type: 'string',
+                      validation: (Rule) => Rule.required(),
+                    }),
+                    defineField({
+                      name: 'image',
+                      title: 'App icon',
+                      type: 'image',
+                      description: 'Square image, shown as a rounded app icon.',
+                    }),
+                    defineField({name: 'url', title: 'Link', type: 'url'}),
+                  ],
+                },
+              ],
             }),
           ],
         },
+        {
+          // Legacy: the old live "last Valorant match" card. Kept only so the
+          // existing item still opens in the Studio; the site now renders it
+          // as the Video Games card (Valorant + TFT). Replace it with a
+          // "Video Games" item, then this type can go.
+          type: 'object',
+          name: 'storyValorant',
+          title: 'Valorant (old, replace with Video Games)',
+          icon: storyTypeIcon(GameController03Icon),
+          preview: {
+            select: {cardTitle: 'cardTitle', icon: 'icon'},
+            prepare({cardTitle, icon}: {cardTitle?: string; icon?: string}) {
+              return {
+                title: cardTitle || 'Valorant',
+                subtitle: 'Old card, shown as Video Games on the site',
+                media: pickedIconMedia(icon),
+              }
+            },
+          },
+          fields: [
+            defineField({name: 'icon', title: 'Icon', type: 'string', hidden: true}),
+            defineField({name: 'cardTitle', title: 'Label', type: 'string', readOnly: true}),
+            defineField({name: 'trackerUrl', title: 'Tracker.gg Profile', type: 'url', readOnly: true}),
+            defineField({name: 'region', title: 'Region', type: 'string', hidden: true}),
+          ],
+        },
+        favoritesStory({
+          name: 'storyFavoriteApps',
+          title: 'Apps',
+          icon: DashboardSquare01Icon,
+          defaultLabel: 'Apps',
+          maxItems: 8,
+          initialItems: [
+            {name: 'Bump', url: 'https://apps.apple.com/fr/app/id6471519217'},
+            {name: 'Ami'},
+            {name: 'Joko', url: 'https://apps.apple.com/fr/app/id1378996692'},
+          ],
+        }),
+        favoritesStory({
+          name: 'storyFavoriteBrands',
+          title: 'Brands',
+          icon: ShoppingBag02Icon,
+          defaultLabel: 'Brands',
+          maxItems: 8,
+          initialItems: [
+            {name: 'Apple', url: 'https://www.apple.com'},
+            {name: 'Nothing', url: 'https://nothing.tech'},
+            {name: 'Trendt Vision'},
+            {name: 'On', url: 'https://www.on.com'},
+          ],
+        }),
+        favoritesStory({
+          name: 'storyFavoriteFoundries',
+          title: 'Favorite foundries',
+          icon: TextFontIcon,
+          defaultLabel: 'Favorite foundries',
+          maxItems: 4,
+          initialItems: [{name: 'Pangram Pangram', url: 'https://pangrampangram.com'}],
+        }),
         {
           type: 'object',
           name: 'storyFact',
@@ -564,10 +755,75 @@ export const profileType = defineType({
       ],
     }),
     defineField({
-      name: 'tools',
-      title: 'Favorite tools',
+      name: 'socials',
+      title: 'Social links',
+      description: 'Shown under the bio on the Info page. One entry per platform.',
       type: 'array',
-      of: [{type: 'reference', to: [{type: 'tool'}]}],
+      of: [
+        {
+          type: 'object',
+          name: 'social',
+          title: 'Social link',
+          fields: [
+            defineField({
+              name: 'platform',
+              title: 'Platform',
+              type: 'string',
+              options: {
+                list: [
+                  {title: 'LinkedIn', value: 'linkedin'},
+                  {title: 'GitHub', value: 'github'},
+                  {title: 'Figma Community', value: 'figma'},
+                ],
+                layout: 'radio',
+              },
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'url',
+              title: 'URL',
+              type: 'url',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'side',
+              title: 'Side',
+              description: 'Where the link sits on the Info page, under the bio.',
+              type: 'string',
+              options: {
+                list: [
+                  {title: 'Left', value: 'left'},
+                  {title: 'Right', value: 'right'},
+                ],
+                layout: 'radio',
+                direction: 'horizontal',
+              },
+              initialValue: 'left',
+            }),
+          ],
+          preview: {
+            select: {platform: 'platform', url: 'url', side: 'side'},
+            prepare({platform, url, side}: {platform?: string; url?: string; side?: string}) {
+              const titles: Record<string, string> = {
+                linkedin: 'LinkedIn',
+                github: 'GitHub',
+                figma: 'Figma Community',
+              }
+              return {
+                title: (platform && titles[platform]) || 'Social link',
+                subtitle: `${side === 'right' ? 'Right' : 'Left'} · ${url ?? ''}`,
+              }
+            },
+          },
+        },
+      ],
+      validation: (Rule) =>
+        Rule.custom((socials?: Array<{platform?: string}>) => {
+          const platforms = (socials ?? []).map((s) => s.platform).filter(Boolean)
+          return new Set(platforms).size === platforms.length
+            ? true
+            : 'Each platform can only be added once.'
+        }),
     }),
   ],
 })

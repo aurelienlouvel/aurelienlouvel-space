@@ -3,6 +3,7 @@ import { TextBlock } from "./TextBlock";
 import { MediaBlock } from "./MediaBlock";
 import { CardBlock } from "./CardBlock";
 import { QuoteBlock } from "./QuoteBlock";
+import { FeaturesBlock } from "./FeaturesBlock";
 import { CalloutBlock } from "./CalloutBlock";
 
 export function BlockRenderer({ block }: { block: Block }) {
@@ -23,6 +24,12 @@ export function BlockRenderer({ block }: { block: Block }) {
       return (
         <div className="py-4 px-4 sm:px-8">
           <CardBlock block={block} />
+        </div>
+      );
+    case "blockFeatures":
+      return (
+        <div className="py-4 px-4 sm:px-16">
+          <FeaturesBlock block={block} />
         </div>
       );
     case "blockQuote":
