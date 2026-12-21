@@ -5,7 +5,19 @@ import { normalizeComposition, type PlayCompositionDoc } from "@/components/play
 
 export const revalidate = 60;
 
+// En production (aurelienlouvel.space, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
+// /play n'est pas encore montré : un texte à la place de la scène. Les previews (staging compris) et
+// le dev gardent /play entier.
+const PLAY_HIDDEN = process.env.VERCEL_ENV === "production";
+
 export default async function PlayPage() {
+  if (PLAY_HIDDEN) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-6">
+        <p className="text-muted-foreground">Build in Progress</p>
+      </main>
+    );
+  }
   const [artifacts, compositionDoc] = await Promise.all([
     client.fetch<PlayArtifact[]>(playArtifactsQuery),
     client.fetch<PlayCompositionDoc>(playCompositionQuery),
