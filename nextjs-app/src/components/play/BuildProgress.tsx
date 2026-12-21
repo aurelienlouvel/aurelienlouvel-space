@@ -3,11 +3,11 @@
 import { useEffect, useRef } from "react";
 
 /**
- * La barre de pixels sous « Build in Progress » (/play en production) : un rectangle de
- * carrés gris, dans la DA de la pastille « play » de la nav, entre une barre de progression
+ * La barre de pixels sous « Build in Progress » (/play en production) : un champ aéré de
+ * carrés gris (une part des cases seulement, très peu opaques, les autres restent blanches), dans la DA de la pastille « play » de la nav, entre une barre de progression
  * et un loader. Les pixels s'allument de gauche à droite, mais pas en ligne : chacun a son
  * seuil, tiré au hasard autour de sa colonne, donc le front avance en dents de scie et
- * change à chaque passage. La progression accélère, cale, repart (jamais linéaire), une
+ * change à chaque passage. Le front est vif, la traîne retombe et scintille. La progression accélère, cale, repart (jamais linéaire), une
  * vague balaie les pixels allumés pendant qu'elle avance ; une fois pleine, la barre se
  * vide et repart sur un nouveau motif. Le premier motif est tiré au montage : un nouveau
  * à chaque visite.
@@ -21,8 +21,8 @@ const COLS = 28;
 const ROWS = 4;
 /** L'écart entre deux pixels (rem), le même que dans la pastille de la nav. */
 const GAP = 0.125;
-/** Opacité d'une case éteinte : un voile, pour que le rectangle se lise. */
-const GHOST = 0.05;
+/** Opacité d'une case éteinte : rien, la case reste blanche (comme dans la pastille). */
+const GHOST = 0;
 
 /** Les façons d'ordonner les seuils : de quoi varier le front d'un passage à l'autre. */
 type Pattern = "scatter" | "columns" | "diagonal" | "rows";
@@ -31,8 +31,10 @@ const PATTERNS: Pattern[] = ["scatter", "columns", "diagonal", "rows"];
 type Cycle = {
   /** Seuil de chaque case (0..1) : elle s'allume quand la progression le dépasse. */
   thresholds: Float32Array;
-  /** Force de chaque case allumée (opacité). */
+  /** Force de chaque case allumée (opacité) ; 0 = case qui ne s'allume jamais de ce passage. */
   strength: Float32Array;
+  /** Graine de scintillement de chaque case (la traîne n'est pas un bloc uniforme). */
+  twinkle: Float32Array;
   /** Durée de remplissage (s) et graines du rythme (accélérations, calages). */
   duration: number;
   phase: number;
@@ -46,6 +48,9 @@ function newCycle(random: () => number): Cycle {
   const tilt = 0.5 + random() * 1.5;
   const thresholds = new Float32Array(COLS * ROWS);
   const strength = new Float32Array(COLS * ROWS);
+  const twinkle = new Float32Array(COLS * ROWS);
+  // Part des cases qui portent un pixel de ce passage : jamais toutes, le rectangle reste aéré.
+  const share = 0.4 + random() * 0.2;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const i = r * COLS + c;
@@ -57,12 +62,14 @@ function newCycle(random: () => number): Cycle {
       // « columns » : toute la colonne partage presque le même seuil.
       const jitter = pattern === "columns" ? (random() - 0.5) * 0.02 : (random() - 0.5) * spread;
       thresholds[i] = Math.min(1, Math.max(0, base * (1 - spread) + spread / 2 + jitter));
-      strength[i] = 0.16 + random() * 0.26;
+      strength[i] = random() < share ? 0.07 + random() * 0.16 : 0;
+      twinkle[i] = random() * Math.PI * 2;
     }
   }
   return {
     thresholds,
     strength,
+    twinkle,
     duration: 4.5 + random() * 3,
     phase: random() * Math.PI * 2,
     wobble: 0.6 + random() * 0.8,
@@ -101,7 +108,7 @@ export function BuildProgress() {
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (let i = 0; i < COLS * ROWS; i++) {
-        const lit = cycle.thresholds[i] < 0.5;
+        const lit = cycle.thresholds[i] < 0.5 && cycle.strength[i] > 0;
         write(i, lit ? cycle.strength[i] : GHOST, lit ? 1 : 0.7);
       }
       return;
@@ -136,11 +143,13 @@ export function BuildProgress() {
           const on = Math.min(1, Math.max(0, (p - th) / 0.05));
           const off = drain > 0 ? Math.min(1, Math.max(0, (drain * 1.2 - th) / 0.08)) : 0;
           const lit = on * (1 - off);
-          // Vague de chargement sur les pixels allumés, qui court plus vite que la progression.
+          // Le front est vif, la traîne retombe à un tiers et scintille : pas un bloc plein.
+          const behind = Math.max(0, p - th);
+          const front = Math.exp(-behind / 0.1);
+          const flicker = 0.5 + 0.5 * Math.sin(elapsed * 2.4 + cycle.twinkle[i] * 3);
           const wave = 0.5 + 0.5 * Math.sin((c / COLS) * Math.PI * 4 - elapsed * 5 + r * 0.6);
-          // Le front scintille : les cases qui viennent de s'allumer sont plus soutenues.
-          const edge = on > 0 && on < 1 ? 0.25 : 0;
-          const o = GHOST + lit * (cycle.strength[i] * (0.7 + 0.3 * wave) + edge - GHOST);
+          const level = 0.3 + 0.7 * front + 0.25 * flicker * (1 - front) + 0.15 * wave * (1 - front);
+          const o = GHOST + lit * (cycle.strength[i] * Math.min(1.4, level) - GHOST);
           write(i, Math.min(1, o), 0.7 + 0.3 * lit);
         }
       }
