@@ -8,3 +8,15 @@ import { daHash } from "@/lib/da";
 export function restRotation(index: number, rangeDeg: number): number {
   return ((daHash(index * 13.7 + 2.1) - 0.5) * 2 * rangeDeg * Math.PI) / 180;
 }
+
+/**
+ * Rotation au repos d'un point de la tuile : celle posée dans l'éditeur
+ * (`point.rotation`) quand elle existe, sinon la rotation tirée de l'index.
+ */
+export function pointRestRotation(
+  point: { rotation?: number } | undefined,
+  index: number,
+  rangeDeg: number,
+): number {
+  return point?.rotation ?? restRotation(index, rangeDeg);
+}

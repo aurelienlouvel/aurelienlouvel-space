@@ -14,6 +14,7 @@ import { useActionBar } from "@/contexts/ActionBarContext";
 import { markWorkReturn } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
+import posthog from "posthog-js";
 
 const NAV_LINKS = [
   { href: "/work", label: "work" },
@@ -72,7 +73,7 @@ function NavLink({
       }}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "relative flex h-11 items-center rounded-xl px-3 text-base transition-all",
+        "relative flex h-11 items-center rounded-[14px] px-3 text-base transition-all",
         !isActive && "hover:scale-[0.98]",
         isActive
           ? "text-zinc-950 -rotate-3 scale-105"
@@ -82,7 +83,7 @@ function NavLink({
       {isActive && (
         <motion.div
           layoutId={NAV_PILL_LAYOUT_ID}
-          className="absolute inset-0 rounded-xl bg-zinc-50"
+          className="absolute inset-0 rounded-[14px] bg-zinc-50"
           transition={NAV_PILL_TRANSITION}
         />
       )}
@@ -167,6 +168,7 @@ export function ActionBar() {
   }, [mode, projectData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = () => {
+    posthog.capture("contact_email_copied", { source: "action_bar" });
     navigator.clipboard.writeText("louvel.aurelien.pro@gmail.com");
     if (timerRef.current) clearTimeout(timerRef.current);
     const rotate = lastRotateRef.current === -2 ? 2 : -2;
@@ -175,6 +177,9 @@ export function ActionBar() {
     setToast({ id: Date.now(), color, rotate });
     timerRef.current = setTimeout(() => setToast(null), 1100);
   };
+
+  // L'éditeur de /play occupe tout l'écran et a son propre bouton pour sortir.
+  if (pathname.startsWith("/play/edit")) return null;
 
   return (
     <div
@@ -185,7 +190,7 @@ export function ActionBar() {
         <motion.div
           ref={barRef}
           style={{ width: widthMv }}
-          className="relative h-16 rounded-3xl border border-border/60 bg-white shadow-md backdrop-blur-2xl"
+          className="relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl"
         >
           {mode === "nav" ? (
             <div className="flex h-full items-center px-2 whitespace-nowrap">
@@ -267,7 +272,7 @@ export function ActionBar() {
 
                   <motion.button
                     onClick={handleCopy}
-                    className="flex h-10 items-center gap-1.5 rounded-xl bg-main-50 px-3 text-base text-main-500 cursor-pointer"
+                    className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
                     style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
@@ -298,7 +303,7 @@ export function ActionBar() {
                   });
                 }}
                 aria-label="Go back"
-                className="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-50 text-zinc-600 cursor-pointer"
+                className="flex h-10 w-12 shrink-0 items-center justify-center rounded-[14px] bg-zinc-50 text-zinc-600 cursor-pointer"
                 whileHover={{ scale: 0.93 }}
                 whileTap={{ scale: 0.87 }}
                 transition={{ type: "spring", stiffness: 400, damping: 17 }}
@@ -321,9 +326,14 @@ export function ActionBar() {
                   {sep}
                   <motion.a
                     href={projectData.redirectUrl}
+                    onClick={() =>
+                      posthog.capture("project_visit_clicked", {
+                        source: "project_action_bar",
+                      })
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-main-50 px-3 text-base font-medium text-main-500"
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base font-medium text-main-500"
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
                     transition={{ type: "spring", stiffness: 400, damping: 17 }}

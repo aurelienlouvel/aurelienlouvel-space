@@ -6,17 +6,25 @@ import {
   experiencesQuery,
   educationQuery,
   volunteerQuery,
+  sideProjectsQuery,
   awardsQuery,
+  toolsQuery,
+  toolGroupsQuery,
+  SOCIAL_PLATFORMS,
   type Profile,
   type ProfileStory,
   type ExperienceItem,
   type EducationItem,
   type VolunteerItem,
+  type SideProjectItem,
   type AwardItem,
+  type ToolItem,
+  type ToolGroupItem,
 } from "@/sanity/queries";
 import {
   getAppleMusicPlaylistTracks,
   getBggEntries,
+  getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
   getLetterboxdEntries,
@@ -24,13 +32,67 @@ import {
   getStravaActivities,
 } from "@/lib/info-fetchers";
 import { PageShell } from "@/components/layout/PageShell";
-import { TimelineRow } from "@/components/blocks/TimelineRow";
-import { ToolPill } from "@/components/blocks/ToolPill";
+import { SideProjectRow, TimelineRow } from "@/components/blocks/TimelineRow";
+import { SocialPill } from "@/components/blocks/SocialPill";
+import { TimelineGroup } from "@/components/blocks/TimelineGroup";
+import { TimelineSection } from "@/components/blocks/TimelineEntry";
+import { ToolGroups } from "@/components/blocks/ToolGroups";
 import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
+import { ResumeDownload } from "@/components/ResumeDownload";
 
 export const revalidate = 60;
+
+// Regroupe les entrées CONSÉCUTIVES qui pointent vers la même organisation
+// (même `_id`), dans l'ordre manuel du Studio : deux postes chez 50a qui se
+// suivent forment un groupe, mais un poste ailleurs entre les deux coupe le
+// groupe. Une entrée sans organisation reste toujours seule.
+function groupByOrganisation<T extends { organisation: { _id: string } | null }>(
+  items: T[],
+): T[][] {
+  const groups: T[][] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    const orgId = item.organisation?._id;
+    if (last && orgId && last[0].organisation?._id === orgId) {
+      last.push(item);
+    } else {
+      groups.push([item]);
+    }
+  }
+  return groups;
+}
+
+// Video games card defaults, favorite first. The app icons were picked by
+// oré and live in public/games (256 px WebP).
+const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
+const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
+
+// Valorant artwork picked by oré, shown blurred behind the icons.
+const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
+
+const DEFAULT_VIDEO_GAMES = [
+  { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
+  {
+    name: "TFT",
+    url: "https://teamfighttactics.leagueoflegends.com",
+    ...TFT_ICON,
+  },
+];
+
+function defaultVideoGameIcon(name: string | null) {
+  const key = name?.trim().toLowerCase() ?? "";
+  if (key === "valorant") return VALORANT_ICON;
+  if (key === "tft" || key.includes("teamfight")) return TFT_ICON;
+  return null;
+}
+
+const FAVORITES_KIND = {
+  storyFavoriteApps: "apps",
+  storyFavoriteFoundries: "foundries",
+  storyFavoriteBrands: "brands",
+} as const;
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
@@ -126,13 +188,38 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
       };
     }
     case "storyValorant":
+      // Legacy item (the old live "last match" card): its label was about
+      // Valorant alone, so it gets the video games card's defaults instead.
       return {
-        type: "valorant",
+        type: "videoGames",
+        cardTitle: null,
+        icon: story.icon,
+        backgroundUrl: DEFAULT_VIDEO_GAMES_BACKGROUND,
+        games: DEFAULT_VIDEO_GAMES,
+      };
+    case "storyVideoGames": {
+      const games = (story.games ?? [])
+        .filter((game) => game.name)
+        .slice(0, 4)
+        .map((game) => ({
+          name: game.name,
+          url: game.url,
+          // Valorant and TFT get their default icon when none is set.
+          ...(game.imageUrl
+            ? { imageUrl: game.imageUrl, iconBg: null }
+            : (defaultVideoGameIcon(game.name) ?? {
+                imageUrl: null,
+                iconBg: null,
+              })),
+        }));
+      return {
+        type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        trackerUrl: story.trackerUrl,
-        region: story.region,
+        backgroundUrl: story.backgroundUrl ?? DEFAULT_VIDEO_GAMES_BACKGROUND,
+        games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
       };
+    }
     case "storyLetterboxd": {
       const entries = await getLetterboxdEntries(story.username);
       return {
@@ -173,6 +260,27 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         })),
       };
     }
+    case "storyFavoriteApps":
+    case "storyFavoriteFoundries":
+    case "storyFavoriteBrands": {
+      const items = await Promise.all(
+        (story.items ?? []).map(async (item) => ({
+          _key: item._key,
+          name: item.name,
+          note: item.note,
+          url: item.url,
+          affiliateUrl: item.affiliateUrl ?? null,
+          logoUrl: item.logoUrl ?? (await getFavoriteLogo(item.url)),
+        })),
+      );
+      return {
+        type: "favorites",
+        kind: FAVORITES_KIND[story._type],
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items,
+      };
+    }
     case "storyFact":
       return {
         type: "fact",
@@ -197,13 +305,16 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
 }
 
 export default async function InfoPage() {
-  const [profile, experiences, education, volunteering, awards] =
+  const [profile, experiences, sideProjects, education, volunteering, awards, tools, toolGroups] =
     await Promise.all([
       client.fetch<Profile | null>(profileQuery),
       client.fetch<ExperienceItem[]>(experiencesQuery),
+      client.fetch<SideProjectItem[]>(sideProjectsQuery),
       client.fetch<EducationItem[]>(educationQuery),
       client.fetch<VolunteerItem[]>(volunteerQuery),
       client.fetch<AwardItem[]>(awardsQuery),
+      client.fetch<ToolItem[]>(toolsQuery),
+      client.fetch<ToolGroupItem[]>(toolGroupsQuery),
     ]);
 
   if (!profile) {
@@ -224,15 +335,23 @@ export default async function InfoPage() {
       ? stories.map((story) => resolveStorySlide(story))
       : [Promise.resolve(EMPTY_PHOTO_SLIDE)];
 
-  const leftTools = profile.tools?.filter((t) => !t.referral) ?? [];
-  const rightTools = profile.tools?.filter((t) => t.referral) ?? [];
+  // Une entrée par plateforme, dans l'ordre de Sanity ; une plateforme sans
+  // URL dans Sanity n'est simplement pas affichée.
+  const socials = (profile.socials ?? []).filter(
+    (social, index, all) =>
+      SOCIAL_PLATFORMS.includes(social.platform) &&
+      all.findIndex((s) => s.platform === social.platform) === index,
+  );
+  // Côté choisi dans Sanity ; sans choix, à gauche.
+  const leftSocials = socials.filter((s) => s.side !== "right");
+  const rightSocials = socials.filter((s) => s.side === "right");
 
   return (
     <ViewTransition default="none">
       <PageShell restore="top">
         <main className="w-full rounded-t-2xl bg-white">
           <div className="mx-auto max-w-3xl px-6 pt-12 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
-            {/* Hero: name + bio + tools  ↔  stories */}
+            {/* Hero: name + bio + socials  ↔  stories */}
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[3fr_2fr] md:gap-12">
               {/* Left column */}
               <AnimatedItem delay={0.04} className="flex flex-col gap-6">
@@ -240,9 +359,6 @@ export default async function InfoPage() {
                   <div>
                     <h1 className="text-lg! leading-tight! font-bold tracking-tight text-stone-900">
                       {profile.firstName} {profile.lastName}
-                      <span className="ml-2 font-medium text-stone-400">
-                        b. 2002
-                      </span>
                     </h1>
                     {profile.jobTitle && (
                       <p className="mt-0.5 text-base text-stone-500">
@@ -266,19 +382,19 @@ export default async function InfoPage() {
                   </div>
                 )}
 
-                {(leftTools.length > 0 || rightTools.length > 0) && (
+                {socials.length > 0 && (
                   <TooltipProvider>
-                    <div className="flex flex-wrap items-center gap-4 mx-2">
-                      {leftTools.map((tool) => (
-                        <ToolPill key={tool._id} tool={tool} />
-                      ))}
-                      {rightTools.length > 0 && (
-                        <div className="ml-auto flex flex-wrap items-center gap-4">
-                          {rightTools.map((tool) => (
-                            <ToolPill key={tool._id} tool={tool} />
-                          ))}
-                        </div>
-                      )}
+                    <div className="flex items-center justify-between gap-4 mx-2">
+                      <div className="flex flex-wrap items-center gap-4">
+                        {leftSocials.map((social) => (
+                          <SocialPill key={social._key} social={social} />
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-4">
+                        {rightSocials.map((social) => (
+                          <SocialPill key={social._key} social={social} />
+                        ))}
+                      </div>
                     </div>
                   </TooltipProvider>
                 )}
@@ -296,22 +412,68 @@ export default async function InfoPage() {
                 <AnimatedItem delay={0.08}>
                   <h4 className="mb-8">Experience</h4>
                 </AnimatedItem>
-                <div className="flex flex-col gap-4">
-                  {experiences.map((exp, i) => (
-                    <AnimatedItem key={exp._id} delay={0.12 + i * 0.05}>
-                      <TimelineRow
-                        orgName={exp.organisation?.name ?? null}
-                        logoUrl={exp.organisation?.logoUrl ?? null}
-                        websiteUrl={exp.organisation?.websiteUrl ?? null}
-                        title={exp.title}
-                        contractType={exp.contractType?.name ?? null}
-                        startDate={exp.startDate}
-                        endDate={exp.endDate}
-                        ongoingFallback
+                <TimelineSection section="experience" className="flex flex-col gap-4">
+                  {groupByOrganisation(experiences).map((group, i) => {
+                    const [exp] = group;
+                    return (
+                      <AnimatedItem key={exp._id} delay={0.12 + i * 0.05}>
+                        {group.length > 1 && exp.organisation ? (
+                          <TimelineGroup
+                            orgName={exp.organisation.name}
+                            logoUrl={exp.organisation.logoUrl}
+                            websiteUrl={exp.organisation.websiteUrl}
+                            roles={group.map((role) => ({
+                              _id: role._id,
+                              title: role.title,
+                              contractType: role.contractType?.name ?? null,
+                              startDate: role.startDate,
+                              endDate: role.endDate,
+                              description: role.description,
+                            }))}
+                            ongoingFallback
+                          />
+                        ) : (
+                          <TimelineRow
+                            id={exp._id}
+                            description={exp.description}
+                            orgName={exp.organisation?.name ?? null}
+                            logoUrl={exp.organisation?.logoUrl ?? null}
+                            websiteUrl={exp.organisation?.websiteUrl ?? null}
+                            title={exp.title}
+                            contractType={exp.contractType?.name ?? null}
+                            startDate={exp.startDate}
+                            endDate={exp.endDate}
+                            ongoingFallback
+                          />
+                        )}
+                      </AnimatedItem>
+                    );
+                  })}
+                </TimelineSection>
+              </section>
+            )}
+
+            {/* Side projects */}
+            {sideProjects.length > 0 && (
+              <section className="mt-20 mx-2">
+                <AnimatedItem delay={0.08}>
+                  <h4 className="mb-8">Side projects</h4>
+                </AnimatedItem>
+                <TimelineSection section="side_projects" className="flex flex-col gap-4">
+                  {sideProjects.map((sp, i) => (
+                    <AnimatedItem key={sp._id} delay={0.12 + i * 0.05}>
+                      <SideProjectRow
+                        id={sp._id}
+                        title={sp.title}
+                        logoUrl={sp.organisation?.logoUrl ?? null}
+                        url={sp.url ?? sp.organisation?.websiteUrl ?? null}
+                        startDate={sp.startDate}
+                        endDate={sp.endDate}
+                        description={sp.description}
                       />
                     </AnimatedItem>
                   ))}
-                </div>
+                </TimelineSection>
               </section>
             )}
 
@@ -321,20 +483,40 @@ export default async function InfoPage() {
                 <AnimatedItem delay={0.08}>
                   <h4 className="mb-8">Education</h4>
                 </AnimatedItem>
-                <div className="flex flex-col gap-4">
-                  {education.map((edu, i) => (
-                    <AnimatedItem key={edu._id} delay={0.12 + i * 0.05}>
-                      <TimelineRow
-                        orgName={edu.organisation?.name ?? null}
-                        logoUrl={edu.organisation?.logoUrl ?? null}
-                        websiteUrl={edu.organisation?.websiteUrl ?? null}
-                        title={edu.title}
-                        startDate={edu.startDate}
-                        endDate={edu.endDate}
-                      />
-                    </AnimatedItem>
-                  ))}
-                </div>
+                <TimelineSection section="education" className="flex flex-col gap-4">
+                  {groupByOrganisation(education).map((group, i) => {
+                    const [edu] = group;
+                    return (
+                      <AnimatedItem key={edu._id} delay={0.12 + i * 0.05}>
+                        {group.length > 1 && edu.organisation ? (
+                          <TimelineGroup
+                            orgName={edu.organisation.name}
+                            logoUrl={edu.organisation.logoUrl}
+                            websiteUrl={edu.organisation.websiteUrl}
+                            roles={group.map((programme) => ({
+                              _id: programme._id,
+                              title: programme.title,
+                              startDate: programme.startDate,
+                              endDate: programme.endDate,
+                              description: programme.description,
+                            }))}
+                          />
+                        ) : (
+                          <TimelineRow
+                            id={edu._id}
+                            description={edu.description}
+                            orgName={edu.organisation?.name ?? null}
+                            logoUrl={edu.organisation?.logoUrl ?? null}
+                            websiteUrl={edu.organisation?.websiteUrl ?? null}
+                            title={edu.title}
+                            startDate={edu.startDate}
+                            endDate={edu.endDate}
+                          />
+                        )}
+                      </AnimatedItem>
+                    );
+                  })}
+                </TimelineSection>
               </section>
             )}
 
@@ -344,10 +526,12 @@ export default async function InfoPage() {
                 <AnimatedItem delay={0.08}>
                   <h4 className="mb-8">Volunteer</h4>
                 </AnimatedItem>
-                <div className="flex flex-col gap-4">
+                <TimelineSection section="volunteer" className="flex flex-col gap-4">
                   {volunteering.map((vol, i) => (
                     <AnimatedItem key={vol._id} delay={0.12 + i * 0.05}>
                       <TimelineRow
+                        id={vol._id}
+                        description={vol.description}
                         orgName={vol.organisation?.name ?? null}
                         logoUrl={vol.organisation?.logoUrl ?? null}
                         websiteUrl={vol.organisation?.websiteUrl ?? null}
@@ -358,7 +542,7 @@ export default async function InfoPage() {
                       />
                     </AnimatedItem>
                   ))}
-                </div>
+                </TimelineSection>
               </section>
             )}
 
@@ -368,45 +552,41 @@ export default async function InfoPage() {
                 <AnimatedItem delay={0.08}>
                   <h4 className="mb-4">Awards</h4>
                 </AnimatedItem>
-                <div className="flex flex-col gap-4">
+                <TimelineSection section="awards" className="flex flex-col gap-4">
                   {awards.map((award, i) => (
                     <AnimatedItem key={award._id} delay={0.12 + i * 0.05}>
                       <TimelineRow
-                        orgName={award.title}
+                        id={award._id}
+                        description={award.description}
+                        orgName={award.organisation?.name ?? null}
                         logoUrl={award.organisation?.logoUrl ?? null}
                         websiteUrl={award.organisation?.websiteUrl ?? null}
-                        title={award.organisation?.name ?? ""}
+                        title={award.title}
                         startDate={award.date}
                         endDate={null}
+                        titleFirst
                       />
                     </AnimatedItem>
                   ))}
-                </div>
+                </TimelineSection>
+              </section>
+            )}
+
+            {/* Tools */}
+            {tools.length > 0 && (
+              <section className="mt-20 mx-2">
+                <AnimatedItem delay={0.08}>
+                  <h4 className="mb-4">Tools</h4>
+                </AnimatedItem>
+                <AnimatedItem delay={0.12}>
+                  <ToolGroups groups={toolGroups} tools={tools} />
+                </AnimatedItem>
               </section>
             )}
 
             {/* Resume download */}
             <AnimatedItem delay={0.08} className="mt-24 flex justify-center">
-              <a
-                href="/aurelien-louvel-resume-en.pdf"
-                download
-                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-base text-stone-400 transition-all -rotate-1 hover:scale-[1.04] hover:-rotate-3 hover:bg-stone-50 hover:text-stone-800"
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 13 13"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6.5 1v8M3.5 6.5l3 3 3-3M1.5 11.5h10" />
-                </svg>
-                download my resume
-              </a>
+              <ResumeDownload />
             </AnimatedItem>
           </div>
         </main>

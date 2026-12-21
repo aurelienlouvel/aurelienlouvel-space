@@ -17,6 +17,8 @@ import {
   EducationNavIcon,
   VolunteerNavIcon,
   AwardNavIcon,
+  SideProjectNavIcon,
+  PlayNavIcon,
 } from './schemaTypes/components/navIcons'
 
 export default defineConfig({
@@ -38,6 +40,15 @@ export default defineConfig({
               .child(
                 S.document().schemaType('profile').documentId('profile').title('Profile'),
               ),
+            S.listItem()
+              .title('Play composition')
+              .icon(PlayNavIcon)
+              .child(
+                S.document()
+                  .schemaType('playComposition')
+                  .documentId('playComposition')
+                  .title('Play composition'),
+              ),
             orderableDocumentListDeskItem({
               type: 'project',
               title: 'Project',
@@ -56,6 +67,13 @@ export default defineConfig({
               type: 'experience',
               title: 'Experience',
               icon: ExperienceNavIcon,
+              S,
+              context,
+            }),
+            orderableDocumentListDeskItem({
+              type: 'sideProject',
+              title: 'Side project',
+              icon: SideProjectNavIcon,
               S,
               context,
             }),
@@ -81,7 +99,20 @@ export default defineConfig({
               context,
             }),
             S.documentTypeListItem('contractType').title('Contract type').icon(ContractTypeNavIcon),
-            S.documentTypeListItem('tool').title('Tool').icon(ToolNavIcon),
+            orderableDocumentListDeskItem({
+              type: 'tool',
+              title: 'Tool',
+              icon: ToolNavIcon,
+              S,
+              context,
+            }),
+            orderableDocumentListDeskItem({
+              type: 'toolGroup',
+              title: 'Tool group',
+              icon: ToolNavIcon,
+              S,
+              context,
+            }),
             S.documentTypeListItem('tag').title('Tag').icon(TagNavIcon),
             S.documentTypeListItem('organisation').title('Organisation').icon(OrganisationNavIcon),
             S.documentTypeListItem('person').title('Person').icon(PersonNavIcon),

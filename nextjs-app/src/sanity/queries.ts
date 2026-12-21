@@ -46,6 +46,8 @@ const contentBlockFields = `
     embedUrl,
     embedScrollable,
     embedScrollFactor,
+    link,
+    shortcuts,
     icon,
     value,
     unit,
@@ -115,6 +117,7 @@ export type MediaItem = {
   embedUrl: string | null;
   embedScrollable: boolean | null;
   embedScrollFactor: number | null;
+  link: string | null;
 };
 
 export type BlockMedia = {
@@ -138,6 +141,28 @@ export type BlockCard = {
   _key: string;
   items: CardItem[] | null;
   caption: string | null;
+};
+
+export type FeatureItem = {
+  _key: string;
+  title: string | null;
+  description: unknown[] | null; // portable text
+  shortcuts: string[] | null;
+  imageUrl: string | null;
+  imageRef: string | null;
+  imageAlt: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  imageHotspot: { x: number; y: number; width: number; height: number } | null;
+  imageCrop: { top: number; bottom: number; left: number; right: number } | null;
+  videoFileUrl: string | null;
+  link: string | null;
+};
+
+export type BlockFeatures = {
+  _type: "blockFeatures";
+  _key: string;
+  items: FeatureItem[] | null;
 };
 
 export type BlockQuote = {
@@ -169,6 +194,7 @@ export type Block =
   | BlockText
   | BlockMedia
   | BlockCard
+  | BlockFeatures
   | BlockQuote
   | BlockCallout
   | BlockIntegration;
@@ -239,6 +265,10 @@ export const playArtifactsQuery = defineQuery(`
     _id,
     title,
     "slug": slug.current,
+    "mediaCount": count(gallery[
+      (_type == "galleryImage" && defined(image.asset)) ||
+      (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
+    ]),
     "media": gallery[
       (_type == "galleryImage" && defined(image.asset)) ||
       (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
@@ -269,6 +299,12 @@ export type PlayArtifact = {
   _id: string;
   title: string;
   slug: string;
+  /**
+   * Nombre de médias exploitables de la galerie (mêmes critères que le filtre
+   * ci-dessus) : c'est le nombre de cartes que la pile de l'artifact boucle,
+   * affiché dans la pastille au survol.
+   */
+  mediaCount: number;
   media: {
     _type: "galleryImage" | "galleryVideo";
     imageRef: string | null;
@@ -279,6 +315,22 @@ export type PlayArtifact = {
   };
   gallery?: ArtifactGalleryItem[] | null;
 };
+
+/** Composition posée à la main dans /play/edit (singleton, cf. `play-composition.ts`). */
+export const playCompositionQuery = defineQuery(`
+  *[_id == "playComposition"][0] {
+    size,
+    "items": items[] {
+      _key,
+      "artifactId": artifact._ref,
+      x,
+      y,
+      scale,
+      rotation
+    },
+    dots
+  }
+`);
 
 export const artifactDetailQuery = defineQuery(`
   *[_type == "artifact" && slug.current == $slug][0] {
@@ -412,16 +464,37 @@ export const profileQuery = defineQuery(`
       username,
       address,
       label,
-      trackerUrl,
-      region,
       icon,
+      "backgroundUrl": background.asset->url + "?w=640&q=80&auto=format",
+      "games": games[]{
+        name,
+        url,
+        "imageUrl": image.asset->url + "?w=600&q=85&auto=format"
+      },
       value,
       tagline,
-      cardTitle
+      cardTitle,
+      "items": items[defined(name)] {
+        _key,
+        name,
+        note,
+        url,
+        affiliateUrl,
+        "logoUrl": logo.asset->url + "?w=240&h=240&fit=max&auto=format"
+      }
     },
-    "tools": tools[]->{ _id, name, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format", url, referral }
+    "socials": socials[defined(platform) && defined(url)]{ _key, platform, url, side }
   }
 `);
+
+export type FavoriteItem = {
+  _key: string;
+  name: string;
+  note: string | null;
+  url: string | null;
+  affiliateUrl: string | null;
+  logoUrl: string | null;
+};
 
 export type ProfileStory =
   | {
@@ -473,9 +546,18 @@ export type ProfileStory =
     }
   | {
       _key: string;
+      // Legacy item: rendered as the video games card with its defaults.
       _type: "storyValorant";
-      trackerUrl: string | null;
-      region: string | null;
+      cardTitle: string | null;
+      icon: string | null;
+    }
+  | {
+      _key: string;
+      _type: "storyVideoGames";
+      backgroundUrl: string | null;
+      games:
+        | { name: string | null; url: string | null; imageUrl: string | null }[]
+        | null;
       cardTitle: string | null;
       icon: string | null;
     }
@@ -490,6 +572,13 @@ export type ProfileStory =
       _key: string;
       _type: "storyBgg";
       username: string | null;
+      cardTitle: string | null;
+      icon: string | null;
+    }
+  | {
+      _key: string;
+      _type: "storyFavoriteApps" | "storyFavoriteFoundries" | "storyFavoriteBrands";
+      items: FavoriteItem[] | null;
       cardTitle: string | null;
       icon: string | null;
     }
@@ -513,13 +602,25 @@ export type Profile = {
   jobTitle: string | null;
   bio: string | null;
   stories: ProfileStory[] | null;
-  tools: Array<{
-    _id: string;
-    name: string;
-    logoUrl: string | null;
-    url: string | null;
-    referral: boolean | null;
-  }> | null;
+  socials: ProfileSocial[] | null;
+};
+
+export type SocialPlatform = "linkedin" | "github" | "figma";
+
+// The platforms the Info page knows how to show; they appear in the order of
+// the entries in Sanity. Lives here (not in the "use client" SocialPill) so the
+// server page reads the real array instead of a client reference.
+export const SOCIAL_PLATFORMS: SocialPlatform[] = [
+  "linkedin",
+  "github",
+  "figma",
+];
+
+export type ProfileSocial = {
+  _key: string;
+  platform: SocialPlatform;
+  url: string;
+  side: "left" | "right" | null;
 };
 
 export const experiencesQuery = defineQuery(`
@@ -527,10 +628,11 @@ export const experiencesQuery = defineQuery(`
     _id,
     title,
     "contractType": contractType->{ name },
-    "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
+    "organisation": organisation->{ _id, name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
     "roles": roles[]->{ _id, name, color, icon },
     startDate,
-    endDate
+    endDate,
+    description
   }
 `);
 
@@ -538,28 +640,33 @@ export type ExperienceItem = {
   _id: string;
   title: string;
   contractType: { name: string } | null;
-  organisation: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
+  organisation: { _id: string; name: string; websiteUrl: string | null; logoUrl: string | null } | null;
   roles: Array<{ _id: string; name: string; color: string | null; icon: string | null }> | null;
   startDate: string | null;
   endDate: string | null;
+  /** Portable Text (paragraphs, bold/italic, links) */
+  description: unknown[] | null;
 };
 
 export const educationQuery = defineQuery(`
   *[_type == "education"] | order(orderRank) {
     _id,
     title,
-    "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
+    "organisation": organisation->{ _id, name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
     startDate,
-    endDate
+    endDate,
+    description
   }
 `);
 
 export type EducationItem = {
   _id: string;
   title: string;
-  organisation: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
+  organisation: { _id: string; name: string; websiteUrl: string | null; logoUrl: string | null } | null;
   startDate: string | null;
   endDate: string | null;
+  /** Portable Text (paragraphs, bold/italic, links) */
+  description: unknown[] | null;
 };
 
 export const volunteerQuery = defineQuery(`
@@ -568,7 +675,8 @@ export const volunteerQuery = defineQuery(`
     title,
     "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
     startDate,
-    endDate
+    endDate,
+    description
   }
 `);
 
@@ -578,6 +686,75 @@ export type VolunteerItem = {
   organisation: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
   startDate: string | null;
   endDate: string | null;
+  /** Portable Text (paragraphs, bold/italic, links) */
+  description: unknown[] | null;
+};
+
+export const sideProjectsQuery = defineQuery(`
+  *[_type == "sideProject"] | order(orderRank) {
+    _id,
+    title,
+    "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
+    url,
+    startDate,
+    endDate,
+    description
+  }
+`);
+
+export type SideProjectItem = {
+  _id: string;
+  title: string;
+  organisation: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
+  url: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  /** Portable Text (paragraphs, bold/italic, links) */
+  description: unknown[] | null;
+};
+
+// Tous les outils, dans l'ordre manuel du Studio (le nom départage les outils
+// pas encore classés).
+export const toolsQuery = defineQuery(`
+  *[_type == "tool"] | order(orderRank asc, name asc) {
+    _id,
+    name,
+    "logoUrl": logo.asset->url + "?w=96&q=90&auto=format",
+    url,
+    referral
+  }
+`);
+
+export type ToolItem = {
+  _id: string;
+  name: string;
+  logoUrl: string | null;
+  url: string | null;
+  referral: boolean | null;
+};
+
+// Les groupes d'outils, dans l'ordre manuel du Studio, chacun avec les outils
+// qui l'ont choisi, dans l'ordre manuel des outils.
+export const toolGroupsQuery = defineQuery(`
+  *[_type == "toolGroup"] | order(orderRank asc) {
+    _id,
+    name,
+    color,
+    "tools": *[_type == "tool" && group._ref == ^._id] | order(orderRank asc, name asc) {
+      _id,
+      name,
+      "logoUrl": logo.asset->url + "?w=96&q=90&auto=format",
+      url,
+      referral
+    }
+  }
+`);
+
+export type ToolGroupItem = {
+  _id: string;
+  name: string;
+  color: string | null;
+  tools: ToolItem[] | null;
 };
 
 export const awardsQuery = defineQuery(`
@@ -585,7 +762,8 @@ export const awardsQuery = defineQuery(`
     _id,
     title,
     "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
-    date
+    date,
+    description
   }
 `);
 
@@ -594,4 +772,6 @@ export type AwardItem = {
   title: string;
   organisation: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
   date: string | null;
+  /** Portable Text (paragraphs, bold/italic, links) */
+  description: unknown[] | null;
 };

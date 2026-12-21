@@ -1,9 +1,59 @@
-import { LogoTile } from "@/components/blocks/LogoTile";
+"use client";
+
 import { formatDateRange } from "@/lib/date-utils";
 import { DateAgo } from "@/components/blocks/DateAgo";
-import { cn } from "@/lib/utils";
+import { TimelineEntry, WebsiteLink } from "@/components/blocks/TimelineEntry";
 
+/** La plage de dates : à droite à partir de `sm`, sous le titre en mobile. */
+export function TimelineDates({
+  startDate,
+  endDate,
+  ongoingFallback = false,
+  placement,
+}: {
+  startDate: string;
+  endDate: string | null;
+  ongoingFallback?: boolean;
+  placement: "aside" | "below";
+}) {
+  const label = formatDateRange(startDate, endDate, ongoingFallback);
+
+  if (placement === "aside") {
+    return (
+      <DateAgo
+        date={endDate ?? startDate}
+        ongoing={!endDate}
+        floating
+        align="right"
+        className="hidden shrink-0 sm:inline-flex"
+      >
+        <span className="whitespace-nowrap text-sm font-medium text-stone-600">
+          {label}
+        </span>
+      </DateAgo>
+    );
+  }
+
+  return (
+    <DateAgo
+      date={endDate ?? startDate}
+      ongoing={!endDate}
+      className="mt-0.5 sm:hidden"
+    >
+      <span className="text-sm font-medium text-stone-500">{label}</span>
+    </DateAgo>
+  );
+}
+
+/**
+ * Une ligne de la timeline. Au clic, la description se déplie dessous (voir
+ * `TimelineEntry`). Doit vivre dans une `TimelineSection`.
+ *
+ * `titleFirst` (Awards) : la ligne met le titre en gras et l'organisation
+ * dessous.
+ */
 export function TimelineRow({
+  id,
   orgName,
   logoUrl,
   websiteUrl,
@@ -12,7 +62,10 @@ export function TimelineRow({
   startDate,
   endDate,
   ongoingFallback = false,
+  description,
+  titleFirst = false,
 }: {
+  id: string;
   orgName: string | null;
   logoUrl: string | null;
   websiteUrl?: string | null;
@@ -21,73 +74,125 @@ export function TimelineRow({
   startDate: string | null;
   endDate: string | null;
   ongoingFallback?: boolean;
+  description?: unknown[] | null;
+  titleFirst?: boolean;
 }) {
-  const content = (
-    <>
-      <LogoTile
-        name={orgName ?? title}
-        logoUrl={logoUrl}
-        className="h-10 w-10 rounded-xl text-base"
-      />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-wrap items-start justify-between gap-x-4">
-          <span className="min-w-0 text-lg font-bold text-stone-900">
-            {orgName ?? title}
-          </span>
-          {startDate && (
-            <DateAgo
-              date={endDate ?? startDate}
-              ongoing={!endDate}
-              floating
-              align="right"
-              className="hidden shrink-0 sm:inline-flex"
-            >
-              <span className="whitespace-nowrap text-sm font-medium text-stone-600">
-                {formatDateRange(startDate, endDate, ongoingFallback)}
+  const primary = titleFirst || !orgName ? title : orgName;
+  const secondary = titleFirst ? orgName : orgName ? title : null;
+
+  return (
+    <TimelineEntry
+      id={id}
+      trackTitle={orgName ? `${orgName} · ${title}` : title}
+      org={{ name: orgName ?? title, logoUrl, websiteUrl }}
+      roles={[
+        {
+          id,
+          // Sans organisation, l'en-tête de la carte porte déjà le titre.
+          title: orgName ? title : null,
+          contractType,
+          startDate,
+          endDate,
+          description,
+        },
+      ]}
+      primary={primary}
+      aside={
+        startDate && (
+          <TimelineDates
+            startDate={startDate}
+            endDate={endDate}
+            ongoingFallback={ongoingFallback}
+            placement="aside"
+          />
+        )
+      }
+      summary={
+        (secondary || startDate) && (
+          <div className="flex flex-col">
+            {secondary && (
+              <span className="text-base text-stone-500">
+                {secondary}
+                {contractType && (
+                  <span className="text-stone-400"> · {contractType}</span>
+                )}
               </span>
-            </DateAgo>
-          )}
-        </div>
-        {orgName && (
-          <span className="text-base text-stone-500">
-            {title}
-            {contractType && (
-              <span className="text-stone-400"> · {contractType}</span>
             )}
-          </span>
-        )}
-        {startDate && (
-          <DateAgo
-            date={endDate ?? startDate}
-            ongoing={!endDate}
-            className="mt-0.5 sm:hidden"
-          >
-            <span className="text-sm font-medium text-stone-500">
-              {formatDateRange(startDate, endDate, ongoingFallback)}
-            </span>
-          </DateAgo>
-        )}
-      </div>
-    </>
+            {startDate && (
+              <TimelineDates
+                startDate={startDate}
+                endDate={endDate}
+                ongoingFallback={ongoingFallback}
+                placement="below"
+              />
+            )}
+          </div>
+        )
+      }
+      className="-mx-2 px-4 py-4"
+    />
   );
+}
 
-  const rowClassName = cn(
-    "flex gap-4 rounded-2xl px-4 py-4 -mx-2 transition-all duration-300",
-    websiteUrl && "hover:scale-[0.985] hover:bg-stone-50",
+/**
+ * Un side project : le titre en gras, les dates à droite (dessous en mobile),
+ * puis son lien, cliquable sans déplier. Au clic, la ligne ne déplie que la
+ * description ; sans description, elle ne s'ouvre pas.
+ */
+export function SideProjectRow({
+  id,
+  title,
+  logoUrl,
+  url,
+  startDate,
+  endDate,
+  description,
+}: {
+  id: string;
+  title: string;
+  logoUrl: string | null;
+  url: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  description?: unknown[] | null;
+}) {
+  return (
+    <TimelineEntry
+      id={id}
+      trackTitle={title}
+      org={{ name: title, logoUrl }}
+      roles={[{ id, startDate: null, endDate: null, description }]}
+      primary={title}
+      aside={
+        startDate && (
+          <TimelineDates
+            startDate={startDate}
+            endDate={endDate}
+            ongoingFallback
+            placement="aside"
+          />
+        )
+      }
+      summary={
+        (url || startDate) && (
+          <div className="flex flex-col">
+            {startDate && (
+              <TimelineDates
+                startDate={startDate}
+                endDate={endDate}
+                ongoingFallback
+                placement="below"
+              />
+            )}
+            {url && (
+              <span className="mt-0.5 flex">
+                <WebsiteLink url={url} />
+              </span>
+            )}
+          </div>
+        )
+      }
+      className="-mx-2 px-4 py-4"
+    />
   );
-
-  if (websiteUrl) {
-    return (
-      <a
-        href={websiteUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={rowClassName}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  return <div className={rowClassName}>{content}</div>;
 }

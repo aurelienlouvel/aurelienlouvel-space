@@ -1,11 +1,29 @@
 import { client } from "@/sanity/client";
-import { playArtifactsQuery, type PlayArtifact } from "@/sanity/queries";
+import { playArtifactsQuery, playCompositionQuery, type PlayArtifact } from "@/sanity/queries";
 import { PlayMount } from "@/components/play/PlayHost";
+import { normalizeComposition, type PlayCompositionDoc } from "@/components/play/play-composition";
 
 export const revalidate = 60;
 
+// En production (aurelienlouvel.space, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
+// /play n'est pas encore montré : un texte à la place de la scène. Les previews (staging compris) et
+// le dev gardent /play entier.
+const PLAY_HIDDEN = process.env.VERCEL_ENV === "production";
+
 export default async function PlayPage() {
-  const artifacts = await client.fetch<PlayArtifact[]>(playArtifactsQuery);
+  if (PLAY_HIDDEN) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center px-6">
+        <p className="text-muted-foreground">Build in Progress</p>
+      </main>
+    );
+  }
+  const [artifacts, compositionDoc] = await Promise.all([
+    client.fetch<PlayArtifact[]>(playArtifactsQuery),
+    client.fetch<PlayCompositionDoc>(playCompositionQuery),
+  ]);
+  // Sans élément posé, /play retombe sur le placement automatique.
+  const composition = compositionDoc ? normalizeComposition(compositionDoc) : null;
   // La scène 3D vit dans le layout (cf. PlayHost) : la page ne fait que lui passer les données.
-  return <PlayMount artifacts={artifacts} />;
+  return <PlayMount artifacts={artifacts} composition={composition} />;
 }

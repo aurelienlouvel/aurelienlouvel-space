@@ -4,10 +4,12 @@ import {organisationType} from './organisation'
 import {personType} from './person'
 import {profileType} from './profile'
 import {toolType} from './tool'
+import {toolGroupType} from './toolGroup'
 import {
   blockText,
   blockMedia,
   blockCard,
+  blockFeatures,
   blockQuote,
   blockCallout,
   blockIntegration,
@@ -18,6 +20,8 @@ import {contractTypeType} from './contractType'
 import {experienceType} from './experience'
 import {educationType} from './education'
 import {volunteerType} from './volunteer'
+import {sideProjectType} from './sideProject'
+import {playCompositionType} from './playComposition'
 import {awardType} from './award'
 import {projectType} from './project'
 
@@ -31,6 +35,7 @@ export const schemaTypes = [
   blockText,
   blockMedia,
   blockCard,
+  blockFeatures,
   blockQuote,
   blockCallout,
   blockIntegration,
@@ -39,10 +44,13 @@ export const schemaTypes = [
   artifactType,
   contractTypeType,
   experienceType,
+  sideProjectType,
+  playCompositionType,
   educationType,
   volunteerType,
   awardType,
   projectType,
   profileType,
   toolType,
+  toolGroupType,
 ]

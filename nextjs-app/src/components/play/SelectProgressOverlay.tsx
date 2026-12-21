@@ -21,7 +21,7 @@ import type {
   WaveDirection,
 } from "./PlayCanvas";
 import type { LayoutTile } from "./layout-types";
-import { restRotation } from "./rest-rotation";
+import { pointRestRotation } from "./rest-rotation";
 
 const OVERLAY_Z = 0.5;
 
@@ -332,12 +332,14 @@ export function SelectProgressOverlay({
       debug.current.overlay,
       { x: rc.transition.frame.tileTiltX, y: rc.transition.frame.tileTiltY },
       rc.transition.frame.tileRoll +
-        restRotation(selIndex, debug.current.plane.rotationRange) * rc.transition.frame.rest,
+        pointRestRotation(point, selIndex, debug.current.plane.rotationRange) * rc.transition.frame.rest,
     );
   });
 
   return (
-    <mesh ref={meshRef} visible={false} raycast={() => null}>
+    // renderOrder 20 : au-dessus de la tuile qui s'ouvre (10), qui ne passe plus
+    // par le depth buffer ; le deck (≥ 70) reste au-dessus de la vague.
+    <mesh ref={meshRef} visible={false} renderOrder={20} raycast={() => null}>
       <planeGeometry args={[1, 1]} />
       <primitive ref={materialRef} object={material} attach="material" />
     </mesh>

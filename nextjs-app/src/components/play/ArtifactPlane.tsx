@@ -14,6 +14,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from "three";
 import type { MediaKind } from "./artifact-media";
+import { CardShadow } from "./CardShadow";
 import type { PlayDebugRef, PlayRuntimeRef } from "./PlayCanvas";
 import { getDirectionCode } from "./SelectProgressOverlay";
 import {
@@ -24,9 +25,11 @@ import {
   CORNER_SMOOTHING,
   GLSL_PIXEL_WIDTH,
   GLSL_SQUIRCLE,
+  setCoverScale,
   uniformsOf,
 } from "./rounded-frame";
 import {
+  getSharedTexture,
   registerSharedImageTexture,
   registerSharedVideoTexture,
 } from "./SecondaryGalleryPlanes";
@@ -34,6 +37,8 @@ import {
 export type PlaneUniforms = {
   uSize: IUniform<Vector2>;
   uRadius: IUniform<number>;
+  /** Échelle des UV de la texture, centrée sur 0.5 : (1, 1) = tout le média, < 1 = recadré (cover). */
+  uMapScale: IUniform<Vector2>;
   uCornerSmooth: IUniform<number>;
   uMotionBlur: IUniform<Vector2>;
   uCardTilt: IUniform<Vector2>;
@@ -51,6 +56,8 @@ export type PlaneUniforms = {
   uHoverWave: IUniform<number>;
   uHoverWaveAmp: IUniform<number>;
   uHoverWaveWidth: IUniform<number>;
+  uHoverWaveGlow: IUniform<number>;
+  uHoverWaveIrid: IUniform<number>;
   uTime: IUniform<number>;
 };
 
@@ -71,6 +78,7 @@ function markAsSrgb(texture: Texture) {
 const ROUNDING_PARS = /* glsl */ `
 uniform vec2 uSize;
 uniform float uRadius;
+uniform vec2 uMapScale;
 uniform vec2 uMotionBlur;
 
 // Onde de sélection : mêmes paramètres et même géométrie que le dégradé de
@@ -91,6 +99,8 @@ uniform float uWaveTrail;
 uniform float uHoverWave;
 uniform float uHoverWaveAmp;
 uniform float uHoverWaveWidth;
+uniform float uHoverWaveGlow;
+uniform float uHoverWaveIrid;
 uniform float uTime;
 
 /**
@@ -144,7 +154,8 @@ transformed = applyCardTilt(transformed, uCardTilt);
 const MOTION_BLUR_MAP = /* glsl */ `
 #ifdef USE_MAP
   float lens = waveDistortion(vUv);
-  vec2 mapUv = vMapUv;
+  // Recadrage « cover » (uMapScale = 1 : le média entier, comme avant).
+  vec2 mapUv = (vMapUv - 0.5) * uMapScale + 0.5;
   vec4 sampledDiffuseColor = texture2D( map, mapUv );
   if (lens > 0.0005) {
     // Comme si le média était happé par un objectif : il grossit vers le centre
@@ -165,9 +176,12 @@ const MOTION_BLUR_MAP = /* glsl */ `
     }
     sampledDiffuseColor = acc / wsum;
   }
-  // Vague de survol : une bande irisée qui traverse la carte du bas gauche vers
-  // le haut droit (même famille de couleurs que la vague de sélection), suivie
-  // d'une traîne douce. uHoverWave = 0 : éteinte ; 0..1 : progression.
+  // Vague de survol : une bande blanche et lumineuse qui traverse la carte du bas
+  // gauche vers le haut droit, suivie d'une traîne douce. Elle éclaircit l'image vers
+  // le blanc, et son cœur (plus étroit) la fait briller au-delà. uHoverWaveIrid y mêle
+  // des reflets pastel façon film mince : leur teinte change d'un bord de la bande à
+  // l'autre, le long de la crête et dans le temps (0 : blanc pur).
+  // uHoverWave = 0 : éteinte ; 0..1 : progression.
   if (uHoverWave > 0.001) {
     float along = (vUv.x + vUv.y) * 0.5;
     float across = vUv.x - vUv.y;
@@ -177,17 +191,17 @@ const MOTION_BLUR_MAP = /* glsl */ `
     float band = exp(-(dw * dw) / (w * w));
     float tail = dw < 0.0 ? exp(dw / (w * 3.5)) * 0.35 : 0.0;
     float fade = 1.0 - smoothstep(0.82, 1.0, uHoverWave);
-    float amount = (band + tail) * fade * uHoverWaveAmp;
-    vec3 spec = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + along * 0.8 + uTime * 0.2));
-    sampledDiffuseColor.rgb = mix(
-      sampledDiffuseColor.rgb,
-      sampledDiffuseColor.rgb * (0.7 + 0.6 * spec) + 0.1 * spec,
-      clamp(amount, 0.0, 1.0)
-    );
+    float milk = clamp((band + tail) * fade * uHoverWaveAmp, 0.0, 1.0);
+    float core = exp(-(dw * dw) / (w * w * 0.12)) * fade;
+    float huePhase = dw / w * 0.22 + across * 0.45 + uTime * 0.25;
+    vec3 hue = 0.62 + 0.38 * cos(6.28318 * (huePhase + vec3(0.0, 0.33, 0.67)));
+    vec3 sheen = mix(vec3(1.0), hue, clamp(uHoverWaveIrid, 0.0, 1.0));
+    sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, sheen, milk * 0.6)
+      + sheen * (core * uHoverWaveAmp * uHoverWaveGlow * 0.5);
   }
   float blurLen = length(uMotionBlur);
   if (blurLen > 0.0008) {
-    vec2 bStep = uMotionBlur;
+    vec2 bStep = uMotionBlur * uMapScale;
     sampledDiffuseColor = sampledDiffuseColor * 0.22
       + texture2D( map, mapUv + bStep * 0.35 ) * 0.19
       + texture2D( map, mapUv - bStep * 0.35 ) * 0.19
@@ -218,6 +232,7 @@ function roundCorners(
   attachUniforms(this, parameters, {
     uSize: { value: new Vector2(1, 1) },
     uRadius: { value: 0 },
+    uMapScale: { value: new Vector2(1, 1) },
     uCornerSmooth: CORNER_SMOOTHING,
     uMotionBlur: { value: new Vector2(0, 0) },
     uCardTilt: { value: new Vector2(0, 0) },
@@ -235,6 +250,8 @@ function roundCorners(
     uHoverWave: { value: 0 },
     uHoverWaveAmp: { value: 0.8 },
     uHoverWaveWidth: { value: 0.18 },
+    uHoverWaveGlow: { value: 0.6 },
+    uHoverWaveIrid: { value: 0.5 },
     uTime: { value: 0 },
   } satisfies PlaneUniforms);
   parameters.fragmentShader = parameters.fragmentShader
@@ -254,7 +271,7 @@ function roundCorners(
  * matériaux qui injectent du code.
  */
 function roundCornersCacheKey() {
-  return "play-artifact-grid-motion-blur-lens-hover";
+  return "play-artifact-grid-motion-blur-lens-hover-irid-flat-tilt-cover";
 }
 
 /**
@@ -276,6 +293,12 @@ type ArtifactPlaneProps = {
   height: number;
   debug: PlayDebugRef;
   runtime?: PlayRuntimeRef;
+  /**
+   * Ratio du média quand la tuile montre une couverture (un autre média que le premier du projet, cf.
+   * `TileCover`) : le média est alors recadré (cover) au ratio de la tuile, au lieu d'être étiré. Absent,
+   * la texture occupe toute la tuile, comme toujours.
+   */
+  mapRatio?: number;
   meshRef?: (mesh: Mesh | null) => void;
   onHoverChange: (hovering: boolean, world: { x: number; y: number }) => void;
   onSelect: (world: { x: number; y: number }) => void;
@@ -292,9 +315,15 @@ type ArtifactPlaneProps = {
  * chacun appelle inconditionnellement exactement un hook, puis délègue tout
  * le reste (taille, position, survol, clic, découpe du shader) à
  * `ArtifactPlaneMesh`, strictement identique quel que soit le média.
+ *
+ * Une couverture (`mapRatio`) vient du deck, qui a déjà chargé cette texture : on la prend dans le registre
+ * partagé, sans hook ni Suspense, donc sans trou entre la carte qui rentre et la tuile qui la remplace.
+ * Le registre vide (rechargement, média pas encore vu), on retombe sur le chargement habituel.
  */
 export function ArtifactPlane({ kind, url, ...rest }: ArtifactPlaneProps) {
   if (!url) return null;
+  const shared = rest.mapRatio ? getSharedTexture(url, kind) : null;
+  if (shared) return <ArtifactPlaneMesh {...rest} url={url} texture={shared} />;
   return kind === "video" ? <ArtifactPlaneVideo url={url} {...rest} /> : <ArtifactPlaneImage url={url} {...rest} />;
 }
 
@@ -347,6 +376,7 @@ function ArtifactPlaneMesh({
   height,
   debug,
   runtime,
+  mapRatio,
   texture,
   meshRef,
   onHoverChange,
@@ -364,6 +394,8 @@ function ArtifactPlaneMesh({
       const sy = Math.max(1, rawSy);
       uniforms.uSize.value.set(sx, sy);
       uniforms.uRadius.value = clampRadius(debug.current.plane.radius, sx, sy);
+      if (mapRatio) setCoverScale(uniforms.uMapScale.value, sx / sy, mapRatio);
+      else uniforms.uMapScale.value.set(1, 1);
 
       // Paramètres de l'onde — l'avancement (progress/exit) est posé par la
       // grille, uniquement sur la tuile visée.
@@ -434,10 +466,16 @@ function ArtifactPlaneMesh({
         ref={materialRef}
         map={texture}
         transparent
+        // Empilement au seul `renderOrder` : même transparente, une tuile
+        // écrirait sa profondeur et découperait les cartes du deck qui la
+        // recouvrent à l'ouverture.
+        depthTest={false}
+        depthWrite={false}
         defines={FRAME_DEFINES}
         onBeforeCompile={roundCorners}
         customProgramCacheKey={roundCornersCacheKey}
       />
+      <CardShadow debug={debug} />
     </mesh>
   );
 }

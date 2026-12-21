@@ -187,6 +187,14 @@ export const blockMedia = defineType({
               },
             }),
             defineField({name: 'caption', title: 'Caption', type: 'string'}),
+            defineField({
+              name: 'link',
+              title: 'Link',
+              description: 'Optional. Clicking the image or video opens this URL in a new tab.',
+              type: 'url',
+              validation: (Rule) => Rule.uri({scheme: ['http', 'https', 'mailto']}),
+              hidden: ({parent}) => (parent as {mediaType?: string})?.mediaType === 'embed',
+            }),
           ],
         }),
       ],
@@ -275,6 +283,120 @@ export const blockCard = defineType({
       ],
     }),
     defineField({name: 'caption', title: 'Caption', type: 'string'}),
+  ],
+})
+
+// ── 3b. blockFeatures ─────────────────────────────────────────────────────────
+// Liste de fonctionnalités présentées une par une : média (image, GIF ou vidéo)
+// d'un côté, titre, texte et interactions de l'autre, en alternance.
+
+export const blockFeatures = defineType({
+  name: 'blockFeatures',
+  title: 'Features',
+  type: 'object',
+  preview: {
+    select: {items: 'items'},
+    prepare({items}: {items?: unknown[]}) {
+      const count = Array.isArray(items) ? items.length : 0
+      return {title: 'Features', subtitle: `${count} feature${count !== 1 ? 's' : ''}`}
+    },
+  },
+  fields: [
+    defineField({
+      name: 'items',
+      title: 'Features',
+      type: 'array',
+      validation: (Rule) => Rule.required().min(1),
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'featureItem',
+          title: 'Feature',
+          preview: {
+            select: {title: 'title', shortcuts: 'shortcuts', image: 'image'},
+            prepare({
+              title,
+              shortcuts,
+              image,
+            }: {
+              title?: string
+              shortcuts?: string[]
+              image?: unknown
+            }) {
+              return {
+                title: title ?? 'Feature',
+                subtitle: Array.isArray(shortcuts) ? shortcuts.join(' · ') : undefined,
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                media: image as any,
+              }
+            },
+          },
+          fields: [
+            defineField({
+              name: 'title',
+              title: 'Title',
+              type: 'string',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'description',
+              title: 'Description',
+              type: 'array',
+              of: [
+                defineArrayMember({
+                  type: 'block',
+                  styles: [{title: 'Normal', value: 'normal'}],
+                  lists: [{title: 'Bullet', value: 'bullet'}],
+                  marks: {
+                    decorators: [
+                      {title: 'Strong', value: 'strong'},
+                      {title: 'Emphasis', value: 'em'},
+                      {title: 'Code', value: 'code'},
+                    ],
+                    annotations: [
+                      {
+                        name: 'link',
+                        type: 'object',
+                        title: 'Link',
+                        fields: [defineField({name: 'href', title: 'URL', type: 'url'})],
+                      },
+                    ],
+                  },
+                }),
+              ],
+            }),
+            defineField({
+              name: 'shortcuts',
+              title: 'Interactions',
+              description: 'Optional. One per entry, e.g. "Click", "⌘+Click", "⌥+L", "Hover".',
+              type: 'array',
+              of: [defineArrayMember({type: 'string'})],
+              options: {layout: 'tags'},
+            }),
+            defineField({
+              name: 'image',
+              title: 'Image or GIF',
+              type: 'image',
+              options: {hotspot: true},
+              fields: [defineField({name: 'alt', title: 'Alt text', type: 'string'})],
+            }),
+            defineField({
+              name: 'videoFile',
+              title: 'Video file',
+              description: 'Optional. Replaces the image when set (muted loop).',
+              type: 'file',
+              options: {accept: 'video/*'},
+            }),
+            defineField({
+              name: 'link',
+              title: 'Link',
+              description: 'Optional. Clicking the media opens this URL in a new tab.',
+              type: 'url',
+            }),
+          ],
+        }),
+      ],
+    }),
   ],
 })
 
@@ -433,6 +555,7 @@ export const sectionType = defineType({
         defineArrayMember({type: 'blockText'}),
         defineArrayMember({type: 'blockMedia'}),
         defineArrayMember({type: 'blockCard'}),
+        defineArrayMember({type: 'blockFeatures'}),
         defineArrayMember({type: 'blockQuote'}),
         defineArrayMember({type: 'blockCallout'}),
       ],

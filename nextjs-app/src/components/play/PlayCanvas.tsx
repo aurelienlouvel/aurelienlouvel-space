@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,12 +12,12 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, type Variants } from "motion/react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Calendar02Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
 import { Canvas, events, useFrame } from "@react-three/fiber";
 import { Stats, useTexture } from "@react-three/drei";
 import type { OrthographicCamera } from "three";
 import { useActionBar } from "@/contexts/ActionBarContext";
+import { DA_RADIUS, daIridGain } from "@/lib/da";
 import { preloadArtifact } from "@/lib/preload-artifact";
 import { buildImageUrl } from "@/lib/sanity-image";
 import { fileRefToUrl, playMediaUrl } from "@/lib/sanity-utils";
@@ -25,15 +26,23 @@ import { Tag } from "@/components/primitives/Tag";
 import { MatesBlock } from "@/components/blocks/MatesBlock";
 import { formatMonth } from "@/lib/date-utils";
 import { RoleBlock } from "@/components/blocks/RoleBlock";
+import { MetaLabel } from "@/components/blocks/MetaLabel";
 import { DateAgo } from "@/components/blocks/DateAgo";
 import { paletteFromImageUrl, paletteFromVideo, type RGB } from "@/lib/dominant-color";
-import { usePanelGradient, type DeckWeight } from "./panel-gradient";
+import { PANEL_FALLBACK, usePanelGradient, type DeckWeight } from "./panel-gradient";
 import { getSharedVideoElement } from "./SecondaryGalleryPlanes";
 import { ArtifactGrid } from "./ArtifactGrid";
 import {
   SecondaryGalleryPlanes,
+  type TileCover,
 } from "./SecondaryGalleryPlanes";
 import { resolveArtifactMedia } from "./artifact-media";
+import {
+  anchorShift,
+  cameraScreenSpeed,
+  dezoomForSpeed,
+  stepDezoom,
+} from "./camera-dezoom";
 import { dampTowards } from "./damp";
 import { FisheyeEffect } from "./FisheyeEffect";
 import {
@@ -42,12 +51,32 @@ import {
   type GravityParams,
 } from "./gravity-layout";
 import { containFit, type LayoutTile, type NeighborEntry } from "./layout-types";
+import {
+  buildCompositionTile,
+  maxScaleByArtifact,
+  type PlayComposition,
+} from "./play-composition";
 import { PlayLoader } from "./PlayLoader";
+import {
+  PAGE_PRESENCE_DEFAULTS,
+  stepPresence,
+  surfaceOpacity,
+  type PagePresenceParams,
+  type PagePresenceState,
+} from "./page-presence";
 import { CursorTrail } from "./CursorTrail";
 import { PlayCursor } from "./PlayCursor";
-import { ShardField, SHARD_DEFAULTS, type ShardParams, type ShardSource } from "./ShardField";
+import { HoverCountDriver, HoverCountPill } from "./PlayHoverCount";
+import { SHADOW_DEFAULTS, type ShadowParams } from "./CardShadow";
+import {
+  AMBIENT_RENDER_ORDER,
+  ShardField,
+  SHARD_DEFAULTS,
+  type ShardParams,
+  type ShardSource,
+} from "./ShardField";
 import { CORNER_SMOOTHING } from "./rounded-frame";
-import { PanelPixels } from "./PanelPixels";
+import { PanelPixels, PANEL_PIXEL_DENSITY } from "./PanelPixels";
 import { SelectProgressOverlay } from "./SelectProgressOverlay";
 import {
   type TransitionConfig,
@@ -141,11 +170,11 @@ export const OVERLAY_DEFAULTS: SelectOverlayParams = {
   waveAmplitude: 0.15,
   waveFrequency: 6,
   waveSpeed: 2.6,
-  iridescence: 0.64,
+  iridescence: 1,
   baseOpacity: 0.64,
   glowIntensity: 1,
-  zoomBlur: 0.8,
-  zoomPunch: 0.48,
+  zoomBlur: 1.2,
+  zoomPunch: 0.8,
   bulge: 0.4,
   lensWidth: 0.4,
   lensTrail: 0,
@@ -174,8 +203,14 @@ export type CameraDebugParams = {
   speedDezoom: number;
   /** Vitesse d'écran (px/s) à partir de laquelle le dézoom est complet. */
   speedDezoomRef: number;
-  /** Réactivité du dézoom (par seconde) : plus haut = le zoom colle au mouvement. */
-  speedDezoomResponse: number;
+  /**
+   * Attaque du dézoom (par seconde) : la vitesse à laquelle il se creuse quand le
+   * mouvement s'accélère d'un coup (cran de molette). Le retour, lui, est lié au
+   * retard de la caméra : il n'a ni délai ni réglage.
+   */
+  speedDezoomAttack: number;
+  /** Le zoom pivote autour du pointeur : le point qu'on tient reste sous le doigt. */
+  dezoomAnchor: boolean;
   /** Intensité (0..1) de la traînée de pixels derrière le curseur — 0 = coupée. */
   cursorTrail: number;
   /** Durée de vie d'un pixel de la traînée (ms) — plus court = traînée plus courte. */
@@ -196,10 +231,14 @@ export type CursorParams = {
   size: number;
   /** Inclinaison maximale selon la direction du mouvement (degrés). */
   rotate: number;
-  /** Vitesse (px/s) à partir de laquelle l'inclinaison est maximale. */
-  rotateSpeedRef: number;
-  /** Raideur de l'inclinaison (par seconde). */
-  rotateSmooth: number;
+  /** Vitesse (px/s) à laquelle l'inclinaison atteint ~76 % du maximum (la réponse sature). */
+  tiltSpeedRef: number;
+  /** Part de la vitesse verticale dans l'inclinaison (négatif : descendre incline vers la gauche). */
+  tiltVertical: number;
+  /** Fréquence propre du ressort d'inclinaison (rad/s) : plus haut, plus nerveux. */
+  tiltFrequency: number;
+  /** Amortissement du ressort : 1 = sans rebond, en dessous = léger rebond. */
+  tiltDamping: number;
   /** Échelle au survol d'un artifact. */
   hoverScale: number;
   /** Échelle pendant le clic. */
@@ -210,10 +249,12 @@ export type CursorParams = {
 
 export const CURSOR_DEFAULTS: CursorParams = {
   enabled: true,
-  size: 56,
-  rotate: 28,
-  rotateSpeedRef: 1400,
-  rotateSmooth: 14,
+  size: 46,
+  rotate: 23,
+  tiltSpeedRef: 200,
+  tiltVertical: -1,
+  tiltFrequency: 60,
+  tiltDamping: 1.4,
   hoverScale: 1.35,
   pressScale: 0.78,
   scaleSpeed: 16,
@@ -236,10 +277,10 @@ export type BackgroundParams = {
 
 export const BACKGROUND_DEFAULTS: BackgroundParams = {
   dots: true,
-  dotSize: 1.6,
-  dotSpacing: 44,
-  dotOpacity: 0.16,
-  dotColor: "#1b2a4a",
+  dotSize: 3.2,
+  dotSpacing: 64,
+  dotOpacity: 0.04,
+  dotColor: "#000000",
   parallax: 1,
 };
 
@@ -251,46 +292,120 @@ export type HoverParams = {
   rotate: number;
   /** Vitesse de transition (par seconde). */
   speed: number;
-  /** Intensité de la vague irisée du bas gauche (0 = coupée). */
+  /** Intensité de la bande blanche de la vague, qui éclaircit la carte (0 = coupée). */
   waveAmp: number;
   /** Largeur de la bande de la vague (fraction de la carte). */
   waveWidth: number;
   /** Durée de la traversée (s). */
   waveDuration: number;
+  /** Éclat lumineux au cœur de la bande (0 = juste un voile blanc). */
+  waveGlow: number;
+  /** Irisation de la bande (0 = blanc pur, 1 = reflets pastel bien marqués, qui glissent avec elle). */
+  waveIrid: number;
+  /** Opacité de la pastille du nombre de médias, en haut à droite de la carte survolée (0 = pas de pastille). */
+  countOpacity: number;
+  /** Nombre de médias à partir duquel la pastille s'affiche (1 = toujours, 2 = seulement les artifacts à plusieurs médias). */
+  countMin: number;
+  /** Retrait de la pastille depuis le coin haut droit de la carte (px écran). */
+  countInset: number;
+  /** Taille de la pastille (1 = texte de 13 px). */
+  countScale: number;
+  /** Vitesse d'apparition et de disparition de la pastille (par seconde). */
+  countSpeed: number;
 };
 
 export const HOVER_DEFAULTS: HoverParams = {
   scale: 0.045,
-  rotate: 1.4,
+  rotate: 0,
   speed: 10,
-  waveAmp: 0.8,
-  waveWidth: 0.18,
-  waveDuration: 0.75,
+  waveAmp: 0.75,
+  waveWidth: 0.6,
+  waveDuration: 0.6,
+  waveGlow: 1.2,
+  waveIrid: 0.2,
+  countOpacity: 1,
+  countMin: 1,
+  countInset: 10,
+  countScale: 1,
+  countSpeed: 14,
 };
 
-/** Réglages de la DA « Prism » (cf. lib/da.ts) qui ne sont pas rendus par le canvas. */
+/**
+ * Réglages de la DA « Pixels » (cf. lib/da.ts). Les carrés de l'interface (nav, side
+ * panel, loader) les reçoivent en variables CSS sur `:root` ; le curseur et les éclats
+ * du canvas lisent le rayon ici.
+ */
 export type DaParams = {
-  /** Opacité des pixels de la pastille « play » dans la navigation (0 = coupés). */
-  navPixels: number;
+  /** Rayon des coins de tous les pixels, en fraction de leur côté (0 = carré net, 0.5 = rond). */
+  pixelRadius: number;
+  /** Force de la vague de survol de la pastille « play » (× ; 0 = coupée). */
+  navWave: number;
+  /** Côté d'un pixel de la pastille « play » (rem). */
+  navPixelSize: number;
+  /** Force des pixels qui font le fond de la pastille « play » au repos (× ; 0 = coupés). */
+  navRest: number;
+  /**
+   * Irisation de la pastille « play » : 0 = le gris neutre d'avant, 1 = les reflets de la
+   * vague de survol des cartes (la force, `navRest` et `navWave`, y reçoit en plus le gain
+   * `daIridGain`, pour que les deux se valent).
+   */
+  navIrid: number;
+  /** Irisation du loader (0 = le gris neutre d'avant, 1 = les reflets de la vague de survol des cartes). */
+  loaderIrid: number;
+  /** Force de la vague du loader (× ; 0 = coupée), avec le même gain des reflets que la pastille. */
+  loaderStrength: number;
   /** Durée d'un passage du champ de pixels de la pastille « play » active (s) : plus grand = plus chill. */
   navDriftPeriod: number;
   /** Durée de la vague de survol de la pastille « play » (s). */
   navHoverDuration: number;
   /** Étalement de la vague de survol de gauche à droite (s). */
   navHoverSpread: number;
-  /** Taille des rectangles du coin bas droit du side panel (×). */
-  panelPixelScale: number;
+  /** Côté d'une case de la forme tramée du coin bas droit du side panel (rem) : le pixel en occupe 80 %. */
+  panelPixelSize: number;
+  /** Nombre de pixels de cette forme (0..1 ; la forme pleine en compte 36). */
+  panelPixelDensity: number;
+  /** Amplitude de leur respiration (0 = fixes, 1 = ils s'effacent presque). */
+  panelPixelPulse: number;
+  /** Durée d'une respiration (s) : plus grand = plus calme. */
+  panelPixelPeriod: number;
+  /** Variation du nombre de pixels : la densité monte et descend de ± cette part (0 = nombre fixe). */
+  panelPixelFlux: number;
+  /** Durée d'un cycle du nombre de pixels (s). */
+  panelPixelFluxPeriod: number;
+  /** Retard du coin au large dans ce cycle, en part de cycle (0 = tous ensemble, 1 = une onde entière). */
+  panelPixelRipple: number;
+  /** Dérive des couleurs des pixels le long de la palette de la page (0 = fixes, 1 = d'une couleur à la suivante). */
+  panelPixelShift: number;
+  /** Durée d'un cycle des couleurs (s). */
+  panelPixelShiftPeriod: number;
   /** Étendue du dégradé du side panel (×). */
   panelGradientSpread: number;
+  /** Irisation du dégradé du side panel (0 = les seules couleurs de la page ouverte, 1 = arc-en-ciel). */
+  panelGradientIrid: number;
 };
 
 export const DA_DEFAULTS: DaParams = {
-  navPixels: 2,
+  pixelRadius: DA_RADIUS,
+  navWave: 1,
+  navPixelSize: 0.5,
+  navRest: 1,
+  navIrid: 0,
+  loaderIrid: 0,
+  loaderStrength: 1,
   navDriftPeriod: 14,
   navHoverDuration: 1.1,
   navHoverSpread: 0.55,
-  panelPixelScale: 2.5,
+  panelPixelSize: 1,
+  panelPixelDensity: PANEL_PIXEL_DENSITY,
+  panelPixelPulse: 0.5,
+  panelPixelPeriod: 5,
+  panelPixelFlux: 0.22,
+  panelPixelFluxPeriod: 7,
+  panelPixelRipple: 0.7,
+  panelPixelShift: 1.2,
+  panelPixelShiftPeriod: 6,
   panelGradientSpread: 1.8,
+  panelGradientIrid: 0,
 };
 
 export type PlayDebugState = {
@@ -306,16 +421,22 @@ export type PlayDebugState = {
   da: DaParams;
   cursor: CursorParams;
   background: BackgroundParams;
+  /** Contour (ex-ombre portée) de toutes les cartes, mosaïque et deck (cf. CardShadow.tsx). */
+  shadow: ShadowParams;
   /** Style visuel actif (une DA complète : « prism » pour l'instant). */
   style: { name: string };
   camera: CameraDebugParams;
   gravity: GravityParams;
+  /** Utilise la composition posée dans /play/edit quand elle existe (sinon : placement automatique). */
+  useComposition: boolean;
   pan: { dragThreshold: number; velocityWindowMs: number; friction: number };
   physics: PhysicsParams;
   transition: TransitionConfig;
   fisheye: FisheyeParams;
   overlay: SelectOverlayParams;
   studio: AnimationStudioParams;
+  /** Entrée et sortie de la page /play (cf. `page-presence.ts`). */
+  page: PagePresenceParams;
 };
 
 export type PlayDebugRef = RefObject<PlayDebugState>;
@@ -348,13 +469,17 @@ export type PlayRuntimeState = {
     settleZoom: number;
     /** Phase de la frame précédente, pour détecter les sauts. */
     lastPhase: TransitionPhase;
+    /** Dézoom actuellement appliqué au repos (0..speedDezoom) : 0 = zoom de base. */
+    dezoom: number;
   };
-  /** Dernière position connue du pointeur (px écran). */
-  pointer: { x: number; y: number };
-  /** Vitesse de la caméra à l'écran (px/s), lissée — alimente le dézoom en mouvement rapide. */
+  /** Dernière position connue du pointeur (px écran) ; `seen` : un événement l'a déjà renseignée. */
+  pointer: { x: number; y: number; seen: boolean };
+  /** Vitesse de la caméra à l'écran (px/s), lissée — sert à relancer le survol quand la caméra bouge. */
   cameraSpeed: number;
   /** Zoom réellement appliqué à la caméra (dézoom compris) : sert à convertir les gestes en monde. */
   liveZoom: number;
+  /** Entrée / sortie de la page : 0 = absente, 1 = là (cf. `page-presence.ts`). */
+  page: PagePresenceState;
   /** Survol le plus avancé de la frame (0..1) et progression de sa vague — pour l'inspecteur du debug. */
   hoverInfo: { hov: number; wave: number };
   /** Debug : survol forcé de la carte sélectionnée jusqu'à cet instant (ms, performance.now). */
@@ -401,6 +526,13 @@ export type PlayRuntimeState = {
     passed: boolean;
     /** Cycle de boucle auquel on libère l'attente une fois prêt. */
     releaseAt: number | null;
+    /**
+     * Secondes passées dans l'attente depuis que le pack est prêt (la vague finit son cycle avant de
+     * traverser l'artifact) : le recul d'arrivée de la caméra démarre au téléchargement, pas au cycle suivant.
+     */
+    arrivalWait: number;
+    /** Ce que cette attente durera au total, connu dès que le pack arrive : le reste du cycle de la vague (s). */
+    arrivalSpan: number;
     /** Traction du deck : cumul brut signé (|1| = seuil de changement de carte). */
     deckPullRaw: number;
     /** Traction affichée (courbe de résistance appliquée, lissée), signée. */
@@ -415,16 +547,35 @@ export type PlayRuntimeState = {
     deckAimCommit: { x: number; y: number };
     /** Vecteur de drag cumulé depuis le début du geste (px écran). */
     deckDrag: { x: number; y: number };
+    /** Un doigt (ou la souris) tient la carte : elle suit le geste 1:1 et ne retombe pas. */
+    deckDragging: boolean;
+    /** Traction affichée au moment du changement de carte : la carte qui part repart de là, sans saut. */
+    deckPullCommit: number;
     /** Rewind : avancement 0..1 (avant courbe), état d'où il part (t de la timeline, position du deck). */
     rewindU: number;
     rewindFromT: number;
+    /** Position (entière) du deck au départ : la carte du dessus est la seule qui rentre dans la mosaïque. */
     rewindFromDeck: number;
+    /**
+     * La carte gardée n'est pas le média de la tuile : elle se fond dans la tuile en
+     * fin de retour au lieu de la remplacer d'un coup (écrit par `SecondaryGalleryPlanes`).
+     */
+    keepOther: boolean;
     /** Debug : traction du deck maintenue à cette valeur (null = libre). */
     deckFreeze: number | null;
     /** Carte du deck qui se décompose en éclats à cet instant (une seule à la fois). */
     deckFx: {
       intensity: number;
       spread?: number;
+      cx: number;
+      cy: number;
+      w: number;
+      h: number;
+      url: string;
+      kind: "image" | "video";
+    };
+    /** Carte la plus proche du dessus de la pile à cet instant, hors traction : l'origine des pixels de fond. */
+    deckTop: {
       cx: number;
       cy: number;
       w: number;
@@ -450,9 +601,10 @@ function rewindTransition(rc: PlayRuntimeState) {
 
 /**
  * Démarre la timeline sur `pointIndex` : le clic lance directement la vague,
- * puis le boom. Il n'y a plus de hold.
+ * puis le boom. Il n'y a plus de hold. `startDeck` est le média sur lequel le deck démarre : 0, le
+ * premier média du projet, ou la carte qu'une tuile garde en couverture (`TileCover.mediaIndex`).
  */
-export function startPlayback(rc: PlayRuntimeState, pointIndex: number) {
+export function startPlayback(rc: PlayRuntimeState, pointIndex: number, startDeck = 0) {
   if (rc.transition.phase !== "idle") return;
   rc.transition.targetIndex = pointIndex;
   rc.transition.phase = "playing";
@@ -460,8 +612,8 @@ export function startPlayback(rc: PlayRuntimeState, pointIndex: number) {
   rc.transition.selectProgress = 0;
   rc.transition.textRevealed = false;
   rc.transition.navbarRevealed = false;
-  rc.transition.columnScrollY = 0;
-  rc.transition.targetColumnScrollY = 0;
+  rc.transition.columnScrollY = startDeck;
+  rc.transition.targetColumnScrollY = startDeck;
   rc.transition.isSnapping = false;
   rc.transition.ready = false;
   rc.transition.wall = 0;
@@ -471,9 +623,12 @@ export function startPlayback(rc: PlayRuntimeState, pointIndex: number) {
   rc.transition.rewindU = 0;
   rc.transition.deckPullRaw = 0;
   rc.transition.deckPullShown = 0;
+  rc.transition.deckDragging = false;
   rc.transition.deckLockUntil = 0;
   rc.transition.passed = false;
   rc.transition.releaseAt = null;
+  rc.transition.arrivalWait = 0;
+  rc.transition.arrivalSpan = 0;
   rc.transition.returnFrom = null;
   rc.camera.mode = "settle";
   rc.repulsor.active = true;
@@ -488,27 +643,32 @@ export function applyResetTransition(rc: PlayRuntimeState) {
   rc.hoveredPos = null;
 
   // Depuis la vue détail ou n'importe où dans la timeline d'entrée : un vrai
-  // rewind. Le temps recule en courbe cinématique (lent, rapide, lent) ; si des
-  // cartes ont été passées, elles sont d'abord défaites (une à une, en sens
-  // inverse), puis l'ouverture se rejoue à l'envers.
+  // rewind. Le temps recule en courbe cinématique (lent, rapide, lent) et
+  // l'ouverture se rejoue à l'envers. Les cartes passées ne sont pas défaites :
+  // seule la carte du dessus (celle que le deck vise, même en plein changement)
+  // est gardée, les autres s'effacent, et c'est elle qui rentre dans la mosaïque.
   if (rc.transition.phase === "playing" || rc.transition.phase === "isolated") {
     const tr = rc.transition;
     tr.holding = false;
     tr.releaseAt = null;
-    tr.rewinding = true;
     tr.rewindU = 0;
     tr.rewindFromT = tr.t;
-    tr.rewindFromDeck = tr.phase === "isolated" ? tr.columnScrollY : 0;
-    tr.targetColumnScrollY = tr.columnScrollY;
-    tr.deckPullRaw = 0;
-    tr.deckPullShown = 0;
-    tr.deckFreeze = null;
-    // Pas de carte à défaire : on entre directement dans le rewind de l'ouverture.
-    if (tr.phase === "isolated" && Math.abs(tr.rewindFromDeck) <= 0.02) {
-      tr.phase = "playing";
-      tr.columnScrollY = 0;
-      tr.targetColumnScrollY = 0;
+    // Le retour « clean » glisse de l'état exact d'où l'on part vers le repos, un second Échap
+    // en plein retour compris : on en garde un instantané (cf. `sampleRewind`).
+    tr.returnFrom = { ...tr.frame };
+    // Un second Échap en plein retour garde la même carte : le deck n'est plus « isolated ». Pendant
+    // l'ouverture le deck n'a pas bougé : sa cible est la carte de départ (0, ou la couverture de la tuile).
+    if (!tr.rewinding) {
+      tr.rewindFromDeck = Math.round(tr.targetColumnScrollY);
     }
+    tr.targetColumnScrollY = tr.rewindFromDeck;
+    // La traction en cours ne retombe pas d'un coup : seule sa cible tombe, la carte garde l'écart
+    // où on l'a laissée et se recompose pendant le retour (`releaseDeckPull`, dans `advanceRewind`).
+    tr.deckPullRaw = 0;
+    tr.deckDragging = false;
+    tr.deckFreeze = null;
+    tr.rewinding = true;
+    tr.phase = "playing";
     rc.camera.mode = "settle";
     return;
   }
@@ -527,6 +687,7 @@ export function applyResetTransition(rc: PlayRuntimeState) {
 function applyKeyDownEnter(
   rc: PlayRuntimeState,
   points: readonly { x: number; y: number }[],
+  startDeck: number,
 ) {
   if (rc.transition.phase === "isolated" || rc.transition.phase === "returning") {
     applyResetTransition(rc);
@@ -535,7 +696,7 @@ function applyKeyDownEnter(
   if (rc.transition.phase !== "idle") return;
   const selPt = points[rc.selected];
   if (!selPt) return;
-  startPlayback(rc, rc.selected);
+  startPlayback(rc, rc.selected, startDeck);
 }
 
 function applyPanWheel(
@@ -579,9 +740,9 @@ function applyArrowNavigation(
 }
 
 // ── Ouverture — image ────────────────────────────────────────────────────
-const PLANE_RADIUS = 45;
-/** Lissage des coins façon Apple (0..1) : 32 % par défaut. */
-const CORNER_SMOOTHING_DEFAULT = 0.2;
+const PLANE_RADIUS = 30;
+/** Lissage des coins façon Apple (0..1) : 12 % par défaut (= `--da-corner-k` 1.2 du CSS). */
+const CORNER_SMOOTHING_DEFAULT = 0.12;
 
 // ── Ouverture — indicateur (vitesses d'amortissement, par seconde) ──────
 const INDICATOR_FADE_SPEED = 26;
@@ -592,7 +753,8 @@ const CAMERA_ZOOM = 0.8;
 const CAMERA_MOTION_BLUR_ENABLED = false;
 const CAMERA_MOTION_BLUR_STRENGTH = 4.0;
 const CAMERA_MOTION_BLUR_MAX = 0.25;
-const CAMERA_SETTLE_SPEED = 8;
+const CAMERA_FOLLOW_SPEED = 8;
+const CAMERA_SETTLE_SPEED = 1;
 /** Vitesse d'extinction des reliquats de courbe : assez rapide pour disparaître
  *  sous la seconde, assez lente pour ne jamais se voir comme un saut. */
 const SETTLE_DECAY_SPEED = 12;
@@ -602,9 +764,16 @@ const DEFAULT_NEIGHBOR_K = 6;
 
 // ── Ouverture — pan ───────────────────────────────────────────────────────
 const DRAG_THRESHOLD = 6;
+/** Fenêtre (ms) sur laquelle on mesure la vitesse d'un lancer de carte. */
+const DECK_FLICK_WINDOW_MS = 90;
+/** Pause (ms) entre deux événements de molette au-delà de laquelle c'est un nouveau geste. */
+const WHEEL_GESTURE_GAP_MS = 140;
 const VELOCITY_WINDOW_MS = 80;
 const INERTIA_FRICTION = -6;
 const VELOCITY_EPSILON = 0.0001;
+/** Lissage (par seconde) de `cameraSpeed` : monte vite, retombe plus doucement. */
+const CAMERA_SPEED_RISE = 25;
+const CAMERA_SPEED_FALL = 11;
 
 /** Texture tirée au double de la largeur affichée, pour les écrans retina. */
 const RETINA_MULTIPLIER = 2;
@@ -704,10 +873,9 @@ function framingOffsetY(
  */
 /**
  * Un pas de rewind. Une seule courbe (`rewindEasing`, par défaut easeInOutQuint :
- * départ lent, milieu rapide, arrivée lente) conduit tout le retour : d'abord le
- * deck revient à la première carte, puis la timeline d'ouverture recule jusqu'à 0.
- * Le deck repasse par chaque position entière, donc chaque passage de carte est
- * rejoué à l'envers, avec ses éclats.
+ * départ lent, milieu rapide, arrivée lente) conduit tout le retour : la timeline
+ * d'ouverture recule jusqu'à 0. Le deck ne se défait pas : il se résorbe sur la
+ * carte du dessus (`rewindFromDeck`), seule gardée pour rentrer dans la mosaïque.
  */
 function advanceRewind(
   tr: PlayRuntimeState["transition"],
@@ -715,25 +883,25 @@ function advanceRewind(
   dt: number,
 ) {
   tr.wall += dt;
-  const hasDeck = Math.abs(tr.rewindFromDeck) > 0.02;
-  const cards = Math.min(4, Math.abs(Math.round(tr.rewindFromDeck)));
-  const total = Math.max(0.2, config.rewindDuration + cards * config.rewindDeckPerCard);
-  tr.rewindU = Math.min(1, tr.rewindU + dt / total);
+  tr.rewindU = Math.min(1, tr.rewindU + dt / Math.max(0.2, config.rewindDuration));
   const eased = evaluateEasing(config.rewindEasing, tr.rewindU);
-  const share = hasDeck ? Math.min(0.8, Math.max(0.05, config.rewindDeckShare)) : 0;
-  const deckP = share > 0 ? Math.min(1, eased / share) : 1;
-  const openP = Math.min(1, Math.max(0, (eased - share) / (1 - share)));
+  tr.columnScrollY = dampTowards(tr.columnScrollY, tr.rewindFromDeck, config.detailScrollDamping, dt);
+  tr.targetColumnScrollY = tr.rewindFromDeck;
+  tr.t = tr.rewindFromT * (1 - eased);
+  releaseDeckPull(tr, config.rewindPullRelease ?? REWIND_PULL_RELEASE, dt);
+}
 
-  if (hasDeck) {
-    tr.columnScrollY = tr.rewindFromDeck * (1 - deckP);
-    tr.targetColumnScrollY = tr.columnScrollY;
-  }
-  if (tr.phase === "isolated" && deckP >= 1) {
-    tr.phase = "playing";
-    tr.columnScrollY = 0;
-    tr.targetColumnScrollY = 0;
-  }
-  if (tr.phase === "playing") tr.t = tr.rewindFromT * (1 - openP);
+/** Vitesse (par seconde) à laquelle la traction du deck se relâche au retour : ≈ 0.3 s pour s'éteindre. */
+const REWIND_PULL_RELEASE = 8;
+
+/**
+ * Au retour, la traction que la carte avait au moment d'Échap (tirée vers le haut, désagrégée, penchée)
+ * se relâche au lieu de retomber d'un coup : la carte garde l'écart où on l'a laissée puis se recompose
+ * pendant qu'elle rejoint sa tuile. `rate` à 0 : d'un coup, comme avant.
+ */
+function releaseDeckPull(tr: PlayRuntimeState["transition"], rate: number, dt: number) {
+  const shown = rate > 0 ? dampTowards(tr.deckPullShown, 0, rate, dt) : 0;
+  tr.deckPullShown = Math.abs(shown) < 0.0005 ? 0 : shown;
 }
 
 function advanceClock(
@@ -744,7 +912,7 @@ function advanceClock(
 ) {
   const tr = rc.transition;
 
-  if (tr.rewinding && (tr.phase === "playing" || tr.phase === "isolated")) {
+  if (tr.rewinding && tr.phase === "playing") {
     advanceRewind(tr, config, effDelta);
     return;
   }
@@ -760,11 +928,18 @@ function advanceClock(
 
     if (tr.holding) {
       // Le pack n'est pas encore téléchargé : la vague boucle, l'artifact se tortille.
-      tr.loop += effDelta * (config.loadWaveSpeed ?? 0.9);
-      if (tr.ready && tr.releaseAt === null) tr.releaseAt = Math.ceil(tr.loop);
+      const loopSpeed = config.loadWaveSpeed ?? 0.9;
+      tr.loop += effDelta * loopSpeed;
+      if (tr.ready && tr.releaseAt === null) {
+        tr.releaseAt = Math.ceil(tr.loop);
+        // La vague finit son cycle avant de traverser, mais la caméra, elle, recule déjà (cf. `arrivalDip`).
+        tr.arrivalSpan = (tr.releaseAt - tr.loop) / Math.max(0.05, loopSpeed);
+      }
       if (tr.ready && tr.releaseAt !== null && tr.loop >= tr.releaseAt) {
         tr.holding = false;
         tr.passed = true;
+      } else if (tr.ready) {
+        tr.arrivalWait += effDelta;
       }
       return;
     }
@@ -778,6 +953,8 @@ function advanceClock(
         tr.holding = true;
         tr.loop = 0;
         tr.releaseAt = null;
+        tr.arrivalWait = 0;
+        tr.arrivalSpan = 0;
         return;
       }
     }
@@ -786,6 +963,8 @@ function advanceClock(
         tr.t = 0;
         tr.wall = 0;
         tr.passed = false;
+        tr.arrivalWait = 0;
+        tr.arrivalSpan = 0;
         tr.textRevealed = false;
         tr.navbarRevealed = false;
         return;
@@ -808,9 +987,12 @@ function resistCurve(x: number, power: number): number {
 }
 
 /**
- * Traction du deck : le geste s'accumule dans `deckPullRaw`, la carte suit la
- * courbe de résistance, retombe si on lâche avant le seuil, et au seuil elle
- * part (changement de carte). Retourne le sens du changement (-1, 0, 1).
+ * Traction du deck. Le geste s'accumule dans `deckPullRaw` (|1| = une carte).
+ * - Au drag, la carte suit le doigt sans courbe ni retard ; au-delà du seuil elle
+ *   part et le reste du geste tire déjà la suivante (on peut enchaîner d'un trait).
+ *   La relâche décide (cf. `onPointerUp`) : assez tirée ou lancée, elle part.
+ * - À la molette, une résistance légère, et la carte retombe dès que le geste s'arrête.
+ * Retourne le sens du changement (-1, 0, 1).
  */
 function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConfig, dt: number): number {
   const now = performance.now();
@@ -820,19 +1002,23 @@ function stepDeckPull(tr: PlayRuntimeState["transition"], config: TransitionConf
     committed = Math.sign(tr.deckPullRaw);
     tr.deckAimCommit.x = tr.deckAim.x;
     tr.deckAimCommit.y = tr.deckAim.y;
+    tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
     tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + committed;
-    tr.deckPullRaw = 0;
-    tr.deckLockUntil = now + config.stepCooldown * 1000;
+    // Au drag, le surplus du geste reste : la carte suivante est déjà en main.
+    tr.deckPullRaw = tr.deckDragging ? tr.deckPullRaw - committed : 0;
   } else if (
     tr.deckFreeze === null &&
+    !tr.deckDragging &&
     Math.abs(tr.deckPullRaw) > 0.0005 &&
     now - tr.deckInputAt > config.deckHold * 1000
   ) {
     // Geste relâché avant le seuil : la carte redescend.
     tr.deckPullRaw = dampTowards(tr.deckPullRaw, 0, config.deckRelease, dt);
   }
-  const target = Math.sign(tr.deckPullRaw) * resistCurve(Math.abs(tr.deckPullRaw), config.deckResist);
-  tr.deckPullShown = dampTowards(tr.deckPullShown, target, 22, dt);
+  const raw = Math.abs(tr.deckPullRaw);
+  const target = Math.sign(tr.deckPullRaw) * (tr.deckDragging ? raw : resistCurve(raw, config.deckResist));
+  // Au doigt, pas de lissage perceptible : la carte colle au geste.
+  tr.deckPullShown = dampTowards(tr.deckPullShown, target, tr.deckDragging ? 60 : 26, dt);
   if (Math.abs(tr.deckPullShown) < 0.0005) tr.deckPullShown = 0;
   return committed;
 }
@@ -846,7 +1032,7 @@ function stepCamera(
   config: TransitionConfig,
   delta: number,
   studio?: AnimationStudioParams,
-  screenSize?: { width: number; height: number },
+  screenSize?: { width: number; height: number; left?: number; top?: number },
   onTextReveal?: () => void,
   onReturnComplete?: () => void,
   onNavbarReveal?: () => void,
@@ -908,43 +1094,79 @@ function stepCamera(
 
   // ── Repos : zoom de base et pan inertiel ────────────────────────────────
   if (tr.phase === "idle") {
-    // Dézoom en mouvement rapide : plus la caméra file vite à l'écran, plus on
-    // recule, puis le zoom revient en douceur à l'arrêt — ça donne de la vitesse.
-    const speedRef = Math.max(200, camCfg?.speedDezoomRef ?? 1800);
-    const speedT = Math.min(1, rc.cameraSpeed / speedRef);
-    const dezoom = (camCfg?.speedDezoom ?? 0) * Math.pow(speedT, 0.85);
-    const targetZoom = baseZoom * (1 - dezoom);
-    if (Math.abs(camera.zoom - targetZoom) > 0.0002) {
-      // Le zoom colle à la vitesse de la caméra : il revient exactement au rythme
-      // où le mouvement s'éteint, sans second délai.
-      camera.zoom = dampTowards(camera.zoom, targetZoom, camCfg?.speedDezoomResponse ?? 16, effDelta);
+    const following = rc.camera.mode === "follow";
+    // Lissage léger du suivi : les deltas discrets de la molette ne sautent plus
+    // d'une frame à l'autre. Le recentrage (flèches, sélection) est plus doux.
+    const rate = following
+      ? (camCfg?.followSpeed ?? CAMERA_FOLLOW_SPEED)
+      : (camCfg?.settleSpeed ?? CAMERA_SETTLE_SPEED);
+
+    // Inertie du geste : la cible avance avant que le retard soit mesuré. Sa
+    // vitesse monde est celle du geste réglée au zoom de base, quel que soit le
+    // dézoom du moment : relâcher en plein dézoom ne freine donc pas le canvas.
+    if (following && (velocity.x !== 0 || velocity.y !== 0)) {
+      const k = (delta * 1000 * baseZoom) / Math.max(0.05, camera.zoom);
+      rc.camera.targetX += velocity.x * k;
+      rc.camera.targetY += velocity.y * k;
+      const decay = Math.exp(friction * delta);
+      velocity.x *= decay;
+      velocity.y *= decay;
+      if (Math.abs(velocity.x) < VELOCITY_EPSILON && Math.abs(velocity.y) < VELOCITY_EPSILON) {
+        velocity.x = 0;
+        velocity.y = 0;
+      }
+    }
+
+    // Dézoom en mouvement rapide, lié au retard de la caméra sur sa cible : à
+    // l'arrêt le retard est nul et le zoom est exactement celui de base, sans
+    // animation de fin (cf. camera-dezoom.ts).
+    const lag = Math.hypot(
+      rc.camera.targetX - camera.position.x,
+      rc.camera.targetY - camera.position.y,
+    );
+    const speed = cameraScreenSpeed(lag, camera.zoom, rate * (studio?.speed ?? 1));
+    const targetDezoom = dezoomForSpeed(
+      speed,
+      camCfg?.speedDezoom ?? 0,
+      Math.max(200, camCfg?.speedDezoomRef ?? 1800),
+    );
+    rc.camera.dezoom = stepDezoom(
+      rc.camera.dezoom,
+      targetDezoom,
+      Math.max(1, camCfg?.speedDezoomAttack ?? 30),
+      effDelta,
+    );
+    const zoomBefore = camera.zoom;
+    const zoomAfter = baseZoom * (1 - rc.camera.dezoom);
+    if (Math.abs(zoomAfter - zoomBefore) > 1e-6) {
+      // Le zoom pivote autour du pointeur : le point qu'on tient reste sous le doigt
+      // au lieu de glisser vers le centre. Caméra et cible bougent ensemble, le
+      // retard (donc le dézoom) n'en est pas modifié. Le recentrage vise une
+      // tuile précise : il ne se décale pas.
+      if (following && rc.pointer.seen && (camCfg?.dezoomAnchor ?? true) && screenSize) {
+        const shift = anchorShift(
+          rc.pointer.x - ((screenSize.left ?? 0) + screenSize.width / 2),
+          -(rc.pointer.y - ((screenSize.top ?? 0) + screenSize.height / 2)),
+          zoomBefore,
+          zoomAfter,
+        );
+        camera.position.x += shift.x;
+        camera.position.y += shift.y;
+        rc.camera.targetX += shift.x;
+        rc.camera.targetY += shift.y;
+      }
+      camera.zoom = zoomAfter;
       camera.updateProjectionMatrix();
     }
     rc.liveZoom = camera.zoom;
 
-    if (rc.camera.mode === "follow") {
-      if (velocity.x !== 0 || velocity.y !== 0) {
-        rc.camera.targetX += velocity.x * delta * 1000;
-        rc.camera.targetY += velocity.y * delta * 1000;
-        const decay = Math.exp(friction * delta);
-        velocity.x *= decay;
-        velocity.y *= decay;
-        if (Math.abs(velocity.x) < VELOCITY_EPSILON && Math.abs(velocity.y) < VELOCITY_EPSILON) {
-          velocity.x = 0;
-          velocity.y = 0;
-        }
-      }
-      // Lissage léger : les deltas discrets de la molette ne sautent plus d'une frame à l'autre.
-      const follow = camCfg?.followSpeed ?? 22;
-      camera.position.x = dampTowards(camera.position.x, rc.camera.targetX, follow, effDelta);
-      camera.position.y = dampTowards(camera.position.y, rc.camera.targetY, follow, effDelta);
-      return;
-    }
-    const settle = camCfg?.settleSpeed ?? CAMERA_SETTLE_SPEED;
-    camera.position.x = dampTowards(camera.position.x, rc.camera.targetX, settle, effDelta);
-    camera.position.y = dampTowards(camera.position.y, rc.camera.targetY, settle, effDelta);
+    camera.position.x = dampTowards(camera.position.x, rc.camera.targetX, rate, effDelta);
+    camera.position.y = dampTowards(camera.position.y, rc.camera.targetY, rate, effDelta);
     return;
   }
+
+  // Hors repos le zoom suit la courbe : le dézoom en mouvement repart de zéro.
+  rc.camera.dezoom = 0;
 
   // ── Transition : la courbe s'applique telle quelle ──────────────────────
   rc.camera.settleZoom = dampTowards(rc.camera.settleZoom, 1, SETTLE_DECAY_SPEED, effDelta);
@@ -966,6 +1188,7 @@ function stepCamera(
   if (returned) {
     tr.rewinding = false;
     tr.rewindU = 0;
+    tr.returnFrom = null;
     // La courbe a déjà ramené la caméra au repos : on se contente de recaler
     // la cible du pan sur ce que la courbe vient de produire.
     camera.zoom = baseZoom;
@@ -1079,21 +1302,26 @@ function CameraRig({
       );
     }
 
-    // DA : opacité des pixels de la nav et taille des rectangles du panel (variables CSS).
+    // DA : rayon des pixels, pixels de la nav et du panel (variables CSS, écrites seulement quand elles changent).
     const da = debug.current.da;
     const rootStyle = document.documentElement.style;
-    if (rootStyle.getPropertyValue("--da-nav-a") !== String(da.navPixels)) {
-      rootStyle.setProperty("--da-nav-a", String(da.navPixels));
-    }
-    if (rootStyle.getPropertyValue("--pg-scale") !== String(da.panelPixelScale)) {
-      rootStyle.setProperty("--pg-scale", String(da.panelPixelScale));
-    }
-    const navVars: [string, string][] = [
+    // Les reflets irisés pèsent moins que le gris à opacité égale : leur force reçoit un gain.
+    const navGain = daIridGain(da.navIrid);
+    const daVars: [string, string][] = [
+      ["--da-radius", `${Math.round(da.pixelRadius * 1000) / 10}%`],
+      ["--da-nav-irid", String(da.navIrid)],
+      // La vague de survol est grise (globals.css) : sa force ne reçoit pas le gain des reflets.
+      ["--da-nav-wave", String(da.navWave)],
+      ["--da-cell", `${da.navPixelSize}rem`],
+      ["--da-nav-rest", String(Math.round(da.navRest * navGain * 1000) / 1000)],
+      ["--ld-irid", String(da.loaderIrid)],
+      ["--ld-strength", String(Math.round(da.loaderStrength * daIridGain(da.loaderIrid) * 1000) / 1000)],
+      ["--pg-size", `${da.panelPixelSize}rem`],
       ["--da-period", `${da.navDriftPeriod}s`],
       ["--da-hover-dur", `${da.navHoverDuration}s`],
       ["--da-hover-spread", `${da.navHoverSpread}s`],
     ];
-    for (const [name, value] of navVars) {
+    for (const [name, value] of daVars) {
       if (rootStyle.getPropertyValue(name) !== value) rootStyle.setProperty(name, value);
     }
 
@@ -1133,14 +1361,14 @@ function CameraRig({
     prevCamPosRef.current.x = cam.position.x;
     prevCamPosRef.current.y = cam.position.y;
 
-    // Vitesse à l'écran (px/s) : monte vite, retombe plus doucement. Hors repos
-    // (transition en cours) elle reste nulle, pour ne jamais dézoomer pendant l'ouverture.
+    // Vitesse à l'écran (px/s), lissée : elle ne règle pas le zoom (qui lit le
+    // retard de la caméra) mais dit à la grille que la caméra bouge, pour qu'elle
+    // relance le survol. Hors repos (transition en cours) elle reste nulle.
     const rcur = runtime.current;
-    const camCfg2 = debug.current.camera;
     const screenSpeed =
       rcur.transition.phase === "idle" ? Math.hypot(camVx, camVy) * cam.zoom : 0;
-    const response = camCfg2.speedDezoomResponse ?? 16;
-    const speedK = 1 - Math.exp(-delta * (screenSpeed > rcur.cameraSpeed ? response * 1.6 : response * 0.7));
+    const speedK =
+      1 - Math.exp(-delta * (screenSpeed > rcur.cameraSpeed ? CAMERA_SPEED_RISE : CAMERA_SPEED_FALL));
     rcur.cameraSpeed += (screenSpeed - rcur.cameraSpeed) * speedK;
 
     const camCfg = debug.current.camera;
@@ -1180,23 +1408,110 @@ function CameraRig({
   return null;
 }
 
+/** Une frame de l'entrée / sortie (top-level, cf. `react-hooks/immutability`). */
+function tickPagePresence(
+  page: PagePresenceState,
+  params: PagePresenceParams,
+  target: 0 | 1,
+  delta: number,
+  reduced: boolean,
+  el: HTMLDivElement | null,
+  active: boolean,
+) {
+  page.target = target;
+  // Un onglet en arrière-plan rend des frames très espacées : on borne le pas.
+  stepPresence(page, params, Math.min(delta, 0.05), reduced);
+  if (el) {
+    const o = surfaceOpacity(page.presence, active);
+    const next = o >= 0.999 ? "" : o.toFixed(3);
+    if (el.style.opacity !== next) el.style.opacity = next;
+  }
+  return page.presence;
+}
+
+/**
+ * Fait vivre l'entrée et la sortie de la page (cf. `page-presence.ts`) : avance
+ * `runtime.page.presence` vers sa cible, écrit l'opacité de la surface à chaque frame
+ * (sans re-render) et prévient quand la sortie est jouée, pour couper le rendu.
+ */
+/** Ce que le driver lit à chaque frame, écrit par PlayCanvas dans un effet de layout. */
+type PagePresenceInput = { active: boolean; target: 0 | 1 };
+
+function PagePresenceDriver({
+  debug,
+  runtime,
+  input,
+  surfaceRef,
+  onHidden,
+}: {
+  debug: PlayDebugRef;
+  runtime: PlayRuntimeRef;
+  /**
+   * Une ref, pas des props : le Canvas rend ses enfants dans son propre reconciler,
+   * un rendu plus tard. Avec des props, les premières frames après un changement de
+   * route lisaient encore l'ancienne page (sortie qui démarrait en retard, ou surface
+   * masquée juste après être revenu sur /play).
+   */
+  input: RefObject<PagePresenceInput>;
+  surfaceRef: RefObject<HTMLDivElement | null>;
+  onHidden: () => void;
+}) {
+  const reduced = useRef(false);
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+  useFrame((_, delta) => {
+    const { active, target } = input.current;
+    const presence = tickPagePresence(
+      runtime.current.page,
+      debug.current.page,
+      target,
+      delta,
+      reduced.current,
+      surfaceRef.current,
+      active,
+    );
+    if (!active && presence <= 0) onHidden();
+  });
+  return null;
+}
+
 export function PlayCanvas({
   artifacts,
+  composition = null,
   active = true,
 }: {
   artifacts: PlayArtifact[];
+  /** Composition posée dans /play/edit ; sans elle, placement automatique. */
+  composition?: PlayComposition | null;
   /**
-   * /play est la page affichée. Inactif, le canvas reste monté (la scène 3D
-   * n'est jamais recréée) mais invisible, sans rendu et sans écouteurs.
+   * /play est la page affichée. En quittant la page, la scène joue sa sortie (les
+   * cartes « dépoppent », la surface s'efface par-dessus la page qui arrive), puis le
+   * canvas reste monté (la scène 3D n'est jamais recréée) mais invisible, sans rendu
+   * et sans écouteurs. Au retour, les cartes « repoppent » sur la scène gardée.
    */
   active?: boolean;
 }) {
   const activeRef = useRef(active);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  // `shown` suit `active` à l'ouverture et retombe une fois la sortie jouée : pendant
+  // la sortie, la surface reste visible et la scène rendue.
+  const [shown, setShown] = useState(active);
+  const [seenActive, setSeenActive] = useState(active);
+  if (active !== seenActive) {
+    setSeenActive(active);
+    if (active) setShown(true);
+  }
+  const presenceInput = useRef<PagePresenceInput>({ active, target: 0 });
+  // Masquer seulement si /play n'est toujours pas la page à cet instant.
+  const handleHidden = useCallback(() => {
+    if (!presenceInput.current.active) setShown(false);
+  }, []);
   const debug = useRef<PlayDebugState>({
     plane: {
       radius: PLANE_RADIUS,
       cornerSmoothing: CORNER_SMOOTHING_DEFAULT,
-      rotationRange: 3,
+      rotationRange: 1.5,
     },
     indicator: { fadeSpeed: INDICATOR_FADE_SPEED, moveSpeed: INDICATOR_MOVE_SPEED },
     camera: {
@@ -1204,22 +1519,33 @@ export function PlayCanvas({
       motionBlur: CAMERA_MOTION_BLUR_ENABLED,
       motionBlurStrength: CAMERA_MOTION_BLUR_STRENGTH,
       motionBlurMax: CAMERA_MOTION_BLUR_MAX,
-      speedDezoom: 0.2,
-      speedDezoomRef: 1800,
-      speedDezoomResponse: 16,
+      speedDezoom: 0.16,
+      speedDezoomRef: 5000,
+      speedDezoomAttack: 200,
+      dezoomAnchor: true,
       cursorTrail: 0.2,
       cursorTrailLife: 160,
-      followSpeed: 22,
-      settleSpeed: 8,
+      followSpeed: CAMERA_FOLLOW_SPEED,
+      settleSpeed: CAMERA_SETTLE_SPEED,
       wheelSpeed: 1,
     },
     cursor: { ...CURSOR_DEFAULTS },
-    background: { ...BACKGROUND_DEFAULTS },
+    background: composition
+      ? {
+          ...BACKGROUND_DEFAULTS,
+          dots: composition.dots.enabled,
+          dotSize: composition.dots.size,
+          dotSpacing: composition.dots.spacing,
+          dotOpacity: composition.dots.opacity,
+        }
+      : { ...BACKGROUND_DEFAULTS },
+    shadow: { ...SHADOW_DEFAULTS },
     style: { name: "prism" },
     hover: { ...HOVER_DEFAULTS },
     shards: { ...SHARD_DEFAULTS },
     da: { ...DA_DEFAULTS },
     gravity: { ...GRAVITY_DEFAULTS },
+    useComposition: true,
     pan: {
       dragThreshold: DRAG_THRESHOLD,
       velocityWindowMs: VELOCITY_WINDOW_MS,
@@ -1230,6 +1556,7 @@ export function PlayCanvas({
     fisheye: { ...FISHEYE_DEFAULTS },
     overlay: { ...OVERLAY_DEFAULTS },
     studio: { ...STUDIO_DEFAULTS },
+    page: { ...PAGE_PRESENCE_DEFAULTS },
   });
 
   const runtime = useRef<PlayRuntimeState>({
@@ -1237,10 +1564,11 @@ export function PlayCanvas({
     selectedPos: { x: 0, y: 0 },
     hovered: null,
     hoveredPos: null,
-    camera: { targetX: 0, targetY: 0, mode: "follow", settleX: 0, settleY: 0, settleZoom: 1, lastPhase: "idle" },
-    pointer: { x: 0, y: 0 },
+    camera: { targetX: 0, targetY: 0, mode: "follow", settleX: 0, settleY: 0, settleZoom: 1, lastPhase: "idle", dezoom: 0 },
+    pointer: { x: 0, y: 0, seen: false },
     cameraSpeed: 0,
     liveZoom: CAMERA_ZOOM,
+    page: { presence: 0, target: 0 },
     hoverInfo: { hov: 0, wave: 0 },
     debugHoverUntil: 0,
     cameraBlur: { x: 0, y: 0 },
@@ -1278,13 +1606,19 @@ export function PlayCanvas({
       deckAim: { x: 0, y: 1 },
       deckAimCommit: { x: 0, y: 1 },
       deckDrag: { x: 0, y: 0 },
+      deckDragging: false,
+      deckPullCommit: 1,
       rewindU: 0,
       rewindFromT: 0,
       rewindFromDeck: 0,
+      keepOther: false,
       deckFreeze: null,
       deckFx: { intensity: 0, cx: 0, cy: 0, w: 0, h: 0, url: "", kind: "image" },
+      deckTop: { cx: 0, cy: 0, w: 0, h: 0, url: "", kind: "image" },
       passed: false,
       releaseAt: null,
+      arrivalWait: 0,
+      arrivalSpan: 0,
       returnFrom: null,
       frame: createTransitionFrame(),
     },
@@ -1353,6 +1687,17 @@ export function PlayCanvas({
   const [dynamicRatios, setDynamicRatios] = useState<Record<string, number>>({});
 
   const media = useMemo(() => artifacts.map(resolveArtifactMedia), [artifacts]);
+  const artifactIds = useMemo(() => artifacts.map((a) => a._id), [artifacts]);
+  const compositionScales = useMemo(
+    () => maxScaleByArtifact(composition, artifactIds),
+    [composition, artifactIds],
+  );
+
+  // Nombre de médias de chaque artifact, récupéré avec la liste au chargement de /play :
+  // la pastille du survol n'a donc rien à attendre ni à demander.
+  const mediaCounts = useMemo(() => artifacts.map((a) => a.mediaCount), [artifacts]);
+  const hoverCountPillRef = useRef<HTMLDivElement>(null);
+  const hoverCountLabelRef = useRef<HTMLSpanElement>(null);
 
   // Détection dynamique du ratio réel des vidéos pour rattraper immédiatement
   // tout nouvel asset vidéo dont le ratio différerait ou ne serait pas encore en cache.
@@ -1397,6 +1742,20 @@ export function PlayCanvas({
   const [isDetailVisible, setIsDetailVisible] = useState(false);
   const [isNavbarVisible, setIsNavbarVisible] = useState(false);
   const [apiStatus, setApiStatus] = useState<"idle" | "fetching" | "ready" | "error">("idle");
+  // Carte qu'une tuile garde après qu'on a quitté son projet, par index d'artifact : la tuile la montre à la
+  // place de son premier média et rouvrir le projet démarre le deck dessus. `SecondaryGalleryPlanes` la
+  // signale au début du retour ; elle reste jusqu'au rechargement de la page.
+  const [covers, setCovers] = useState<Record<number, TileCover | undefined>>({});
+  const coversRef = useRef(covers);
+  useEffect(() => {
+    coversRef.current = covers;
+  }, [covers]);
+  /** Média sur lequel le deck démarre à l'ouverture d'un artifact : sa couverture, sinon son premier média. */
+  const startDeckOf = useCallback(
+    (artifactIndex: number | undefined) =>
+      artifactIndex === undefined ? 0 : (coversRef.current[artifactIndex]?.mediaIndex ?? 0),
+    [],
+  );
 
 
   useEffect(() => {
@@ -1439,6 +1798,28 @@ export function PlayCanvas({
     [artifacts],
   );
 
+  /**
+   * Début du retour : la carte du dessus devient la couverture de la tuile du projet ouvert (`null` : aucune,
+   * la tuile retrouve son premier média). Le premier média n'est pas une couverture, c'est la tuile d'origine.
+   */
+  const handleKeepCover = useCallback(
+    (cover: TileCover | null) => {
+      if (selectedArtifactIndex === null) return;
+      setCovers((prev) => {
+        const current = prev[selectedArtifactIndex];
+        if (!cover || cover.mediaIndex === 0) {
+          if (!current) return prev;
+          const next = { ...prev };
+          delete next[selectedArtifactIndex];
+          return next;
+        }
+        if (current && current.mediaIndex === cover.mediaIndex && current.url === cover.url) return prev;
+        return { ...prev, [selectedArtifactIndex]: cover };
+      });
+    },
+    [selectedArtifactIndex],
+  );
+
   /** Front montant de la piste de texte : le panneau de détail apparaît. */
   const handleTextReveal = useCallback(() => {
     setIsDetailVisible(true);
@@ -1451,11 +1832,15 @@ export function PlayCanvas({
 
   const { setProject, clearProject } = useActionBar();
 
-  // Quitter /play : on referme tout sans animation (le rendu est en pause, une
-  // animation de retour ne pourrait pas se jouer) pour retrouver /play au repos.
   useEffect(() => {
     activeRef.current = active;
-    if (active) return;
+  }, [active]);
+
+  // Sortie jouée, surface masquée : on referme tout sans animation (le rendu est en
+  // pause, une animation de retour ne pourrait pas se jouer) pour retrouver /play au
+  // repos. Pendant la sortie, la scène reste telle quelle : c'est elle qui s'en va.
+  useEffect(() => {
+    if (shown) return;
     selectionToken.current++;
     const rc = runtime.current;
     rc.transition.phase = "idle";
@@ -1467,6 +1852,7 @@ export function PlayCanvas({
     rc.transition.targetColumnScrollY = 0;
     rc.transition.deckPullRaw = 0;
     rc.transition.deckPullShown = 0;
+    rc.transition.deckDragging = false;
     rc.repulsor.active = false;
     rc.repulsor.pointIndex = -1;
     rc.hovered = null;
@@ -1483,7 +1869,7 @@ export function PlayCanvas({
     setSelectedArtifactIndex(null);
     setApiStatus("idle");
     clearProject();
-    }, [active, clearProject]);
+  }, [shown, clearProject]);
 
   const handleCloseDetail = useCallback(() => {
     selectionToken.current++;
@@ -1526,7 +1912,7 @@ export function PlayCanvas({
     const rc = runtime.current;
     if (rc.transition.phase !== "idle") return;
     const selIndex = rc.selected >= 0 ? rc.selected : 0;
-    startPlayback(rc, selIndex);
+    startPlayback(rc, selIndex, startDeckOf(tile?.points[selIndex]?.artifactIndex));
     if (tile?.points[selIndex]) {
       handleStartSelect(tile.points[selIndex].artifactIndex, {
         ...tile.points[selIndex],
@@ -1534,7 +1920,7 @@ export function PlayCanvas({
         y: rc.selectedPos.y,
       });
     }
-  }, [handleStartSelect, tile]);
+  }, [handleStartSelect, startDeckOf, tile]);
 
   const viewportAspect =
     gravityParams.targetAspect && gravityParams.targetAspect > 0
@@ -1545,11 +1931,11 @@ export function PlayCanvas({
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled) return;
-      const computedTile = buildGravityTile(
-        ratios,
-        gravityParams,
-        viewportAspect,
-      );
+      // La composition posée à la main passe en premier ; l'algorithme reste le fallback.
+      const computedTile =
+        (debug.current.useComposition
+          ? buildCompositionTile(composition, artifactIds, ratios)
+          : null) ?? buildGravityTile(ratios, gravityParams, viewportAspect);
       setTile(computedTile);
       setIsCalculated(true);
     }, 16);
@@ -1558,20 +1944,22 @@ export function PlayCanvas({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ratios, gravityParams, viewportAspect]);
+  }, [ratios, gravityParams, viewportAspect, composition, artifactIds]);
 
   const textureUrls = useMemo(
     () =>
       media.map((m, i) => {
         if (m.kind === "video") return playMediaUrl(m.url);
         const { width } = containFit(ratios[i], gravityParams.maxWidth, gravityParams.maxHeight);
+        // Une carte agrandie dans la composition demande une texture plus large.
+        const scale = Math.min(4, compositionScales[i] ?? 1);
         return playMediaUrl(
           buildImageUrl(m.ref, null, null, null, {
-            width: Math.round(width * RETINA_MULTIPLIER),
+            width: Math.round(width * scale * RETINA_MULTIPLIER),
           }),
         );
       }),
-    [media, ratios, gravityParams],
+    [media, ratios, gravityParams, compositionScales],
   );
 
   const primaryMedia = useMemo(() => {
@@ -1591,6 +1979,8 @@ export function PlayCanvas({
   const primaryPaletteRef = useRef<RGB[] | null>(null);
   const primaryUrlRef = useRef<string | null>(null);
   const primaryKindRef = useRef<"image" | "video">("image");
+  // Ratio du média ouvert quand la tuile ne le montre que rogné (sa couverture) : les éclats d'ouverture le suivent.
+  const primaryCropRef = useRef<number | undefined>(undefined);
 
   // Éclats du deck : la carte qui part (ou qu'on tire) se décompose en morceaux.
   const deckShardSource = useCallback((): ShardSource | null => {
@@ -1598,6 +1988,54 @@ export function PlayCanvas({
     if (tr.phase !== "isolated" || tr.deckFx.intensity < 0.01) return null;
     return tr.deckFx;
   }, []);
+
+  // Pixels de fond du pack ouvert : quelques éclats de la carte du dessus, très discrets, qui
+  // dérivent derrière la pile pour donner une ambiance. La couche naît en fondu quand la pile
+  // est en place, s'éteint au retour, et quand le média du dessus change elle s'éteint, prend
+  // les couleurs du nouveau puis revient : les pixels ne sautent jamais d'une image à l'autre.
+  const ambientRef = useRef({
+    level: 0,
+    at: 0,
+    src: { intensity: 0, spread: 1, cx: 0, cy: 0, w: 0, h: 0, url: "", kind: "image" } as ShardSource,
+  });
+  const ambientParamsRef = useRef<ShardParams>({ ...SHARD_DEFAULTS });
+  const ambientParams = useCallback((): ShardParams => {
+    const cfg = debug.current.transition;
+    const p = Object.assign(ambientParamsRef.current, debug.current.shards);
+    p.count = Math.max(0, Math.round(cfg.ambientPixels ?? 0));
+    p.maxSize = Math.max(1, cfg.ambientSize ?? 30);
+    p.minSize = p.maxSize * 0.35;
+    p.travel = cfg.ambientTravel ?? 140;
+    p.speed = cfg.ambientSpeed ?? 0.12;
+    p.opacity = cfg.ambientOpacity ?? 0.28;
+    return p;
+  }, [debug]);
+  const ambientShardSource = useCallback((): ShardSource | null => {
+    const tr = runtime.current.transition;
+    const cfg = debug.current.transition;
+    const a = ambientRef.current;
+    const now = performance.now();
+    const dt = a.at > 0 ? Math.min(0.1, (now - a.at) / 1000) : 0;
+    a.at = now;
+    const top = tr.deckTop;
+    // La pile est en place : fin de l'ouverture (la carte a pris sa taille) ou vue détail, jamais en plein retour.
+    const settled = tr.phase === "isolated" || (tr.phase === "playing" && tr.frame.reveal > 0.999);
+    const open = settled && !tr.rewinding && top.url !== "" && (cfg.ambientPixels ?? 0) > 0;
+    const swapping = open && a.src.url !== "" && top.url !== a.src.url && a.level > 0.01;
+    const step = dt / Math.max(0.05, cfg.ambientFade ?? 1.2);
+    a.level = open && !swapping ? Math.min(1, a.level + step) : Math.max(0, a.level - step * 2);
+    if (open && !swapping) {
+      a.src.cx = top.cx;
+      a.src.cy = top.cy;
+      a.src.w = top.w;
+      a.src.h = top.h;
+      a.src.url = top.url;
+      a.src.kind = top.kind;
+    }
+    if (a.level < 0.01) return null;
+    a.src.intensity = a.level * a.level * (3 - 2 * a.level);
+    return a.src;
+  }, [debug]);
 
   // Éclats de l'ouverture : la tuile ouverte se sépare en morceaux, du clic à la fin de la vague.
   const openShardSource = useCallback((): ShardSource | null => {
@@ -1615,10 +2053,13 @@ export function PlayCanvas({
       h: point.height * tr.frame.tileScale,
       url,
       kind: primaryKindRef.current,
+      mapRatio: primaryCropRef.current,
     };
   }, [tile]);
   const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
-  usePanelGradient(panelEl, deckWeightsRef, palettesRef, debug);
+  // Les trois couleurs de la page ouverte : le hook les tient à jour, les pixels du coin bas droit les lisent.
+  const panelPaletteRef = useRef<RGB[]>(PANEL_FALLBACK);
+  usePanelGradient(panelEl, panelPaletteRef, deckWeightsRef, palettesRef, debug);
 
   const loadPalette = useCallback((media: { url: string; kind: "image" | "video" }) => {
     if (palettesRef.current.has(media.url)) return;
@@ -1643,11 +2084,17 @@ export function PlayCanvas({
 
   useEffect(() => {
     palettesRef.current = new Map();
-    primaryUrlRef.current = primaryMedia?.url ?? null;
-    primaryKindRef.current = primaryMedia?.kind ?? "image";
+    // Le média ouvert est la couverture de la tuile quand elle en a une (cf. `covers`) : c'est elle que les
+    // éclats d'ouverture découpent et dont le panneau prend les couleurs. Le deck, lui, garde le premier média
+    // du projet (`primaryMedia`) comme média 0 de son anneau.
+    const cover = selectedArtifactIndex !== null ? coversRef.current[selectedArtifactIndex] : undefined;
+    const opened = cover ?? primaryMedia;
+    primaryUrlRef.current = opened?.url ?? null;
+    primaryKindRef.current = opened?.kind ?? "image";
+    primaryCropRef.current = cover?.ratio;
     primaryPaletteRef.current = null;
-    if (primaryMedia) loadPalette({ url: primaryMedia.url, kind: primaryMedia.kind });
-  }, [primaryMedia, loadPalette]);
+    if (opened) loadPalette({ url: opened.url, kind: opened.kind });
+  }, [primaryMedia, selectedArtifactIndex, loadPalette]);
 
   useEffect(() => {
     if (!tile || tile.points.length === 0) return;
@@ -1661,7 +2108,7 @@ export function PlayCanvas({
       const ox = origin ? origin.x : 0;
       const oy = origin ? origin.y : 0;
       rc.selectedPos = { x: ox, y: oy };
-      rc.camera = { targetX: ox, targetY: oy, mode: "follow", settleX: 0, settleY: 0, settleZoom: 1, lastPhase: "idle" };
+      rc.camera = { targetX: ox, targetY: oy, mode: "follow", settleX: 0, settleY: 0, settleZoom: 1, lastPhase: "idle", dezoom: 0 };
       if (origin) {
         rc.indicatorTarget = { x: ox, y: oy, width: origin.width, height: origin.height };
       }
@@ -1751,8 +2198,23 @@ export function PlayCanvas({
     total > 0 &&
     loaded >= total;
 
+  // Route et scène prêtes, lues par le driver à la frame suivante (avant elle : effet
+  // de layout). En arrivant sur /play, la surface est pleine tout de suite : la frame
+  // suivante peut tarder (rendu repris, textures), les cartes poppent dès qu'elle vient.
+  useLayoutEffect(() => {
+    presenceInput.current.active = active;
+    presenceInput.current.target = active && isReady ? 1 : 0;
+    if (active && surfaceRef.current) surfaceRef.current.style.opacity = "";
+  }, [active, isReady]);
+
+  // Quitter /play avant que le canvas existe : il n'y a pas de sortie à jouer.
+  const canvasMounted = isCalculated && tile !== null && tile.points.length > 0;
+  if (!active && !canvasMounted && shown) setShown(false);
+
   // ── Pan : molette + drag, avec inertie à la relâche ──────────────────────
   useEffect(() => {
+    // Geste de molette en cours (cf. `onWheel`, vue détail).
+    const wheel = { lastAt: 0, lastMag: 0, lastSign: 0, spent: false };
     let dragging = false;
     let startX = 0;
     let startY = 0;
@@ -1765,6 +2227,7 @@ export function PlayCanvas({
       if (!activeRef.current) return;
       runtime.current.pointer.x = e.clientX;
       runtime.current.pointer.y = e.clientY;
+      runtime.current.pointer.seen = true;
     }
 
     function onWheel(e: WheelEvent) {
@@ -1784,13 +2247,36 @@ export function PlayCanvas({
           : (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
         const now = performance.now();
         const tr = runtime.current.transition;
-        // Pendant un rewind, les gestes ne conduisent plus rien.
-        if (tr.rewinding) return;
-        // Après un changement de carte, les gestes (et l'inertie du trackpad) sont ignorés un instant.
-        if (now < tr.deckLockUntil) return;
-        // Chaque cran fait monter la carte : le seuil s'atteint en cumulant `deckPullDistance` px.
+        // Pendant un rewind (ou une carte tenue au doigt), la molette ne conduit rien.
+        if (tr.rewinding || tr.deckDragging || deltaVal === 0) return;
+        const mag = Math.abs(deltaVal);
+        const sign = Math.sign(deltaVal);
+        // Un nouveau geste : une pause, un changement de sens, ou une relance (le
+        // delta remonte alors que l'inertie du trackpad, elle, ne fait que décroître).
+        const fresh =
+          now - wheel.lastAt > WHEEL_GESTURE_GAP_MS ||
+          sign !== wheel.lastSign ||
+          mag > wheel.lastMag * 1.6 + 4;
+        wheel.lastAt = now;
+        wheel.lastMag = mag;
+        wheel.lastSign = sign;
+        if (fresh) wheel.spent = false;
+        // La queue d'inertie du geste qui vient de tourner une carte ne tourne pas la suivante,
+        // mais un nouveau geste passe tout de suite : plus de verrou à attendre.
+        if (wheel.spent) return;
+        tr.deckDrag.x = 0;
+        tr.deckDrag.y = 0;
+        if (e.deltaMode !== 0 || (mag >= 100 && Number.isInteger(deltaVal) && e.deltaX === 0)) {
+          // Molette à crans : un cran = une carte, avec un court délai pour la molette qu'on fait rouler.
+          if (now < tr.deckLockUntil) return;
+          tr.deckPullRaw = sign;
+          tr.deckInputAt = now;
+          return;
+        }
+        // Trackpad : la carte monte avec le geste, le seuil s'atteint en cumulant `deckPullDistance` px.
         tr.deckPullRaw += deltaVal / Math.max(80, debug.current.transition.deckPullDistance);
         tr.deckInputAt = now;
+        if (Math.abs(tr.deckPullRaw) >= 1) wheel.spent = true;
         return;
       }
 
@@ -1819,6 +2305,10 @@ export function PlayCanvas({
         dragMoved.current = false;
         startX = lastX = e.clientX;
         startY = lastY = e.clientY;
+        recent.length = 0;
+        recent.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        runtime.current.transition.deckDrag.x = 0;
+        runtime.current.transition.deckDrag.y = 0;
         return;
       }
       dragging = true;
@@ -1841,28 +2331,33 @@ export function PlayCanvas({
       if (!dragging) return;
 
       if (curPhase === "isolated") {
+        const trd = runtime.current.transition;
+        const now = performance.now();
+        recent.push({ x: e.clientX, y: e.clientY, t: now });
+        while (recent.length > 1 && now - recent[0].t > DECK_FLICK_WINDOW_MS) recent.shift();
         if (!dragMoved.current) {
           const threshold = debug.current.pan.dragThreshold;
-          if (Math.abs(e.clientX - startX) >= threshold || Math.abs(e.clientY - startY) >= threshold) {
-            dragMoved.current = true;
-          }
+          if (Math.abs(e.clientX - startX) < threshold && Math.abs(e.clientY - startY) < threshold) return;
+          dragMoved.current = true;
+          // La carte est prise en main : on repart du point de départ, sans perdre le seuil.
+          lastX = startX;
+          lastY = startY;
+          if (!trd.rewinding) trd.deckDragging = true;
         }
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
+        if (!trd.deckDragging) return;
         const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
         const moveDelta = isDesktopLayout ? dy : dx;
-        const pxPerCard = debug.current.transition.dragPxPerCard ?? 320;
-        const trd = runtime.current.transition;
-        if (dragMoved.current && !trd.rewinding && performance.now() >= trd.deckLockUntil) {
-          // Glisser vers le haut = carte suivante, avec la même résistance que la molette.
-          trd.deckPullRaw -= moveDelta / pxPerCard;
-          trd.deckInputAt = performance.now();
-          // Le geste donne aussi sa direction à la carte (elle suit le doigt).
-          trd.deckDrag.x += dx;
-          trd.deckDrag.y += dy;
-        }
+        const pxPerCard = Math.max(60, debug.current.transition.dragPxPerCard ?? 260);
+        // Glisser vers le haut = carte suivante. La carte suit le doigt, sans résistance.
+        trd.deckPullRaw -= moveDelta / pxPerCard;
+        trd.deckInputAt = now;
+        // Le geste donne aussi sa direction à la carte (elle suit le doigt).
+        trd.deckDrag.x += dx;
+        trd.deckDrag.y += dy;
         return;
       }
 
@@ -1913,10 +2408,31 @@ export function PlayCanvas({
         curPhase === "playing" ||
         curPhase === "returning"
       ) {
+        const trd = runtime.current.transition;
+        if (trd.deckDragging) {
+          trd.deckDragging = false;
+          if (!trd.rewinding) {
+            // La relâche décide : une carte lancée part, une carte assez tirée aussi,
+            // sinon elle revient tout de suite en place.
+            const isDesktopLayout = window.innerWidth >= 1024 && window.innerWidth >= window.innerHeight;
+            let fling = 0;
+            if (recent.length >= 2) {
+              const first = recent[0];
+              const last = recent[recent.length - 1];
+              const dt = last.t - first.t;
+              const fresh = performance.now() - last.t < DECK_FLICK_WINDOW_MS;
+              if (dt > 5 && fresh) fling = -((isDesktopLayout ? last.y - first.y : last.x - first.x) / dt);
+            }
+            const flick = debug.current.transition.deckFlickVelocity ?? 0.35;
+            const commitAt = debug.current.transition.deckReleaseCommit ?? 0.28;
+            if (Math.abs(fling) >= flick) trd.deckPullRaw = Math.sign(fling);
+            else if (Math.abs(trd.deckPullRaw) >= commitAt) trd.deckPullRaw = Math.sign(trd.deckPullRaw);
+            else trd.deckInputAt = 0;
+          }
+        }
         dragging = false;
         dragMoved.current = false;
-        runtime.current.transition.deckDrag.x = 0;
-        runtime.current.transition.deckDrag.y = 0;
+        recent.length = 0;
         return;
       }
       if (dragging && dragMoved.current && recent.length >= 2) {
@@ -1983,7 +2499,7 @@ export function PlayCanvas({
         e.preventDefault();
         const rc = runtime.current;
         const selIndex = rc.selected >= 0 ? rc.selected : 0;
-        startPlayback(rc, selIndex);
+        startPlayback(rc, selIndex, startDeckOf(tile?.points[selIndex]?.artifactIndex));
         if (tile?.points[selIndex]) {
           handleStartSelect(tile.points[selIndex].artifactIndex, {
             ...tile.points[selIndex],
@@ -2013,7 +2529,11 @@ export function PlayCanvas({
       if (e.key === "Enter") {
         if (e.repeat) return;
         e.preventDefault();
-        applyKeyDownEnter(runtime.current, points);
+        applyKeyDownEnter(
+          runtime.current,
+          points,
+          startDeckOf(points[runtime.current.selected]?.artifactIndex),
+        );
         const selIndex = runtime.current.selected;
         const pt = points[selIndex];
         if (pt) {
@@ -2032,8 +2552,22 @@ export function PlayCanvas({
 
       const rc = runtime.current;
       if (rc.transition.phase === "isolated") {
+        const tr = rc.transition;
+        // Pendant un rewind, les gestes ne conduisent plus rien (comme la molette).
+        if (tr.rewinding) return;
         const next = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
-        rc.transition.targetColumnScrollY = Math.round(rc.transition.targetColumnScrollY) + next;
+        // Au clavier, pas de curseur ni de drag pour viser : la carte part tout
+        // droit, vers le haut en avançant (comme un cran de molette vers le bas),
+        // vers le bas en reculant. Sans ça elle repartait avec le cap périmé du
+        // dernier geste. Le cap n'est posé qu'à l'arrêt : une carte déjà en vol
+        // garde le sien, sinon elle sauterait de l'autre côté.
+        if (Math.abs(tr.columnScrollY - tr.targetColumnScrollY) < 0.05) {
+          tr.deckAimCommit.x = 0;
+          tr.deckAimCommit.y = next;
+          // La carte part de sa place (pas de traction au clavier) : sans saut.
+          tr.deckPullCommit = Math.min(1, Math.abs(tr.deckPullShown));
+        }
+        tr.targetColumnScrollY = Math.round(tr.targetColumnScrollY) + next;
         return;
       }
       if (rc.transition.phase !== "idle") return;
@@ -2059,16 +2593,17 @@ export function PlayCanvas({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [tile, isDetailVisible, handleCloseDetail, handleStartSelect]);
+  }, [tile, isDetailVisible, handleCloseDetail, handleStartSelect, startDeckOf]);
 
   return (
     <div
+      ref={surfaceRef}
       id="play-surface"
       data-lenis-prevent
       aria-hidden={!active}
-      className={`fixed inset-0 bg-white ${active ? "" : "invisible pointer-events-none"}`}
+      className={`fixed inset-0 bg-white ${shown ? "" : "invisible"} ${active ? "" : "pointer-events-none"}`}
     >
-      <PlayLoader loaded={loaded} total={total} isReady={isReady} />
+      <PlayLoader isReady={isReady} />
 
       <div
         className={`h-full w-full transition-opacity duration-700 ease-out ${isReady ? "opacity-100" : "pointer-events-none opacity-0"
@@ -2079,7 +2614,7 @@ export function PlayCanvas({
             flat
             // Hors /play : plus aucune frame, mais la scène (contexte WebGL,
             // textures, layout) reste intacte pour le retour.
-            frameloop={active ? "always" : "never"}
+            frameloop={shown ? "always" : "never"}
             orthographic
             dpr={[1, 1.5]}
             camera={{ position: [0, 0, 100], zoom: CAMERA_ZOOM, near: 0.1, far: 1000 }}
@@ -2109,6 +2644,13 @@ export function PlayCanvas({
             }}
           >
             {showDebug && active && <Stats className="!top-4 !left-4" />}
+            <PagePresenceDriver
+              debug={debug}
+              runtime={runtime}
+              input={presenceInput}
+              surfaceRef={surfaceRef}
+              onHidden={handleHidden}
+            />
             <CameraRig
               debug={debug}
               runtime={runtime}
@@ -2124,7 +2666,16 @@ export function PlayCanvas({
               debug={debug}
               runtime={runtime}
               dragMoved={dragMoved}
+              covers={covers}
               onStartSelect={handleStartSelect}
+            />
+            <HoverCountDriver
+              runtime={runtime}
+              debug={debug}
+              points={tile.points}
+              counts={mediaCounts}
+              pillRef={hoverCountPillRef}
+              labelRef={hoverCountLabelRef}
             />
             {selectedArtifactIndex !== null && principalPoint && primaryMedia && (
               <SecondaryGalleryPlanes
@@ -2135,16 +2686,30 @@ export function PlayCanvas({
                 debug={debug}
                 gap={32}
                 onFocusMedia={loadPalette}
+                onKeepCover={handleKeepCover}
                 weightsRef={deckWeightsRef}
               />
             )}
             <SelectProgressOverlay debug={debug} runtime={runtime} tile={tile} />
             <ShardField debug={debug} source={openShardSource} paletteRef={primaryPaletteRef} />
             <ShardField debug={debug} source={deckShardSource} paletteRef={primaryPaletteRef} seedOffset={7} />
+            <ShardField
+              debug={debug}
+              source={ambientShardSource}
+              params={ambientParams}
+              paletteRef={primaryPaletteRef}
+              seedOffset={13}
+              renderOrder={AMBIENT_RENDER_ORDER}
+              groupOrder={0}
+            />
             <FisheyeEffect debug={debug} />
           </Canvas>
         )}
       </div>
+
+      {/* Pastille du nombre de médias au survol d'une carte : placée par HoverCountDriver
+          (dans le Canvas), sous le curseur et le side panel. */}
+      <HoverCountPill pillRef={hoverCountPillRef} labelRef={hoverCountLabelRef} />
 
       {/* Side panel : posé à droite, décollé du haut, bord léger, sans ombre,
           grand arrondi en haut à gauche. Fond dégradé teinté par le média au
@@ -2154,7 +2719,7 @@ export function PlayCanvas({
       {active && <CursorTrail debug={debug} />}
 
       {selectedArtifactDetail && isDetailVisible && (
-        <PanelPixels intensity={debug.current.transition.panelGlitch} />
+        <PanelPixels debug={debug} paletteRef={panelPaletteRef} />
       )}
 
       <AnimatePresence mode="wait">
@@ -2204,66 +2769,71 @@ export function PlayCanvas({
                 </motion.div>
               )}
 
-              {selectedArtifactDetail.description && (
-                <motion.div
-                  variants={DETAIL_ITEM_VARIANTS}
-                  className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
-                >
-                  {selectedArtifactDetail.description}
-                </motion.div>
-              )}
-
-              {/* Date, rôles, collaborateurs : les uns sous les autres. Les mates
-                  sont en dernier, pour que leur carte de survol ne cache rien. */}
+              {/* Rôle(s), puis la description, puis les mates et la timeline à leur droite :
+                  en dernier, pour que la carte de survol des mates ne cache rien. Chaque
+                  paramètre a le même libellé (MetaLabel). */}
               <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
-                {selectedArtifactDetail.startDate && (
-                  <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
-                    <div className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-500">
-                      <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
-                      timeline
-                    </div>
-                    <DateAgo
-                      date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
-                      ongoing={!selectedArtifactDetail.endDate}
-                    >
-                      <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
-                        {(() => {
-                          const start = formatMonth(selectedArtifactDetail.startDate);
-                          const end = selectedArtifactDetail.endDate
-                            ? formatMonth(selectedArtifactDetail.endDate)
-                            : "Present";
-                          if (start === end) return start;
-                          return (
-                            <>
-                              {start}
-                              <span className="px-2 font-semibold text-stone-500">→</span>
-                              {end}
-                            </>
-                          );
-                        })()}
-                      </p>
-                    </DateAgo>
-                  </motion.div>
-                )}
-
                 {selectedArtifactDetail.roles && selectedArtifactDetail.roles.length > 0 && (
                   <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
                     <RoleBlock roles={selectedArtifactDetail.roles} />
                   </motion.div>
                 )}
 
-                {selectedArtifactDetail.contributors &&
-                  selectedArtifactDetail.contributors.length > 0 && (
-                    <motion.div variants={DETAIL_ITEM_VARIANTS} className="relative z-10">
-                      <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-stone-500 mix-blend-multiply">
-                        <HugeiconsIcon icon={UserMultipleIcon} size={12} strokeWidth={2} />
-                        mates
-                      </div>
-                      <MatesBlock
-                        mates={selectedArtifactDetail.contributors as unknown as Mate[]}
-                      />
-                    </motion.div>
-                  )}
+                {selectedArtifactDetail.description && (
+                  <motion.div
+                    variants={DETAIL_ITEM_VARIANTS}
+                    className="text-base sm:text-lg text-zinc-700 leading-relaxed whitespace-pre-line mix-blend-multiply"
+                  >
+                    {selectedArtifactDetail.description}
+                  </motion.div>
+                )}
+
+                {/* Mates puis timeline, sur une même ligne (retour à la ligne si la place manque). */}
+                {((selectedArtifactDetail.contributors &&
+                  selectedArtifactDetail.contributors.length > 0) ||
+                  selectedArtifactDetail.startDate) && (
+                  <div className="flex flex-wrap items-start gap-x-12 gap-y-7">
+                    {selectedArtifactDetail.contributors &&
+                      selectedArtifactDetail.contributors.length > 0 && (
+                        <motion.div variants={DETAIL_ITEM_VARIANTS} className="relative z-10">
+                          <MetaLabel icon={UserMultipleIcon} className="mb-1 mix-blend-multiply">
+                            mates
+                          </MetaLabel>
+                          <MatesBlock
+                            mates={selectedArtifactDetail.contributors as unknown as Mate[]}
+                            size="lg"
+                          />
+                        </motion.div>
+                      )}
+
+                    {selectedArtifactDetail.startDate && (
+                      <motion.div variants={DETAIL_ITEM_VARIANTS} className="mix-blend-multiply">
+                        <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
+                        <DateAgo
+                          date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
+                          ongoing={!selectedArtifactDetail.endDate}
+                        >
+                          <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
+                            {(() => {
+                              const start = formatMonth(selectedArtifactDetail.startDate);
+                              const end = selectedArtifactDetail.endDate
+                                ? formatMonth(selectedArtifactDetail.endDate)
+                                : "Present";
+                              if (start === end) return start;
+                              return (
+                                <>
+                                  {start}
+                                  <span className="px-2 font-semibold text-stone-400">→</span>
+                                  {end}
+                                </>
+                              );
+                            })()}
+                          </p>
+                        </DateAgo>
+                      </motion.div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </motion.aside>
@@ -2274,6 +2844,7 @@ export function PlayCanvas({
         <PlayDebug
           state={debug}
           stats={tile?.stats}
+          hasComposition={!!composition && composition.items.length > 0}
           onLayoutChange={handleLayoutChange}
           onSimulateSelect={handleSimulateSelect}
           onResetTransition={handleResetTransition}
