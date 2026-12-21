@@ -25,6 +25,11 @@ export function buildImageUrl(
   crop?: Crop | null,
   options?: { width?: number; quality?: number },
 ): string {
+  // GIF : le CDN Sanity n'en garde que la première image dès qu'on le
+  // transforme (format, taille, qualité). On sert donc le fichier d'origine
+  // pour qu'il reste animé. Les refs ont la forme image-<hash>-<w>x<h>-gif.
+  if (ref.endsWith("-gif") && rawUrl) return rawUrl;
+
   let b = builder
     .image({
       _type: "image",

@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { button, buttonGroup, folder, useControls } from "leva";
 import type { PlayDebugRef, PlayRuntimeState } from "../PlayCanvas";
+import { STACK_DEPTH_MAX } from "../transition-presets";
 import { easingControl, num, toggle, trackControls } from "./controls";
 
 type RuntimeRef = RefObject<PlayRuntimeState> | undefined;
@@ -106,6 +107,11 @@ export function AnimationTab({
         hoverScale: num(hover, "scale", { label: "Grossissement", min: 0, max: 0.2, step: 0.005 }),
         hoverRotate: num(hover, "rotate", { label: "Rotation max (deg)", min: 0, max: 8, step: 0.1 }),
         hoverSpeed: num(hover, "speed", { label: "Vitesse", min: 2, max: 30, step: 0.5 }),
+        hoverCountOpacity: num(hover, "countOpacity", { label: "Pastille medias: opacite (0 = off)", min: 0, max: 1, step: 0.05 }),
+        hoverCountMin: num(hover, "countMin", { label: "Pastille medias: des N medias", min: 1, max: 5, step: 1 }),
+        hoverCountInset: num(hover, "countInset", { label: "Pastille medias: retrait du coin (px)", min: 0, max: 40, step: 1 }),
+        hoverCountScale: num(hover, "countScale", { label: "Pastille medias: taille (x)", min: 0.6, max: 2, step: 0.05 }),
+        hoverCountSpeed: num(hover, "countSpeed", { label: "Pastille medias: vitesse", min: 2, max: 40, step: 0.5 }),
       },
       { collapsed: true },
     ),
@@ -157,23 +163,34 @@ export function AnimationTab({
           {
             waveDuration: num(tr, "waveDuration", { label: "Duree (s)", min: 0.2, max: 3, step: 0.05 }),
             waveEasing: easingControl(tr, "waveEasing"),
+            twistSettleStart: num(tr, "twistSettleStart", { label: "Fin du tortillement : debut (s apres la vague)", min: -2, max: 1, step: 0.05 }),
+            twistSettle: num(tr, "twistSettle", { label: "Fin du tortillement : duree du retour a plat (s)", min: 0.05, max: 3, step: 0.05 }),
+            twistSettleEasing: easingControl(tr, "twistSettleEasing", "Fin du tortillement : courbe (easeInOut = doux)"),
           },
           { collapsed: true },
         ),
         "5 Cascade et cadrage": folder(
           {
-            lockScalePunch: num(tr, "lockScalePunch", { label: "Detachement artifact", min: 0, max: 0.4, step: 0.005 }),
+            lockScalePunch: num(tr, "lockScalePunch", { label: "Punch d arrivee : toute la pile gonfle de (0.14 = +14 %, 0 = aucun)", min: 0, max: 0.6, step: 0.005 }),
+            lockPunchAttack: num(tr, "lockPunchAttack", { label: "Punch : part de la piste lock passee a monter (petit = coup sec)", min: 0.05, max: 0.6, step: 0.01 }),
             ...trackControls(tr, "lock", 2, 2),
             ...trackControls(tr, "reveal", 3, 3),
             ...trackControls(tr, "columnFade", 4, 3),
             ...trackControls(tr, "dezoom", 6, 5),
             detailZoom: num(tr, "detailZoom", { label: "Zoom final (x base)", min: 0.5, max: 4, step: 0.05 }),
+            "Arrivee (recul puis zoom)": folder({
+              arrivalDip: num(tr, "arrivalDip", { label: "Recul de la camera des que le pack est charge (part du zoom, 0 = aucun)", min: 0, max: 0.6, step: 0.01 }),
+              arrivalStart: num(tr, "arrivalStart", { label: "Recul : retard apres le chargement (s, borne a 60 % de la fenetre)", min: 0, max: 1, step: 0.05 }),
+              arrivalEasing: easingControl(tr, "arrivalEasing", "Recul : courbe (easeInOut = doux)"),
+            }),
             Layers: folder({
-              stackDepth: num(tr, "stackDepth", { label: "Layers visibles dessous", min: 0, max: 8, step: 1 }),
+              stackDepth: num(tr, "stackDepth", { label: "Layers visibles dessous (la pile boucle)", min: 0, max: STACK_DEPTH_MAX, step: 1 }),
               stackOpacity: num(tr, "stackOpacity", { label: "Opacite du 1er layer", min: 0, max: 1, step: 0.01 }),
               stackOpacityFalloff: num(tr, "stackOpacityFalloff", { label: "Decroissance par layer", min: 0, max: 1, step: 0.01 }),
+              stackSaturation: num(tr, "stackSaturation", { label: "Saturation des layers dessous (1 = couleurs d origine)", min: 0, max: 1, step: 0.01 }),
               stackPeek: num(tr, "stackPeek", { label: "Decalage vers le bas (px)", min: 4, max: 80, step: 1 }),
               stackScale: num(tr, "stackScale", { label: "Echelle par layer", min: 0.5, max: 1, step: 0.01 }),
+              stackDrop: num(tr, "stackDrop", { label: "Depart des layers a l arrivee (0 = bord bas de la carte, 1 = centres derriere elle)", min: 0, max: 1, step: 0.05 }),
             }),
           },
           { collapsed: true },
@@ -188,13 +205,35 @@ export function AnimationTab({
         "7 Retour": folder(
           {
             rewindDuration: num(tr, "rewindDuration", { label: "Rewind : duree de l ouverture (s)", min: 0.3, max: 6, step: 0.05 }),
+            rewindMode: {
+              label: "Rewind : facon (clean = chaque grandeur glisse vers le repos, film = l ouverture a l envers)",
+              value: tr.rewindMode,
+              options: ["clean", "film"],
+              onChange: (v: string) => {
+                tr.rewindMode = v === "film" ? "film" : "clean";
+              },
+            },
             rewindEasing: easingControl(tr, "rewindEasing", "Rewind : courbe (cinematique = easeInOut)"),
-            rewindDeckShare: num(tr, "rewindDeckShare", { label: "Rewind : part pour defaire les cartes", min: 0.05, max: 0.8, step: 0.01 }),
-            rewindDeckPerCard: num(tr, "rewindDeckPerCard", { label: "Rewind : duree par carte defaite (s)", min: 0, max: 1, step: 0.01 }),
+            rewindStagger: num(tr, "rewindStagger", { label: "Rewind clean : decalage entre carte, camera et mosaique (0 = ensemble)", min: 0, max: 1, step: 0.05 }),
+            rewindCalm: num(tr, "rewindCalm", { label: "Rewind : calme (coupe vague, torsion et eclats ; 1 = aucun)", min: 0, max: 1, step: 0.05 }),
+            rewindLayerFade: num(tr, "rewindLayerFade", { label: "Rewind : disparition des cartes derriere (s)", min: 0.02, max: 1.5, step: 0.01 }),
+            rewindKeepCover: toggle(tr, "rewindKeepCover", "Rewind : la carte gardee reste en couverture de la tuile (decoche = elle se fond dans la tuile)"),
+            rewindPullRelease: num(tr, "rewindPullRelease", { label: "Rewind : relachement de la traction de la carte (0 = d un coup)", min: 0, max: 30, step: 0.5 }),
             exit_duration: num(tr.exit, "duration", { label: "Sortie vue detail (s)", min: 0.1, max: 3, step: 0.05 }),
             exit_easing: easingControl(tr.exit, "easing", "Easing de sortie"),
             repulseReturnDelay: num(tr, "repulseReturnDelay", { label: "Retard de la mosaique (s)", min: 0, max: 1.5, step: 0.05 }),
             cameraReturnDelay: num(tr, "cameraReturnDelay", { label: "Retard de la camera (s)", min: 0, max: 1, step: 0.02 }),
+          },
+          { collapsed: true },
+        ),
+        "8 Pixels de fond": folder(
+          {
+            ambientPixels: num(tr, "ambientPixels", { label: "Nombre (0 = aucun)", min: 0, max: 30, step: 1 }),
+            ambientOpacity: num(tr, "ambientOpacity", { label: "Opacite (discret = bas)", min: 0, max: 1, step: 0.01 }),
+            ambientSize: num(tr, "ambientSize", { label: "Taille max (unites monde)", min: 6, max: 120, step: 1 }),
+            ambientTravel: num(tr, "ambientTravel", { label: "Derive (unites monde)", min: 0, max: 600, step: 5 }),
+            ambientSpeed: num(tr, "ambientSpeed", { label: "Vitesse (cycles par s, 0.1 = 10 s de vie)", min: 0.02, max: 1, step: 0.01 }),
+            ambientFade: num(tr, "ambientFade", { label: "Apparition et changement de carte (s)", min: 0.05, max: 4, step: 0.05 }),
           },
           { collapsed: true },
         ),
@@ -206,6 +245,8 @@ export function AnimationTab({
       {
         deckPullDistance: num(tr, "deckPullDistance", { label: "Distance pour passer (px de molette)", min: 120, max: 2400, step: 10 }),
         dragPxPerCard: num(tr, "dragPxPerCard", { label: "Distance pour passer (px de drag)", min: 100, max: 1200, step: 10 }),
+        deckReleaseCommit: num(tr, "deckReleaseCommit", { label: "Drag : part si lachee a (part de la distance)", min: 0.05, max: 1, step: 0.01 }),
+        deckFlickVelocity: num(tr, "deckFlickVelocity", { label: "Drag : vitesse de lancer (px/ms)", min: 0.1, max: 3, step: 0.05 }),
         deckResist: num(tr, "deckResist", { label: "Resistance (courbe)", min: 1, max: 6, step: 0.1 }),
         deckLift: num(tr, "deckLift", { label: "Course de la carte (px)", min: 0, max: 300, step: 1 }),
         deckRelease: num(tr, "deckRelease", { label: "Retour si on lache (vitesse)", min: 1, max: 30, step: 0.5 }),
@@ -213,11 +254,15 @@ export function AnimationTab({
         deckAimMix: num(tr, "deckAimMix", { label: "Direction : visee curseur/geste (0 = tout droit)", min: 0, max: 1, step: 0.01 }),
         deckThrow: num(tr, "deckThrow", { label: "Distance de lancer (px)", min: 0, max: 600, step: 5 }),
         deckSpin: num(tr, "deckSpin", { label: "Rotation de la carte lancee (deg)", min: 0, max: 45, step: 0.5 }),
-        deckTilt: num(tr, "deckTilt", { label: "Inclinaison souris : carte + layers (deg)", min: -25, max: 25, step: 0.5 }),
-        deckTiltLayerGain: num(tr, "deckTiltLayerGain", { label: "Inclinaison des layers (gain par niveau)", min: -1, max: 2, step: 0.05 }),
-        deckTiltSmooth: num(tr, "deckTiltSmooth", { label: "Inclinaison : raideur", min: 1, max: 30, step: 0.5 }),
+        "Rotation 3D de la pile (souris)": folder({
+          deckTilt: num(tr, "deckTilt", { label: "Rotation max du groupe (deg, le cote du curseur recule ; negatif = inverse, 0 = a plat)", min: -25, max: 25, step: 0.5 }),
+          deckTiltSmooth: num(tr, "deckTiltSmooth", { label: "Raideur du suivi de la souris", min: 1, max: 30, step: 0.5 }),
+          stackDepthZ: num(tr, "stackDepthZ", { label: "Ecart en profondeur entre layers (px, 0 = pas de parallaxe)", min: 0, max: 120, step: 1 }),
+          stackPerspective: num(tr, "stackPerspective", { label: "Perspective de chaque carte (0 = rotation sans trapeze)", min: 0, max: 1.5, step: 0.05 }),
+          deckTiltLayerGain: num(tr, "deckTiltLayerGain", { label: "Inclinaison propre aux layers profonds (gain par niveau, 0 = rigides)", min: -1, max: 2, step: 0.05 }),
+        }),
         deckDissolve: num(tr, "deckDissolve", { label: "Evanouissement (courbe)", min: 0.5, max: 6, step: 0.1 }),
-        stepCooldown: num(tr, "stepCooldown", { label: "Verrou apres changement (s)", min: 0, max: 2, step: 0.05 }),
+        stepCooldown: num(tr, "stepCooldown", { label: "Molette a crans : delai entre cartes (s)", min: 0, max: 2, step: 0.05 }),
         detailScrollDamping: num(tr, "detailScrollDamping", { label: "Vitesse du changement", min: 2, max: 30, step: 0.5 }),
       },
       { collapsed: true },
