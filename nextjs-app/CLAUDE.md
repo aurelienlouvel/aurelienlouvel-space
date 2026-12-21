@@ -253,6 +253,9 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   La sauvegarde passe par `POST /api/play-composition`, qui demande `SANITY_API_WRITE_TOKEN` (token Sanity
   Editor) et `PLAY_EDITOR_PASSWORD` dans l'environnement ; sans eux, l'éditeur garde un brouillon local et
   propose l'export JSON. L'échelle 1 = le gabarit du placement auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
+- En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
+  « Build in Progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
+  gardent /play entier. Retirer ce garde quand /play est prêt à sortir.
 - Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`).
 - Le curseur de /play est dessiné par `PlayCursor` (46 px par défaut, incliné selon la vitesse du pointeur par un ressort
   amorti sans retard, grossit au survol, rétrécit au clic). Il est rendu en portail dans `<body>` : la
