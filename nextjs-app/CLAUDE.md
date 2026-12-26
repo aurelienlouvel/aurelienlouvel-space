@@ -108,7 +108,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   couleur par pixel, sans flou. Elle sert au loader (`PlayLoader`, grille grise balayée par une vague), à la
   pastille « play » de la nav (`PlayPillPixels`, **grise** : oré la veut en niveaux de gris), à la traînée du
   curseur et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
-- En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.com seulement), `/play` affiche
+- En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
   « build in progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
   champ aéré de 18 × 5 cases, pixels arrondis à 30 %, dans une silhouette irrégulière tirée à chaque passage
