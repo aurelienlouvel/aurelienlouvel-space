@@ -64,7 +64,7 @@ const en = {
     result: "result",
   },
   scrollEmbed: "Scroll the mockup",
-  buildInProgress: "Build in Progress",
+  buildInProgress: "build in progress",
 };
 
 export type Messages = typeof en;
@@ -128,7 +128,7 @@ const fr: Messages = {
     result: "résultat",
   },
   scrollEmbed: "Faire défiler la maquette",
-  buildInProgress: "En construction",
+  buildInProgress: "en construction",
 };
 
 const MESSAGES: Record<Locale, Messages> = { en, fr };
