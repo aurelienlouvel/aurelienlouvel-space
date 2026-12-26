@@ -88,7 +88,8 @@ de toute feature.
 - **Domaines** : `aurelienlouvel.com` (l'apex) est le domaine principal, celui qui sert le site et que citent
   les aperçus de lien (`metadataBase` dans `layout.tsx`). Il est enregistré chez Spaceship, comme l'ancien
   domaine principal `aurelienlouvel.space` et `oré.space` (renouvellement manuel à surveiller : le prix saute
-  dès la 2ᵉ année), et leur DNS est chez Vercel (nameservers `ns1.vercel-dns.com` et `ns2.vercel-dns.com`).
+  dès la 2ᵉ année). Le DNS du `.com` est chez Spaceship (A sur `@`, CNAME sur `www` et `staging`), celui des
+  deux `.space` chez Vercel (nameservers `ns1.vercel-dns.com` et `ns2.vercel-dns.com`).
   Les autres domaines redirigent (308, réglé dans Vercel → Settings → Domains, pas dans le code) :
   `www.aurelienlouvel.com`, `aurelienlouvel.space`, `www.aurelienlouvel.space`, `oré.space`, `www.oré.space`,
   `ore.today` et `www.ore.today` vers `aurelienlouvel.com` ; `staging.aurelienlouvel.space`,
