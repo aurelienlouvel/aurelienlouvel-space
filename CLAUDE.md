@@ -34,8 +34,8 @@ de toute feature.
 |---|---|---|---|
 | `main` | Base des features (branche par défaut GitHub) | | Le site tel que promu en production, sans la landing |
 | `development` | Intégration | `aurelienlouvel-space-git-development-ore.vercel.app` | Les features validées, avant le test d'ensemble |
-| `staging` | Pré-production | staging.aurelienlouvel.com (publique, non indexée) | Le site WIP (Next.js + Sanity), stable pour tester et montrer à d'autres personnes |
-| `production` | Live | aurelienlouvel.com (`www.aurelienlouvel.com`, `oré.space` et `ore.today` y redirigent) | Landing : la page Notion du portfolio actuel + un bouton vers le staging |
+| `staging` | Pré-production | staging.aurelienlouvel.space (publique, non indexée) | Le site WIP (Next.js + Sanity), stable pour tester et montrer à d'autres personnes |
+| `production` | Live | aurelienlouvel.space (`www.aurelienlouvel.space`, `oré.space` et `ore.today` y redirigent) | Landing : la page Notion du portfolio actuel + un bouton vers le staging |
 
 **Flux** :
 
@@ -43,8 +43,8 @@ de toute feature.
    `aurelienlouvel-space-git-<branche>-ore.vercel.app` (publique, partageable tout de suite).
 2. **PR vers `development`** (pas vers `main`, que GitHub propose par défaut) quand la feature est prête.
 3. **Promotion `development` → `staging`** quand l'ensemble est bon à tester et à montrer : merge, et c'est
-   sur `staging.aurelienlouvel.com`.
-4. **Promotion `staging` → `production`** une fois validé : merge, et c'est sur `aurelienlouvel.com`.
+   sur `staging.aurelienlouvel.space`.
+4. **Promotion `staging` → `production`** une fois validé : merge, et c'est sur `aurelienlouvel.space`.
 5. **`main` rattrape la release** : merge de `staging` dans `main` juste après l'étape 4.
 
 - **Une promotion est un merge commit** (`git merge --no-ff`, ou « Create a merge commit » sur GitHub), jamais
@@ -67,7 +67,7 @@ de toute feature.
   de release classique), `branch-flow.yml` passe à `main` ← `production` (sans `landing/*`) et les règles
   propres à la landing sortent de ce fichier.
 - **SEO** : le staging envoie `X-Robots-Tag: noindex, nofollow` (règle sur le domaine
-  `staging.aurelienlouvel.com` dans `next.config.ts`, donc sans effet sur `production`). Pas de `robots.txt`
+  `staging.aurelienlouvel.space` dans `next.config.ts`, donc sans effet sur `production`). Pas de `robots.txt`
   `Disallow` : il empêcherait les robots de lire le noindex. Le SEO (titre, description, icônes, `metadataBase`)
   vit dans `nextjs-app/src/app/layout.tsx`, l'aperçu de lien (OpenGraph, X) dans
   `nextjs-app/src/app/opengraph-image.png`, et `production` les reprend tels quels.
@@ -81,25 +81,25 @@ de toute feature.
   `main` s'est retrouvé dans `production` avec la PR #8). GitHub le refuse quand la source est protégée
   (`staging`), mais pas pour `development`, qu'aucun ruleset ne couvre : vigilance sur la PR `development` →
   `staging`. Ne pas suivre non plus le bandeau « Compare & pull request » de `production` ou `staging`.
-- **Vercel** : *Production Branch* = `production` ; `staging.aurelienlouvel.com` est lié à la branche
+- **Vercel** : *Production Branch* = `production` ; `staging.aurelienlouvel.space` est lié à la branche
   `staging` (Settings → Domains). Pas d'alias dans `vercel.json` : il laisserait n'importe quelle branche
   revendiquer un domaine. Chaque branche, `development` comprise, garde son URL de preview
   `aurelienlouvel-space-git-<branche>-ore.vercel.app`.
-- **Domaines** : `aurelienlouvel.com` (l'apex) est le domaine principal, celui qui sert le site et que citent
-  les aperçus de lien (`metadataBase` dans `layout.tsx`). Il est enregistré chez Spaceship, comme l'ancien
-  domaine principal `aurelienlouvel.space` et `oré.space` (renouvellement manuel à surveiller : le prix saute
-  dès la 2ᵉ année). Le DNS du `.com` est chez Spaceship (A sur `@`, CNAME sur `www` et `staging`), celui des
-  deux `.space` chez Vercel (nameservers `ns1.vercel-dns.com` et `ns2.vercel-dns.com`).
-  Les autres domaines redirigent (308, réglé dans Vercel, pas dans le code). `aurelienlouvel.space` va vers
-  `aurelienlouvel.com` par une règle de routage du projet (Vercel → CDN → Routing, `vercel routes list`), et
-  `www.aurelienlouvel.space`, `oré.space`, `www.oré.space`, `ore.today` et `www.ore.today` vont vers
-  `aurelienlouvel.space` (Settings → Domains), donc vers le `.com` en deux sauts. `www.aurelienlouvel.com`
-  redirige vers l'apex. Côté staging, `staging.aurelienlouvel.space`, `staging.oré.space`, `staging.ore.today`,
-  `preprod.ore.today` et `www.preprod.ore.today` vont vers `staging.aurelienlouvel.com`. Dans Vercel,
-  `oré.space` s'écrit en punycode, `xn--or-cja.space` (c'est ce que le navigateur envoie dans l'en-tête Host).
-  `ore.today` reste chez Vercel jusqu'au 1ᵉʳ mars 2027, sans renouvellement automatique.
-- **Garder `aurelienlouvel.space`** (domaine et zone DNS) : il porte les redirections des anciens liens, les
-  e-mails `@aurelienlouvel.space` (MX Spaceship) et le proxy PostHog `t.aurelienlouvel.space`.
+- **Domaines** : `aurelienlouvel.space` (l'apex) est le domaine principal, celui qui sert le site et que citent
+  les aperçus de lien (`metadataBase` dans `layout.tsx`). Il est enregistré chez Spaceship, comme `oré.space`
+  et `aurelienlouvel.com` (renouvellement manuel à surveiller : le prix saute dès la 2ᵉ année). Le DNS des deux
+  `.space` est chez Vercel (nameservers `ns1.vercel-dns.com` et `ns2.vercel-dns.com`), celui du `.com` chez
+  Spaceship (A sur `@`, CNAME sur `www` et `staging`). Les autres domaines redirigent (308, réglé dans Vercel,
+  pas dans le code) : `www.aurelienlouvel.space`, `oré.space`, `www.oré.space`, `ore.today` et `www.ore.today`
+  vers `aurelienlouvel.space` ; `staging.oré.space`, `staging.ore.today`, `preprod.ore.today` et
+  `www.preprod.ore.today` vers `staging.aurelienlouvel.space` (Settings → Domains). `aurelienlouvel.com` et
+  `staging.aurelienlouvel.com` vont vers leur équivalent en `.space` par deux règles de routage du projet
+  (Vercel → CDN → Routing, `vercel routes list`), et `www.aurelienlouvel.com` vers `aurelienlouvel.com`, donc
+  en deux sauts. Dans Vercel, `oré.space` s'écrit en punycode, `xn--or-cja.space` (c'est ce que le navigateur
+  envoie dans l'en-tête Host). `ore.today` reste chez Vercel jusqu'au 1ᵉʳ mars 2027, sans renouvellement
+  automatique.
+- **E-mail de contact** : `hey@aurelienlouvel.space` (bouton de la barre d'action), redirigé par Spaceship (MX
+  dans la zone DNS du `.space`). Le `.com` n'a pas d'entrée MX et ne reçoit rien.
 
 ## Commits
 

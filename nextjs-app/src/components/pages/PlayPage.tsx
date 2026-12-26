@@ -7,7 +7,7 @@ import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 
-// En production (aurelienlouvel.com, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
+// En production (aurelienlouvel.space, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
 // /play n'est pas encore montré : un texte à la place de la scène. Les previews (staging compris) et
 // le dev gardent /play entier.
 const PLAY_HIDDEN = process.env.VERCEL_ENV === "production";
