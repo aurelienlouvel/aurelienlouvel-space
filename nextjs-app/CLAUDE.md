@@ -42,6 +42,8 @@ src/
   la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
 - Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
   de langue recharge la page.
+- `/` redirige vers la langue choisie avec le sélecteur (cookie `locale`), sinon celle du navigateur ; les autres
+  URL gardent toujours leur langue.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe

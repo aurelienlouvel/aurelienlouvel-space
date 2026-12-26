@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import {
+  LOCALE_COOKIE,
   LOCALE_NAMES,
   LOCALES,
   localizePath,
@@ -63,6 +64,7 @@ export function LanguageSwitch() {
             aria-label={LOCALE_NAMES[l]}
             aria-current={active ? "true" : undefined}
             onClick={(event) => {
+              document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
               if (active) event.preventDefault();
               else posthog.capture("language_changed", { language: l });
             }}
