@@ -528,7 +528,7 @@ export const sectionType = defineType({
     prepare({title, blocks}: {title?: string; blocks?: unknown[]}) {
       const count = Array.isArray(blocks) ? blocks.length : 0
       return {
-        title: title ?? 'Section',
+        title: title || 'Untitled section',
         subtitle: `${count} block${count !== 1 ? 's' : ''}`,
       }
     },
@@ -543,8 +543,8 @@ export const sectionType = defineType({
     defineField({
       name: 'title',
       title: 'Title',
+      description: 'Optional: leave empty for a section without a heading.',
       type: 'string',
-      validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'blocks',
