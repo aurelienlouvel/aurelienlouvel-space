@@ -74,8 +74,8 @@ Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 partage `useCloseProject` avec la flèche de l'ActionBar), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
-La langue y est repliée derrière une icône (`nav/LanguageMenu`), sous la table des matières, ou à côté de la croix
-en mobile ; les deux menus partagent `nav/HoverMenu`. Les autres pages gardent `nav/LanguageSwitch`.
+La langue y est repliée derrière une icône (`nav/LanguageMenu`), à côté de la croix ; elle et la table des matières
+partagent `nav/HoverMenu`. Les autres pages gardent `nav/LanguageSwitch`.
 
 ### Fetches Sanity typés
 ```ts

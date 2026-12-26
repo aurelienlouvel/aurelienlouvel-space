@@ -29,11 +29,7 @@ export default function ProjectLayout({
     >
       <PageShell restore="top">
         <div className="absolute top-5 right-5 z-10 flex items-center gap-2 sm:top-10 sm:right-10">
-          {/* En mobile, sans table des matières, la langue est à côté de la croix. */}
-          <LanguageMenu
-            className="sm:hidden"
-            triggerClassName="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400"
-          />
+          <LanguageMenu />
           <CloseProjectButton />
         </div>
         <main className="w-full bg-white rounded-t-2xl">

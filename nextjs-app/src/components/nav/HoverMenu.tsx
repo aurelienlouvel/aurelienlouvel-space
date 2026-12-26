@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Menu discret au bord droit de la page : un déclencheur qui s'ouvre en carte au
  * survol (au toucher ou au clavier aussi), à sa place, et se range quand on le
  * quitte. `align` dit vers où la carte grandit : `end` vers le haut, `start`
- * vers le bas, pour que deux menus empilés ne se recouvrent pas.
+ * vers le bas.
  */
 export function HoverMenu({
   label,
@@ -16,7 +16,6 @@ export function HoverMenu({
   align,
   triggerClassName,
   contentClassName,
-  className,
   children,
 }: {
   label: string;
@@ -24,14 +23,13 @@ export function HoverMenu({
   align: "start" | "end";
   triggerClassName?: string;
   contentClassName?: string;
-  className?: string;
   children: (close: () => void) => ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
 
   return (
-    <nav ref={ref} aria-label={label} className={className}>
+    <nav ref={ref} aria-label={label}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           openOnHover

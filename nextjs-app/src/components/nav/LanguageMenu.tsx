@@ -8,21 +8,14 @@ import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/locale";
 
 /** Choix de la langue replié derrière une icône (pages projet). */
-export function LanguageMenu({
-  triggerClassName,
-  className,
-}: {
-  triggerClassName?: string;
-  className?: string;
-}) {
+export function LanguageMenu() {
   const locale = useLocale();
   const label = useMessages().language;
   return (
     <HoverMenu
       label={label}
       align="start"
-      className={className}
-      triggerClassName={triggerClassName}
+      triggerClassName="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400"
       contentClassName="w-40"
       trigger={<HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />}
     >

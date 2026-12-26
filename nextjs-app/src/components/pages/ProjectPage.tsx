@@ -15,7 +15,6 @@ import { ProjectMediaBlock } from "@/components/blocks/ProjectMediaBlock";
 import { MatesBlock } from "@/components/blocks/MatesBlock";
 import { ContentRenderer } from "@/components/blocks/ContentRenderer";
 import { ProjectPageClient } from "@/components/layout/ProjectPageClient";
-import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { ReadingTime } from "@/components/project/ReadingTime";
 import { TableOfContents } from "@/components/project/TableOfContents";
 import { getTocEntries } from "@/lib/sections";
@@ -67,15 +66,13 @@ export async function ProjectPage({
         title={project.title}
         redirectUrl={project.redirectUrl}
       />
-      {/* Au bord droit : la table des matières, et la langue juste dessous. */}
-      <div className="fixed top-1/2 right-10 z-10 hidden -translate-y-1/2 flex-col items-end gap-1 sm:flex">
+      <div className="fixed top-1/2 right-10 z-10 hidden -translate-y-1/2 sm:block">
         <TableOfContents
           entries={getTocEntries(project.content).map((entry) => ({
             ...entry,
             icon: <Icon name={entry.icon} size={16} strokeWidth={1.8} />,
           }))}
         />
-        <LanguageMenu triggerClassName="-mr-px rounded-lg py-3 pl-4 text-stone-400" />
       </div>
 
       <div className="px-4 sm:px-16 py-8 sm:py-12">
