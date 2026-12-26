@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Geist_Mono } from "next/font/google";
-import "./globals.css";
+import "@/app/globals.css";
 import { ActionBar } from "@/components/nav/ActionBar";
 import { ActionBarProvider } from "@/contexts/ActionBarContext";
 import { ScrollInit } from "@/components/ScrollInit";
 import { BodyTheme } from "@/components/BodyTheme";
 import { AnimatedTitle } from "@/components/AnimatedTitle";
+import { LanguageSwitch } from "@/components/nav/LanguageSwitch";
+import { LocaleProvider } from "@/i18n/LocaleContext";
+import type { Locale } from "@/i18n/locale";
+import { getMessages } from "@/i18n/messages";
 import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
 
 const neueMontreal = localFont({
-  src: "./fonts/PPNeueMontreal-Variable.ttf",
+  src: "../../app/fonts/PPNeueMontreal-Variable.ttf",
   variable: "--font-sans",
   weight: "100 900",
 });
@@ -41,25 +45,35 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+/**
+ * Le document commun à toutes les langues. Chaque langue a son propre layout racine
+ * (`app/(en)`, `app/(fr)`), pour que `<html lang>` soit juste dès le rendu serveur :
+ * passer de l'une à l'autre recharge donc la page.
+ */
+export function RootShell({
+  locale,
   children,
 }: {
+  locale: Locale;
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}>
+    <html lang={locale} className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}>
       <body className="min-h-dvh bg-white text-foreground">
         <BodyTheme />
-        <AnimatedTitle />
-        <ActionBarProvider>
-          <PlayHostProvider>
-            <ScrollInit />
-            {children}
-            {/* Scène 3D de /play : montée une seule fois, gardée en vie entre les pages. */}
-            <PlayCanvasHost />
-            <ActionBar />
-          </PlayHostProvider>
-        </ActionBarProvider>
+        <AnimatedTitle available={getMessages(locale).available} />
+        <LocaleProvider locale={locale}>
+          <ActionBarProvider>
+            <PlayHostProvider>
+              <ScrollInit />
+              {children}
+              {/* Scène 3D de /play : montée une seule fois, gardée en vie entre les pages. */}
+              <PlayCanvasHost />
+              <LanguageSwitch />
+              <ActionBar />
+            </PlayHostProvider>
+          </ActionBarProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

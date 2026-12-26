@@ -402,14 +402,17 @@ body.body-project {
 }
 
 /* ActionBar — flotte au-dessus, jamais animée par les transitions de page. */
-::view-transition-group(action-bar) {
+::view-transition-group(action-bar),
+::view-transition-group(language-switch) {
     animation: none !important;
     z-index: 100;
 }
-::view-transition-old(action-bar) {
+::view-transition-old(action-bar),
+::view-transition-old(language-switch) {
     display: none;
 }
-::view-transition-new(action-bar) {
+::view-transition-new(action-bar),
+::view-transition-new(language-switch) {
     animation: none;
 }
 
