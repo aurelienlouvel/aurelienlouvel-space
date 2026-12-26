@@ -1,16 +1,15 @@
 /**
  * DA « Pixels » — le langage visuel de /play, partagé par toutes les interfaces
- * concernées (loader, navigation, side panel, curseur, éclats du canvas).
+ * concernées (loader, navigation, side panel, curseur).
  *
- * - Forme : des carrés aux coins à peine adoucis, rien d'autre (`DA_RADIUS` vaut 0.16 ;
- *   le debug va du carré net, 0, au rond, 0.5). Ni rectangles de formats variés, ni
+ * - Forme : des carrés aux coins à peine adoucis, rien d'autre (`DA_RADIUS` vaut 0.16 ). Ni rectangles de formats variés, ni
  *   dégradé à l'intérieur d'un pixel.
  * - Matière : un aplat net. Une couleur unie par pixel, sans flou, sans verre
  *   translucide, sans bord fondu. Un pixel éteint est blanc.
  * - Irisation : la pastille « play » de la nav et le loader n'ont que des pixels très
  *   pâles (à peine opaques), dans les reflets de la vague de survol des cartes
- *   (`daIrid`, le même cosinus pastel que le shader d'`ArtifactPlane`). Un réglage les
- *   ramène au gris neutre (`da.navIrid`, `da.loaderIrid` à 0).
+ *   (`daIrid`, le même cosinus pastel que la bande holographique des PNG). Un réglage les
+ *   ramène au gris neutre (`--da-nav-irid`, `--ld-irid` à 0).
  * - Couleur : le dégradé naît ENTRE les pixels voisins (`daGradientAt`) : côte à
  *   côte, ils glissent d'une teinte à sa voisine du spectre pastel. On n'en montre
  *   qu'une fenêtre courte à la fois (`DA_WINDOW`), jamais tout le spectre d'un coup.
@@ -19,16 +18,14 @@
  *   média) ; le spectre ci-dessous n'y sert que de repli.
  * - Mouvement : des pixels qui s'allument puis redeviennent blancs. Une vague balaie
  *   la pastille de la nav au survol et la page entière pendant le chargement ; une
- *   bande blanche, un peu irisée, traverse les cartes au survol ; dans le coin bas
+ *   bande holographique traverse les PNG au survol ; dans le coin bas
  *   droit du panneau, le nombre de pixels et leurs couleurs varient lentement, sur
  *   une grille dont les cases ne bougent pas.
  */
 
 /**
  * Rayon des coins d'un pixel, en fraction de son côté (0 = carré net, 0.5 = rond).
- * La même valeur vit dans `globals.css` (`--da-radius`, en pourcentage : 16 %, pour le
- * CSS pur et le loader qui s'affiche avant le canvas) ; le debug de /play (Style) la
- * règle en direct.
+ * La même valeur vit dans `globals.css` (`--da-radius`, en pourcentage : 16 %).
  */
 export const DA_RADIUS = 0.16;
 
@@ -112,7 +109,7 @@ export function daGradientRgb(x: number, from = 0): RGB3 {
 }
 
 /**
- * Les reflets de la vague de survol des cartes (`ArtifactPlane`, `vec3 hue`) : un cosinus
+ * Les reflets de la vague de survol des cartes (`.play-holo` dans `globals.css`) : un cosinus
  * pastel par canal, décalés d'un tiers de tour. `phase` en tours (de période 1) : la
  * pastille, le loader et le panneau le parcourent avec leurs propres phases, sans en
  * dériver d'une autre palette.

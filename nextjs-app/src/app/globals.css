@@ -425,7 +425,7 @@ body.body-project {
 /* Coins lissés façon Apple (« squircle ») sur tous les éléments arrondis.
    --da-corner-k pilote l'exposant : 1 = arc de cercle, 2 = squircle complet ;
    1.2 correspond à un lissage de 12 % (lissage léger : un exposant fort fait paraître
-   les coins moins arrondis). Le debug de /play le règle en direct. */
+   les coins moins arrondis). */
 @supports (corner-shape: squircle) {
   * {
     corner-shape: superellipse(var(--da-corner-k, 1.2));
@@ -440,7 +440,7 @@ body.body-project {
 }
 
 /* ── DA « Pixels » (cf. src/lib/da.ts) ─────────────────────────────────────
-   Des carrés plats et nets (le debug peut arrondir leurs coins), une couleur unie
+   Des carrés plats et nets, une couleur unie
    chacun, sans flou ni bord fondu : les pixels s'allument puis redeviennent blancs.
    Animations limitées à transform/opacity, composées sur le GPU et fluides même quand
    le thread principal charge les textures. */
@@ -452,17 +452,16 @@ body.body-project {
   --da-apricot: #ffd6a0;
   --da-ink: #4a6cff;
   /* Rayon des coins d'un pixel, en fraction de son côté (DA_RADIUS dans lib/da.ts :
-     0.16, soit 16 % ; le debug de /play l'écrase en direct). */
+     0.16, soit 16 %). */
   --da-radius: 16%;
   /* Pastille « play » : irisation (0 = gris neutre, 1 = les reflets de la vague de survol des
      cartes) et force du champ au repos et de la vague, déjà multipliées par le gain que
-     l'irisation rend aux reflets (daIridGain). Les mêmes valeurs que DA_DEFAULTS : la
-     pastille s'affiche avant que le canvas écrive les siennes. */
+     l'irisation rend aux reflets (daIridGain). */
   --da-nav-irid: 0;
   --da-nav-rest: 1;
   --da-nav-wave: 1;
   /* Loader : irisation et force de la vague (gain des reflets compris), comme pour la
-     pastille : il s'affiche avant que le canvas écrive les valeurs du debug. */
+     pastille. */
   --ld-irid: 0;
   --ld-strength: 1;
 }
@@ -567,17 +566,18 @@ body.body-project {
 
 /* Panel : une forme tramée de gros carrés dans le coin bas droit. Les cases ne bougent pas :
    PanelPixels (JS) écrit à chaque image l'opacité et la couleur de chacune, car leur nombre et
-   leurs couleurs vivent (pixelFrame). Reste en CSS : la taille d'une case (--pg-size, debug), le
+   leurs couleurs vivent (pixelFrame). Reste en CSS : la taille d'une case (--pg-size), le
    rayon (--da-radius) et l'apparition du champ. Une case part éteinte, du rose de la DA, tant
    que la boucle ne lui a rien écrit ; sous prefers-reduced-motion, la boucle fige le champ. */
 
-/* Pas de « to » : l'apparition finit sur l'opacité du champ (celle du debug), au lieu de la
+/* Pas de « to » : l'apparition finit sur l'opacité du champ, au lieu de la
    figer à 1. */
 @keyframes pg-fade-in {
   from { opacity: 0; }
 }
 
 .pg-field {
+  opacity: 0.9;
   animation: pg-fade-in 0.9s ease-out both;
 }
 
@@ -592,6 +592,7 @@ body.body-project {
   .da-drift,
   .da-field-hover .da-cell,
   .pg-field {
+  opacity: 0.9;
     animation: none;
   }
 
@@ -651,23 +652,6 @@ body.body-project {
     .font-black {
         --font-wght: 900;
     }
-    .leva-custom-scroll {
-        scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-    }
-    .leva-custom-scroll::-webkit-scrollbar {
-        width: 5px;
-    }
-    .leva-custom-scroll::-webkit-scrollbar-track {
-        background: transparent;
-    }
-    .leva-custom-scroll::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.18);
-        border-radius: 4px;
-    }
-    .leva-custom-scroll::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.35);
-    }
 }
 
 /* Curseurs de /play : des SVG dans /public/cursors (flèche, main, poing, I-beam).
@@ -701,36 +685,151 @@ html[data-play]
 }
 
 /* Sur /play, le curseur est dessiné par PlayCursor (il s'incline, grossit au survol
-   et rétrécit au clic) : le curseur natif est masqué tant qu'il est actif, sauf
-   sur le panneau de debug. L'attribut est posé par PlayCursor. */
+   et rétrécit au clic) : le curseur natif est masqué tant qu'il est actif.
+   L'attribut est posé par PlayCursor. */
 html[data-play-cursor],
 html[data-play-cursor] * {
   cursor: none !important;
 }
-html[data-play-cursor] #leva__root,
-html[data-play-cursor] #leva__root * {
-  cursor: auto !important;
+
+/* ── /play : le plan de PNG (cf. components/play/play-engine.ts) ───────────── */
+.play-surface {
+  position: fixed;
+  inset: 0;
+  /* clip et non hidden : le focus clavier ne peut pas faire défiler le plan. */
+  overflow: clip;
+  background-color: #fff;
+  touch-action: none;
+  user-select: none;
 }
 
-/* Debug de /play : les libellés des réglages passent à la ligne au lieu d'être coupés
-   par « … » (certains font plus de 500 px). Hors `@layer` exprès : les styles de Leva
-   n'y sont pas, et seul un style hors couche passe devant les leurs. */
-#leva__root label {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.3;
+.play-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
 
-/* Les couleurs du dégradé du side panel de /play s'animent entre deux médias. */
-@property --panel-c1 {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: rgb(255 255 255);
+.play-sticker {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  isolation: isolate;
+  outline: none;
 }
-@property --panel-c2 {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: rgb(255 255 255);
+.play-sticker > img,
+.play-sticker > video {
+  max-width: none;
+  transition: opacity 0.32s ease-out, filter 0.35s ease-out;
+}
+.play-sticker:focus-visible {
+  outline: 3px solid var(--color-main-500);
+  outline-offset: 10px;
+  border-radius: 12px;
+}
+.play-sticker[data-hovered] {
+  z-index: 1;
+}
+.play-sticker[data-hovered] > img,
+.play-sticker[data-focused] > img {
+  filter: drop-shadow(0 18px 22px rgb(24 24 27 / 0.16));
+}
+.play-sticker[data-focused] {
+  z-index: 2;
+}
+/* PNG ouvert : les autres s'effacent, il ne reste que lui et le fond de points. */
+.play-surface[data-open] .play-sticker:not([data-focused]) > :is(img, video) {
+  opacity: 0;
+}
+
+/* La bande holographique : découpée à la forme du PNG (masque), elle le traverse au
+   survol (`shine` dans le moteur). Les teintes sont celles de `daIrid`. */
+.play-holo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  /* Éclaire les zones foncées, teinte les claires : la bande reste vive sur tout PNG. */
+  mix-blend-mode: hard-light;
+}
+.play-holo > span {
+  position: absolute;
+  inset: -10% -60%;
+  transform: translateX(-100%);
+  /* Un cœur blanc qui brille, posé sur un arc-en-ciel franc. */
+  background:
+    linear-gradient(110deg, transparent 43%, rgb(255 255 255 / 0.9) 50%, transparent 57%),
+    linear-gradient(
+      110deg,
+      transparent 18%,
+      rgb(255 50 170 / 0.75) 28%,
+      rgb(255 120 40 / 0.85) 36%,
+      rgb(255 225 40 / 0.9) 43%,
+      rgb(60 255 170 / 0.9) 53%,
+      rgb(40 190 255 / 0.88) 61%,
+      rgb(130 90 255 / 0.8) 69%,
+      rgb(255 70 210 / 0.55) 77%,
+      transparent 86%
+    );
+}
+
+/* Fondus sur les bords (--fade, posé par le moteur) : le plan se perd dans le blanc.
+   Plusieurs arrêts pour une courbe douce, sans bord visible. */
+.play-fade {
+  --white-0: rgb(255 255 255);
+  --white-1: rgb(255 255 255 / 0.82);
+  --white-2: rgb(255 255 255 / 0.45);
+  --white-3: rgb(255 255 255 / 0.14);
+  --white-4: rgb(255 255 255 / 0);
+  --ramp: var(--white-0) 0, var(--white-1) calc(var(--fade) * 0.25), var(--white-2) calc(var(--fade) * 0.52),
+    var(--white-3) calc(var(--fade) * 0.78), var(--white-4) var(--fade);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--ramp)),
+    linear-gradient(to left, var(--ramp)),
+    linear-gradient(to bottom, var(--ramp)),
+    linear-gradient(to top, var(--ramp));
+}
+
+/* Le trait qui relie le PNG ouvert à sa modale. Au-dessus de la modale (z-30) pour que
+   ses deux bouts soient posés dessus. */
+.play-line {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.play-line path {
+  fill: none;
+  stroke-linecap: round;
+}
+.play-line [data-line] {
+  stroke: rgb(24 24 27);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+}
+.play-line [data-pulse] {
+  stroke-width: 5;
+  stroke-dasharray: 0.25 3;
+  opacity: 0;
+}
+.play-line rect {
+  fill: #fff;
+  stroke: rgb(24 24 27);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-sticker > img,
+  .play-sticker > video {
+    transition: none;
+  }
 }

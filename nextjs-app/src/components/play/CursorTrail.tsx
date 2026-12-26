@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { daGradientAt, daPingPong } from "@/lib/da";
-import type { PlayDebugRef } from "./PlayCanvas";
+import { DA_RADIUS, daGradientAt, daPingPong } from "@/lib/da";
 
 type Particle = {
   x: number;
@@ -16,8 +15,10 @@ type Particle = {
   life: number;
 };
 
-/** Distance (px) entre deux pixels de la traînée à intensité 1. */
-const BASE_SPACING = 14;
+/** Distance parcourue (px) entre deux pixels de la traînée. */
+const SPACING = 23;
+/** Durée de vie moyenne d'un pixel (ms). */
+const LIFE_MS = 160;
 const MAX_PARTICLES = 36;
 /** Durée (ms) d'un aller-retour du dégradé dans la fenêtre du spectre. */
 const GRADIENT_PERIOD = 8000;
@@ -26,10 +27,9 @@ const GRADIENT_PERIOD = 8000;
  * Légère traînée de pixels derrière le curseur : de petits carrés nets et unis, sans
  * flou, dont la couleur dérive lentement le long du dégradé de la DA (ciel → lilas →
  * rose) : d'un pixel au suivant, la teinte glisse. Dessinée sur un canvas 2D qui ne
- * tourne que tant qu'il reste des particules, donc gratuit au repos. Intensité
- * réglable (0 = coupée) dans le debug, onglet global.
+ * tourne que tant qu'il reste des particules, donc gratuit au repos.
  */
-export function CursorTrail({ debug }: { debug: PlayDebugRef }) {
+export function CursorTrail() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -71,9 +71,8 @@ export function CursorTrail({ debug }: { debug: PlayDebugRef }) {
         const y = Math.round(p.y / 2) * 2 - s / 2;
         ctx.globalAlpha = Math.pow(1 - f, 1.3) * 0.75;
         ctx.fillStyle = p.color;
-        // Le rayon des pixels de la DA (0.16 par défaut ; à 0, ou sans `roundRect` dans
-        // le navigateur, un carré net).
-        const radius = Math.min(s / 2, s * debug.current.da.pixelRadius);
+        // Le rayon des pixels de la DA (sans `roundRect` dans le navigateur, un carré net).
+        const radius = Math.min(s / 2, s * DA_RADIUS);
         if (radius > 0.25 && ctx.roundRect) {
           ctx.beginPath();
           ctx.roundRect(x, y, s, s, radius);
@@ -104,24 +103,21 @@ export function CursorTrail({ debug }: { debug: PlayDebugRef }) {
         size: 2 * (2 + Math.floor(Math.random() * 3)),
         color: daGradientAt(along),
         born: now,
-        life: (debug.current.camera.cursorTrailLife ?? 320) * (0.75 + Math.random() * 0.5),
+        life: LIFE_MS * (0.75 + Math.random() * 0.5),
       });
     }
 
     function onMove(e: PointerEvent) {
       if (e.pointerType !== "mouse") return;
-      const amount = debug.current.camera.cursorTrail;
-      if (amount <= 0.01) return;
       const now = performance.now();
       if (!Number.isNaN(lastX)) {
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         const dist = Math.hypot(dx, dy);
-        const spacing = BASE_SPACING / (0.4 + amount);
         carry += dist;
-        // Un pixel tous les `spacing` px parcourus, posés le long du trajet.
-        while (carry >= spacing) {
-          carry -= spacing;
+        // Un pixel tous les `SPACING` px parcourus, posés le long du trajet.
+        while (carry >= SPACING) {
+          carry -= SPACING;
           const t = dist > 0 ? 1 - carry / dist : 1;
           spawn(lastX + dx * t, lastY + dy * t, now);
         }
@@ -149,7 +145,7 @@ export function CursorTrail({ debug }: { debug: PlayDebugRef }) {
       window.removeEventListener("resize", resize);
       document.removeEventListener("pointerleave", onLeave);
     };
-  }, [debug]);
+  }, []);
 
   return (
     <canvas

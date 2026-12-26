@@ -20,11 +20,12 @@ export const artifactType = defineType({
   preview: {
     select: {
       title: 'title',
+      playImage: 'playImage',
       media: 'gallery.0.image',
     },
-    prepare({title, media}: {title?: string; media?: unknown}) {
+    prepare({title, playImage, media}: {title?: string; playImage?: unknown; media?: unknown}) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return {title: title ?? 'Untitled artifact', media: media as any}
+      return {title: title ?? 'Untitled artifact', media: (playImage ?? media) as any}
     },
   },
   fields: [
@@ -53,6 +54,14 @@ export const artifactType = defineType({
       title: 'Organisation',
       type: 'reference',
       to: [{type: 'organisation'}],
+    }),
+    defineField({
+      name: 'playImage',
+      title: 'PNG for /play',
+      description:
+        'Cut-out image (transparent background) placed on the /play playground. Without it, the first gallery media is shown as a card.',
+      type: 'image',
+      options: {accept: 'image/png,image/webp,image/avif'},
     }),
     defineField({
       name: 'gallery',

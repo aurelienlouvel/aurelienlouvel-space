@@ -2,7 +2,24 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import type { PlayDebugRef, PlayRuntimeRef } from "./PlayCanvas";
+
+/** Réglages du curseur dessiné. */
+const CURSOR = {
+  /** Taille de la flèche (px). */
+  size: 46,
+  /** Inclinaison maximale (degrés), et la vitesse (px/s) qui en donne ~76 %. */
+  rotate: 23,
+  tiltSpeedRef: 200,
+  /** Part de la vitesse verticale (négatif : descendre incline vers la gauche). */
+  tiltVertical: -1,
+  /** Ressort d'inclinaison : fréquence (rad/s) et amortissement (1 = sans rebond). */
+  tiltFrequency: 60,
+  tiltDamping: 1.4,
+  /** Échelle au survol d'un PNG, pendant le clic, et vitesse du changement (par seconde). */
+  hoverScale: 1.35,
+  pressScale: 0.78,
+  scaleSpeed: 16,
+} as const;
 
 /** Point actif de la flèche dans default.svg (32px) : la pointe. */
 const HOTSPOT = { x: 4, y: 2 };
@@ -23,23 +40,16 @@ const SPRING_STEP = 1 / 240;
  *
  * - s'incline selon la vitesse du pointeur (vers la droite → horaire), puis
  *   revient droite dès qu'il s'arrête ;
- * - grossit au survol d'un artifact, rétrécit pendant le clic.
+ * - grossit au survol d'un PNG, rétrécit pendant le clic.
  *
  * Il est rendu dans <body> et non dans la surface de /play : cette surface est
  * un contexte d'empilement (`fixed`), donc rien de ce qu'elle contient, pas même
  * un z-index énorme, ne passerait devant la barre de navigation.
  *
  * Seule la souris est concernée (le tactile n'a pas de curseur). Le curseur
- * natif est masqué via `html[data-play-cursor]` (cf. globals.css) et revient
- * sur le panneau de debug.
+ * natif est masqué via `html[data-play-cursor]` (cf. globals.css).
  */
-export function PlayCursor({
-  debug,
-  runtime,
-}: {
-  debug: PlayDebugRef;
-  runtime: PlayRuntimeRef;
-}) {
+export function PlayCursor({ isHovering }: { isHovering: () => boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLImageElement>(null);
 
@@ -53,7 +63,6 @@ export function PlayCursor({
     let x = -100;
     let y = -100;
     let seen = false;
-    let overUi = false;
     let pressed = false;
     let tilt = 0;
     let tiltRate = 0;
@@ -66,7 +75,6 @@ export function PlayCursor({
       x = e.clientX;
       y = e.clientY;
       seen = true;
-      overUi = e.target instanceof Element && Boolean(e.target.closest("#leva__root"));
       trail.push({ t: e.timeStamp, x, y });
     }
     function onDown(e: PointerEvent) {
@@ -83,11 +91,11 @@ export function PlayCursor({
     function tick(now: number) {
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
-      const cfg = debug.current.cursor;
+      const cfg = CURSOR;
       const root = document.documentElement;
 
       // Curseur natif masqué tant que le personnalisé est actif et visible.
-      const custom = cfg.enabled && seen && !overUi;
+      const custom = seen;
       if (custom !== root.hasAttribute("data-play-cursor")) {
         root.toggleAttribute("data-play-cursor", custom);
       }
@@ -128,10 +136,8 @@ export function PlayCursor({
         tiltRate = 0;
       }
 
-      // Échelle : grossit au survol d'un artifact, rétrécit au clic.
-      const rc = runtime.current;
-      const hovering = rc.transition.phase === "idle" && rc.hovered !== null;
-      const targetScale = pressed ? cfg.pressScale : hovering ? cfg.hoverScale : 1;
+      // Échelle : grossit au survol d'un PNG, rétrécit au clic.
+      const targetScale = pressed ? cfg.pressScale : isHovering() ? cfg.hoverScale : 1;
       scale += (targetScale - scale) * (1 - Math.exp(-dt * cfg.scaleSpeed));
 
       const unit = cfg.size / SOURCE_SIZE;
@@ -161,7 +167,7 @@ export function PlayCursor({
       document.removeEventListener("pointerleave", onLeave);
       document.documentElement.removeAttribute("data-play-cursor");
     };
-  }, [debug, runtime]);
+  }, [isHovering]);
 
   if (typeof document === "undefined") return null;
   return createPortal(

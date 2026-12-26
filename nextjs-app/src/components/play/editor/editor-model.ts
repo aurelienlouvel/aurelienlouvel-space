@@ -21,13 +21,15 @@ export type EditorMedia = {
   src: string;
   thumb: string;
   ratio: number;
+  /** PNG détouré : ni cadre ni coins. */
+  cutout: boolean;
 };
 
 export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
   return artifacts.map((a) => {
     const m = resolveArtifactMedia(a);
     if (m.kind === "video") {
-      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio: m.ratio };
+      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio: m.ratio, cutout: false };
     }
     return {
       id: a._id,
@@ -36,6 +38,7 @@ export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
       src: m.ref ? buildImageUrl(m.ref, null, null, null, { width: 1000 }) : "",
       thumb: m.ref ? buildImageUrl(m.ref, null, null, null, { width: 120 }) : "",
       ratio: m.ratio,
+      cutout: m.cutout,
     };
   });
 }
@@ -114,8 +117,7 @@ export function reorderItem(
 
 /**
  * Le placement automatique actuel, ramené dans un carré : point de départ de
- * l'éditeur pour ne pas tout poser à la main. Chargé à la demande (il tire
- * three avec lui).
+ * l'éditeur pour ne pas tout poser à la main. Chargé à la demande.
  */
 export async function compositionFromAutoLayout(
   media: EditorMedia[],

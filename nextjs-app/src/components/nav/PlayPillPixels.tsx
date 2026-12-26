@@ -8,7 +8,7 @@ const COLS = 12;
 const HOVER_COLS = 5;
 /** Lignes : à 0.5rem par pixel, quatre rangées tiennent dans les 44 px de la pastille. */
 const ROWS = 4;
-/** L'écart entre deux pixels (rem) ; leur côté vient de `--da-cell` (0.5rem, réglé par le debug). */
+/** L'écart entre deux pixels (rem) ; leur côté vient de `--da-cell` (0.5rem par défaut). */
 const GAP = 0.125;
 /** De combien (en tours de la palette) la teinte change d'une rangée à la suivante. */
 const ROW_SHIFT = 0.07;
@@ -102,7 +102,7 @@ function Field({ className, cols, cells }: { className: string; cols: number; ce
 
 /**
  * Le fond de la pastille « play » : un champ de carrés à peine opaques, dans les reflets
- * irisés de la vague de survol des cartes (le debug les ramène au gris neutre, `da.navIrid`
+ * irisés de la vague de survol des cartes (ramenés au gris neutre par `--da-nav-irid`
  * à 0) ; les autres cases sont blanches. La pastille reste légère.
  *
  * - /play actif : le champ défile lentement vers la droite, en continu et sans
