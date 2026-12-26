@@ -169,7 +169,7 @@ export function ActionBar() {
 
   const handleCopy = () => {
     posthog.capture("contact_email_copied", { source: "action_bar" });
-    navigator.clipboard.writeText("louvel.aurelien.pro@gmail.com");
+    navigator.clipboard.writeText("hey@aurelienlouvel.space");
     if (timerRef.current) clearTimeout(timerRef.current);
     const rotate = lastRotateRef.current === -2 ? 2 : -2;
     lastRotateRef.current = rotate;
