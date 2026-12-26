@@ -23,7 +23,6 @@ import {
 } from "@/sanity/queries";
 import {
   getAppleMusicPlaylistTracks,
-  getBggEntries,
   getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
@@ -38,6 +37,7 @@ import { TimelineGroup } from "@/components/blocks/TimelineGroup";
 import { TimelineSection } from "@/components/blocks/TimelineEntry";
 import { ToolGroups } from "@/components/blocks/ToolGroups";
 import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
+import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
 import { ResumeDownload } from "@/components/ResumeDownload";
@@ -87,6 +87,31 @@ function defaultVideoGameIcon(name: string | null) {
   if (key === "tft" || key.includes("teamfight")) return TFT_ICON;
   return null;
 }
+
+// Board games card, favorite first. Box shots served by the publishers:
+// Hanabi in its current cardboard box (Cocktail Games, 2023), already cut out,
+// and Sky Team (Scorpion Masqué), cut out of its white background here.
+const BOARD_GAMES: BoardGame[] = [
+  {
+    name: "Hanabi",
+    imageUrl:
+      "https://www.cocktailgames.com/wp-content/uploads/2023/08/HANABI-new-format.png",
+    aspect: 972 / 1024,
+  },
+  {
+    name: "Sky Team",
+    imageUrl:
+      "https://shop.scorpionmasque.com/cdn/shop/files/SkyTeamBox.jpg?width=900",
+    aspect: 537 / 817,
+    cutout: {
+      width: 167.6,
+      left: -33.9,
+      top: -4.8,
+      clipPath:
+        "polygon(20.4% 6.1%, 27.6% 4.6%, 79.7% 7.8%, 78.9% 87.1%, 27.8% 95%, 21.1% 91%)",
+    },
+  },
+];
 
 const FAVORITES_KIND = {
   storyFavoriteApps: "apps",
@@ -236,30 +261,15 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         })),
       };
     }
-    case "storyBgg": {
-      // Collage is a fixed 5-slot "pentagon" (2 3 / 1 / 4 5 — see BGG_SLOTS
-      // in StoryCard.tsx). BGG's own "Top 10" is the hard ceiling on how
-      // many ranked picks even exist, and not every pick actually
-      // cross-references to a piece of cover art (see getBggEntries's
-      // "best-effort enrichment" comment) — so this asks for the full top
-      // 10, drops whichever picks came back with no art, then takes the
-      // best 5 of what's left, instead of asking for exactly 5 and silently
-      // showing fewer whenever one of them has none.
-      const entries = await getBggEntries(story.username, 10);
-      const withArt = entries.filter((entry) => entry.imageUrl).slice(0, 5);
+    case "storyBgg":
+      // The Sanity item only sets the label and icon; the games are picked by
+      // oré, not read from BoardGameGeek anymore.
       return {
-        type: "bgg",
+        type: "boardGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: withArt.map((entry) => ({
-          gameName: entry.gameName ?? null,
-          yearPublished: entry.yearPublished ?? null,
-          rating: entry.rating ?? null,
-          imageUrl: entry.imageUrl ?? null,
-          gameUrl: entry.gameUrl ?? null,
-        })),
+        games: BOARD_GAMES,
       };
-    }
     case "storyFavoriteApps":
     case "storyFavoriteFoundries":
     case "storyFavoriteBrands": {
