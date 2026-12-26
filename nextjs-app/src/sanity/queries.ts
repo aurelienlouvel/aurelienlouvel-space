@@ -201,7 +201,7 @@ export type Block =
 
 export type ContentSection = {
   _key: string;
-  title: string;
+  title: string | null;
   icon: string | null;
   blocks: Block[] | null;
 };
