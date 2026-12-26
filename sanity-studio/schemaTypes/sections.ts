@@ -76,6 +76,21 @@ export const blockMedia = defineType({
   },
   fields: [
     defineField({
+      name: 'layout',
+      title: 'Layout',
+      description: 'Auto: 2 side by side, 3 as one large + two stacked. Row: every item on one line, same height.',
+      type: 'string',
+      options: {
+        list: [
+          {title: 'Auto', value: 'auto'},
+          {title: 'Row', value: 'row'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'auto',
+    }),
+    defineField({
       name: 'items',
       title: 'Items',
       type: 'array',

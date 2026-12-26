@@ -349,6 +349,26 @@ function DuoLayout({ items, W }: { items: [MediaItem, MediaItem]; W: number }) {
   );
 }
 
+// ─── Layout ligne — N médias côte à côte, même hauteur ───────────────────────
+//
+//  Généralise DuoLayout : wi = ri × h, Σ wi + (n-1)·GAP = W
+//  donc h = (W - (n-1)·GAP) / Σ ri
+//
+function RowLayout({ items, W }: { items: MediaItem[]; W: number }) {
+  const ratios = items.map(nativeRatio);
+  const h = (W - (items.length - 1) * GAP) / ratios.reduce((a, b) => a + b, 0);
+
+  return (
+    <div className="flex" style={{ gap: GAP }}>
+      {items.map((item, i) => (
+        <div key={item._key} style={{ width: ratios[i] * h, flexShrink: 0 }}>
+          <MediaCell item={item} height={h} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ─── Layout 3 images — gauche + 2 droite empilées ─────────────────────────────
 //
 //  Contraintes :
@@ -433,6 +453,8 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
+      ) : block.layout === "row" ? (
+        <RowLayout items={items} W={W} />
       ) : items.length === 2 ? (
         <DuoLayout items={items as [MediaItem, MediaItem]} W={W} />
       ) : items.length === 3 ? (
