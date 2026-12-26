@@ -7,6 +7,7 @@ import {
 } from "@/sanity/queries";
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 import { formatMonth, calcDuration } from "@/lib/date-utils";
+import { Icon } from "@/components/primitives/Icon";
 import { Tag } from "@/components/primitives/Tag";
 import { DateAgo } from "@/components/blocks/DateAgo";
 import { RoleBlock } from "@/components/blocks/RoleBlock";
@@ -14,6 +15,12 @@ import { ProjectMediaBlock } from "@/components/blocks/ProjectMediaBlock";
 import { MatesBlock } from "@/components/blocks/MatesBlock";
 import { ContentRenderer } from "@/components/blocks/ContentRenderer";
 import { ProjectPageClient } from "@/components/layout/ProjectPageClient";
+import { ReadingTime } from "@/components/project/ReadingTime";
+import { TableOfContents } from "@/components/project/TableOfContents";
+import { getTocEntries } from "@/lib/sections";
+import { localize } from "@/i18n/content";
+import type { Locale } from "@/i18n/locale";
+import { getMessages } from "@/i18n/messages";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Separator } from "@/components/ui/Separator";
 import {
@@ -22,9 +29,7 @@ import {
   Clock04Icon,
 } from "@hugeicons/core-free-icons";
 
-export const revalidate = 60;
-
-export async function generateStaticParams() {
+export async function projectStaticParams() {
   const slugs =
     await client.fetch<Array<{ slug: string }>>(allProjectSlugsQuery);
   return slugs.map((s) => ({ slug: s.slug }));
@@ -35,17 +40,22 @@ export async function generateStaticParams() {
  * blanche) est dans `layout.tsx`, et `loading.tsx` en tient le squelette le
  * temps de ce fetch. C'est ce découpage qui rend la transition instantanée.
  */
-export default async function ProjectPage({
+export async function ProjectPage({
   params,
+  locale,
 }: {
   params: Promise<{ slug: string }>;
+  locale: Locale;
 }) {
   const { slug } = await params;
-  const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
-    slug,
-  });
+  const project = localize(
+    await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug }),
+    locale,
+  );
 
   if (!project) notFound();
+
+  const t = getMessages(locale).project;
 
   const mediaUrl = fileRefToUrl(project.thumbnailRef);
   const isVideo = isVideoRef(project.thumbnailRef);
@@ -55,6 +65,12 @@ export default async function ProjectPage({
       <ProjectPageClient
         title={project.title}
         redirectUrl={project.redirectUrl}
+      />
+      <TableOfContents
+        entries={getTocEntries(project.content).map((entry) => ({
+          ...entry,
+          icon: <Icon name={entry.icon} size={16} strokeWidth={1.8} />,
+        }))}
       />
 
       <div className="px-4 sm:px-16 py-8 sm:py-12">
@@ -93,6 +109,8 @@ export default async function ProjectPage({
               ))}
             </div>
           )}
+
+          <ReadingTime content={project.content} locale={locale} />
         </div>
       </div>
 
@@ -115,7 +133,7 @@ export default async function ProjectPage({
           <div className="shrink-0">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-400 mb-2">
               <HugeiconsIcon icon={UserMultipleIcon} size={12} strokeWidth={2} />
-              mates
+              {t.mates}
             </div>
             <MatesBlock mates={project.mates} />
           </div>
@@ -126,7 +144,7 @@ export default async function ProjectPage({
           <div className="shrink-0">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-400 mb-3">
               <HugeiconsIcon icon={Calendar02Icon} size={12} strokeWidth={2} />
-              timeline
+              {t.timeline}
             </div>
             <DateAgo
               date={project.endDate ?? project.startDate}
@@ -134,10 +152,10 @@ export default async function ProjectPage({
             >
               <p className="text-lg font-semibold text-stone-700 whitespace-nowrap">
                 {(() => {
-                  const start = formatMonth(project.startDate!);
+                  const start = formatMonth(project.startDate!, locale);
                   const end = project.endDate
-                    ? formatMonth(project.endDate)
-                    : "Present";
+                    ? formatMonth(project.endDate, locale)
+                    : t.present;
                   if (start === end) return start;
                   return (
                     <>
@@ -157,10 +175,10 @@ export default async function ProjectPage({
           <div className="shrink-0">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-stone-400 mb-3">
               <HugeiconsIcon icon={Clock04Icon} size={12} strokeWidth={2} />
-              duration
+              {t.duration}
             </div>
             <p className="text-lg font-semibold text-stone-700 whitespace-nowrap">
-              {calcDuration(project.startDate, project.endDate)}
+              {calcDuration(project.startDate, project.endDate, locale)}
             </p>
           </div>
         )}

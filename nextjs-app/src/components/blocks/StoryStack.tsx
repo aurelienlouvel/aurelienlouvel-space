@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
+import { useMessages } from "@/i18n/LocaleContext";
 import { PlaceholderSlide, SlideContent, type StorySlide } from "./StoryCard";
 
 export type { StorySlide };
@@ -166,6 +167,7 @@ export function StoryStack({
 }: {
   slidePromises: Promise<StorySlide>[];
 }) {
+  const t = useMessages().stories;
   const [step, setStep] = useState(savedStep);
   const [musicPaused, setMusicPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0); // ms
@@ -275,7 +277,7 @@ export function StoryStack({
               exit="gone"
               role="button"
               tabIndex={0}
-              aria-label="Next story"
+              aria-label={t.next}
               onClick={advance}
               onKeyDown={handleKeyDown}
               className="absolute inset-0 cursor-pointer overflow-hidden rounded-3xl shadow-md outline-none"

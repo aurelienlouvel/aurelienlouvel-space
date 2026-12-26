@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { timeAgo } from "@/lib/date-utils";
+import { agoLabel } from "@/lib/date-utils";
+import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,8 +31,7 @@ export function DateAgo({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const ago = timeAgo(date);
-  const label = ongoing ? `started ${ago}` : `it was ${ago}`;
+  const label = agoLabel(date, ongoing, useLocale());
 
   return (
     <span

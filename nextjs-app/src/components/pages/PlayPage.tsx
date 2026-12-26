@@ -3,19 +3,20 @@ import { playArtifactsQuery, playCompositionQuery, type PlayArtifact } from "@/s
 import { PlayMount } from "@/components/play/PlayHost";
 import { normalizeComposition, type PlayCompositionDoc } from "@/components/play/play-composition";
 import { BuildProgress } from "@/components/play/BuildProgress";
-
-export const revalidate = 60;
+import { localize } from "@/i18n/content";
+import type { Locale } from "@/i18n/locale";
+import { getMessages } from "@/i18n/messages";
 
 // En production (aurelienlouvel.space, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
 // /play n'est pas encore montré : un texte à la place de la scène. Les previews (staging compris) et
 // le dev gardent /play entier.
 const PLAY_HIDDEN = process.env.VERCEL_ENV === "production";
 
-export default async function PlayPage() {
+export async function PlayPage({ locale }: { locale: Locale }) {
   if (PLAY_HIDDEN) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-        <p className="text-muted-foreground">Build in Progress</p>
+        <p className="text-muted-foreground">{getMessages(locale).buildInProgress}</p>
         <BuildProgress />
       </main>
     );
@@ -27,5 +28,5 @@ export default async function PlayPage() {
   // Sans élément posé, /play retombe sur le placement automatique.
   const composition = compositionDoc ? normalizeComposition(compositionDoc) : null;
   // La scène 3D vit dans le layout (cf. PlayHost) : la page ne fait que lui passer les données.
-  return <PlayMount artifacts={artifacts} composition={composition} />;
+  return <PlayMount artifacts={localize(artifacts, locale)} composition={composition} />;
 }
