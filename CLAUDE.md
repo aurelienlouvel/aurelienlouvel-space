@@ -90,13 +90,14 @@ de toute feature.
   domaine principal `aurelienlouvel.space` et `oré.space` (renouvellement manuel à surveiller : le prix saute
   dès la 2ᵉ année). Le DNS du `.com` est chez Spaceship (A sur `@`, CNAME sur `www` et `staging`), celui des
   deux `.space` chez Vercel (nameservers `ns1.vercel-dns.com` et `ns2.vercel-dns.com`).
-  Les autres domaines redirigent (308, réglé dans Vercel → Settings → Domains, pas dans le code) :
-  `www.aurelienlouvel.com`, `aurelienlouvel.space`, `www.aurelienlouvel.space`, `oré.space`, `www.oré.space`,
-  `ore.today` et `www.ore.today` vers `aurelienlouvel.com` ; `staging.aurelienlouvel.space`,
-  `staging.oré.space`, `staging.ore.today`, `preprod.ore.today` et `www.preprod.ore.today` vers
-  `staging.aurelienlouvel.com`. Dans Vercel, `oré.space` s'écrit en punycode, `xn--or-cja.space` (c'est ce que
-  le navigateur envoie dans l'en-tête Host). `ore.today` reste chez Vercel jusqu'au 1ᵉʳ mars 2027, sans
-  renouvellement automatique.
+  Les autres domaines redirigent (308, réglé dans Vercel, pas dans le code). `aurelienlouvel.space` va vers
+  `aurelienlouvel.com` par une règle de routage du projet (Vercel → CDN → Routing, `vercel routes list`), et
+  `www.aurelienlouvel.space`, `oré.space`, `www.oré.space`, `ore.today` et `www.ore.today` vont vers
+  `aurelienlouvel.space` (Settings → Domains), donc vers le `.com` en deux sauts. `www.aurelienlouvel.com`
+  redirige vers l'apex. Côté staging, `staging.aurelienlouvel.space`, `staging.oré.space`, `staging.ore.today`,
+  `preprod.ore.today` et `www.preprod.ore.today` vont vers `staging.aurelienlouvel.com`. Dans Vercel,
+  `oré.space` s'écrit en punycode, `xn--or-cja.space` (c'est ce que le navigateur envoie dans l'en-tête Host).
+  `ore.today` reste chez Vercel jusqu'au 1ᵉʳ mars 2027, sans renouvellement automatique.
 - **Garder `aurelienlouvel.space`** (domaine et zone DNS) : il porte les redirections des anciens liens, les
   e-mails `@aurelienlouvel.space` (MX Spaceship) et le proxy PostHog `t.aurelienlouvel.space`.
 
