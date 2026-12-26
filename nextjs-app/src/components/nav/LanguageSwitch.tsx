@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import posthog from "posthog-js";
+import { LanguageLink } from "@/components/nav/LanguageLink";
 import { useLocale, useMessages } from "@/i18n/LocaleContext";
-import {
-  LOCALE_COOKIE,
-  LOCALE_NAMES,
-  LOCALES,
-  localizePath,
-  stripLocale,
-} from "@/i18n/locale";
+import { LOCALES, stripLocale } from "@/i18n/locale";
 import { getScrollY } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +16,9 @@ const HIDE_AFTER = 48;
  * même page dans l'autre langue : chacune a son layout racine, donc le navigateur
  * recharge le document (voir `RootShell`).
  *
- * Sur une page projet, il est posé dans la page (`inline`), sur la ligne de la
- * croix, et défile avec elle ; celui de `RootShell` s'y retire.
+ * Les pages projet ont le leur, replié (`LanguageMenu`) : celui-ci s'y retire.
  */
-export function LanguageSwitch({ inline = false }: { inline?: boolean }) {
+export function LanguageSwitch() {
   const pathname = stripLocale(usePathname());
   const locale = useLocale();
   const t = useMessages();
@@ -43,37 +36,25 @@ export function LanguageSwitch({ inline = false }: { inline?: boolean }) {
 
   // L'éditeur de /play n'est qu'en anglais, sans navigation.
   if (pathname.startsWith("/play/edit")) return null;
-  if (!inline && pathname.startsWith("/work/")) return null;
+  if (pathname.startsWith("/work/")) return null;
 
   return (
     <nav
       aria-label={t.language}
-      style={inline ? undefined : { viewTransitionName: "language-switch" }}
+      style={{ viewTransitionName: "language-switch" }}
       className={cn(
-        "flex h-10 items-center rounded-full bg-stone-100 p-1",
-        !inline &&
-          "fixed top-4 right-4 z-40 transition-[opacity,translate] duration-200 focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none",
-        !inline &&
-          hidden &&
+        "fixed top-4 right-4 z-40 flex h-10 items-center rounded-full bg-stone-100 p-1",
+        "transition-[opacity,translate] duration-200 focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none",
+        hidden &&
           "pointer-events-none -translate-y-2 opacity-0 focus-within:pointer-events-auto",
       )}
     >
       {LOCALES.map((l) => {
         const active = l === locale;
         return (
-          // Pas de <Link> : le document entier change, un préchargement serait perdu.
-          <a
+          <LanguageLink
             key={l}
-            href={localizePath(pathname, l)}
-            hrefLang={l}
-            lang={l}
-            aria-label={LOCALE_NAMES[l]}
-            aria-current={active ? "true" : undefined}
-            onClick={(event) => {
-              document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
-              if (active) event.preventDefault();
-              else posthog.capture("language_changed", { language: l });
-            }}
+            language={l}
             className={cn(
               "flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-sm font-medium transition-colors",
               active
@@ -82,7 +63,7 @@ export function LanguageSwitch({ inline = false }: { inline?: boolean }) {
             )}
           >
             {l}
-          </a>
+          </LanguageLink>
         );
       })}
     </nav>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
+import { HoverMenu, hoverMenuItem } from "@/components/nav/HoverMenu";
 import { useMessages } from "@/i18n/LocaleContext";
 import { scrollToElement } from "@/lib/scroll";
 import type { TocEntry } from "@/lib/sections";
@@ -50,52 +50,34 @@ function useActiveSection(
 }
 
 /**
- * Table des matières de la page projet : un trait par section au bord droit,
- * qui s'ouvre en liste au survol (au toucher ou au clavier aussi). Absente
- * quand il n'y a pas au moins deux sections titrées, et en mobile, où le texte
- * occupe toute la largeur.
+ * Table des matières de la page projet : un trait par section, qui s'ouvre en
+ * liste. Absente quand il n'y a pas au moins deux sections titrées.
  */
 export function TableOfContents({ entries }: { entries: Entry[] }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const activeId = useActiveSection(ref, entries);
-  const [open, setOpen] = useState(false);
   const label = useMessages().project.contents;
 
   if (entries.length < 2) return null;
 
   return (
-    <nav
-      ref={ref}
-      aria-label={label}
-      className="fixed top-1/2 right-0 z-10 hidden -translate-y-1/2 sm:block"
-    >
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          openOnHover
-          delay={0}
-          closeDelay={120}
-          aria-label={label}
-          className="flex flex-col gap-3 rounded-l-xl py-3 pr-10 pl-4 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:opacity-0"
-        >
-          {entries.map(({ id }) => (
-            <span
-              key={id}
-              className={cn(
-                "h-0.5 w-4 rounded-full transition-colors",
-                id === activeId ? "bg-stone-800" : "bg-stone-200",
-              )}
-            />
-          ))}
-        </PopoverTrigger>
-        {/* Dans la page, et non dans <body> : la molette au-dessus de la carte
-            continue de faire défiler la page. */}
-        <PopoverContent
-          container={ref}
-          positionMethod="fixed"
-          side="left"
-          sideOffset={({ anchor }) => 40 - anchor.width}
-          className="w-60 p-3"
-        >
+    <div ref={ref}>
+      <HoverMenu
+        label={label}
+        align="end"
+        triggerClassName="flex flex-col gap-3 rounded-lg py-3 pl-4"
+        contentClassName="w-60"
+        trigger={entries.map(({ id }) => (
+          <span
+            key={id}
+            className={cn(
+              "h-0.5 w-4 rounded-full transition-colors",
+              id === activeId ? "bg-stone-800" : "bg-stone-200",
+            )}
+          />
+        ))}
+      >
+        {(close) => (
           <ul>
             {entries.map(({ id, title, icon }) => (
               <li key={id}>
@@ -106,14 +88,9 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
                     event.preventDefault();
                     const target = document.getElementById(id);
                     if (target) scrollToElement(target);
-                    setOpen(false);
+                    close();
                   }}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-stone-50 focus-visible:bg-stone-50",
-                    id === activeId
-                      ? "text-main-600"
-                      : "text-stone-500 hover:text-stone-800",
-                  )}
+                  className={hoverMenuItem(id === activeId)}
                 >
                   {/* Place gardée sans icône : les titres restent alignés. */}
                   <span aria-hidden className="flex size-4 shrink-0">
@@ -124,8 +101,8 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
               </li>
             ))}
           </ul>
-        </PopoverContent>
-      </Popover>
-    </nav>
+        )}
+      </HoverMenu>
+    </div>
   );
 }

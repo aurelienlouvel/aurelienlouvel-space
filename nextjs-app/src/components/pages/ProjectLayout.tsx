@@ -1,5 +1,5 @@
 import { ViewTransition } from "react";
-import { LanguageSwitch } from "@/components/nav/LanguageSwitch";
+import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { CloseProjectButton } from "@/components/project/CloseProjectButton";
 import { PageShell } from "@/components/layout/PageShell";
 
@@ -28,10 +28,13 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
-        {/* Croix et langue sur une même ligne, détachées des bords de la page. */}
-        <div className="absolute inset-x-5 top-5 z-10 flex items-center justify-between sm:inset-x-10 sm:top-10">
+        <div className="absolute top-5 right-5 z-10 flex items-center gap-2 sm:top-10 sm:right-10">
+          {/* En mobile, sans table des matières, la langue est à côté de la croix. */}
+          <LanguageMenu
+            className="sm:hidden"
+            triggerClassName="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400"
+          />
           <CloseProjectButton />
-          <LanguageSwitch inline />
         </div>
         <main className="w-full bg-white rounded-t-2xl">
           <div className="mx-auto max-w-5xl pt-16 sm:pt-24 pb-12 sm:pb-64">
