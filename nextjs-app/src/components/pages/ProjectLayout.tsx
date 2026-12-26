@@ -28,13 +28,13 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
+        {/* Croix et langue sur une même ligne, aux bords de la page. */}
+        <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between">
+          <CloseProjectButton />
+          <LanguageSwitch inline />
+        </div>
         <main className="w-full bg-white rounded-t-2xl">
-          <div className="mx-auto max-w-5xl pt-4 sm:pt-8 pb-12 sm:pb-64">
-            {/* Croix et langue sur une même ligne, aux bords du titre. */}
-            <div className="flex items-center justify-between px-5 sm:px-16">
-              <CloseProjectButton />
-              <LanguageSwitch inline />
-            </div>
+          <div className="mx-auto max-w-5xl pt-14 sm:pt-16 pb-12 sm:pb-64">
             {children}
           </div>
         </main>
