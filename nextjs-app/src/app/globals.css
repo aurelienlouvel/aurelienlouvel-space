@@ -670,6 +670,33 @@ body.body-project {
     }
 }
 
+/* Hors /play, la flèche partout (choix d'oré) : liens internes, boutons et éléments
+   cliquables compris. Seuls les liens externes (http, mailto, tel ou nouvel onglet)
+   gardent la main. Hors `@layer` exprès, pour passer devant les classes `cursor-pointer`
+   de Tailwind ; les `cursor-*` spéciaux (resize, grab…) ne sont pas touchés. */
+html:not([data-play])
+  :is(
+    a,
+    button,
+    select,
+    summary,
+    label,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [class*="cursor-pointer"]
+  ) {
+  cursor: default;
+}
+html:not([data-play])
+  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"]),
+html:not([data-play])
+  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"])
+  * {
+  cursor: pointer;
+}
+
 /* Curseurs de /play : des SVG dans /public/cursors (flèche, main, poing, I-beam).
    Les deux nombres sont le point actif (hotspot) dans l'image de 32px.
    Réservés à /play (`html[data-play]`, posé par PlayHost) : ailleurs, le curseur système. */
