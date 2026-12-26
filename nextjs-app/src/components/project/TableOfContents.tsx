@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { HoverMenu, hoverMenuItem } from "@/components/nav/HoverMenu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { useMessages } from "@/i18n/LocaleContext";
 import { scrollToElement } from "@/lib/scroll";
 import type { TocEntry } from "@/lib/sections";
@@ -51,33 +51,58 @@ function useActiveSection(
 
 /**
  * Table des matières de la page projet : un trait par section, qui s'ouvre en
- * liste. Absente quand il n'y a pas au moins deux sections titrées.
+ * carte au survol (au toucher ou au clavier aussi). La carte entre par la droite,
+ * se cale sur le coin haut droit des traits, et repart par la droite. Absente
+ * quand il n'y a pas au moins deux sections titrées.
  */
 export function TableOfContents({ entries }: { entries: Entry[] }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
   const activeId = useActiveSection(ref, entries);
   const label = useMessages().project.contents;
 
   if (entries.length < 2) return null;
 
   return (
-    <div ref={ref}>
-      <HoverMenu
-        label={label}
-        align="start"
-        triggerClassName="flex flex-col gap-3 rounded-lg py-3 pl-4"
-        contentClassName="w-60"
-        trigger={entries.map(({ id }) => (
-          <span
-            key={id}
-            className={cn(
-              "h-0.5 w-4 rounded-full transition-colors",
-              id === activeId ? "bg-stone-800" : "bg-stone-200",
-            )}
-          />
-        ))}
-      >
-        {(close) => (
+    <nav ref={ref} aria-label={label}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          openOnHover
+          delay={0}
+          closeDelay={120}
+          aria-label={label}
+          className="flex flex-col gap-3 rounded-lg py-3 pl-4 outline-none transition-opacity duration-200 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:opacity-0"
+        >
+          {entries.map(({ id }) => (
+            <span
+              key={id}
+              className={cn(
+                "h-0.5 w-4 rounded-full transition-colors",
+                id === activeId ? "bg-stone-800" : "bg-stone-200",
+              )}
+            />
+          ))}
+        </PopoverTrigger>
+        {/* Dans la page, et non dans <body> : la molette au-dessus de la carte
+            continue de faire défiler la page. */}
+        <PopoverContent
+          container={ref}
+          positionMethod="fixed"
+          side="left"
+          align="start"
+          // La carte recouvre les traits, bord droit sur bord droit.
+          sideOffset={({ anchor }) => -anchor.width}
+          className={cn(
+            "w-60 p-3",
+            // Des transitions, pas des keyframes : ressortir en cours de route
+            // repart d'où la carte se trouve. Départ hors de l'écran, au-delà de
+            // la marge de la page.
+            "transition-[translate,opacity] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "data-starting-style:translate-x-[calc(100%+2.5rem)] data-starting-style:opacity-0",
+            "data-ending-style:pointer-events-none data-ending-style:translate-x-[calc(100%+2.5rem)] data-ending-style:opacity-0 data-ending-style:duration-300 data-ending-style:ease-[cubic-bezier(0.5,0,0.75,0)]",
+            "motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
+          )}
+        >
           <ul>
             {entries.map(({ id, title, icon }) => (
               <li key={id}>
@@ -88,9 +113,12 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
                     event.preventDefault();
                     const target = document.getElementById(id);
                     if (target) scrollToElement(target);
-                    close();
+                    setOpen(false);
                   }}
-                  className={hoverMenuItem(id === activeId)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-stone-50 focus-visible:bg-stone-50",
+                    id === activeId ? "text-main-600" : "text-stone-500 hover:text-stone-800",
+                  )}
                 >
                   {/* Place gardée sans icône : les titres restent alignés. */}
                   <span aria-hidden className="flex size-4 shrink-0">
@@ -101,8 +129,8 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
               </li>
             ))}
           </ul>
-        )}
-      </HoverMenu>
-    </div>
+        </PopoverContent>
+      </Popover>
+    </nav>
   );
 }
