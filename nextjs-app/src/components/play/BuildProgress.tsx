@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * La barre de pixels sous « Build in Progress » (/play en production), dans la DA de la
+ * La barre de pixels sous « build in progress » (/play en production), dans la DA de la
  * pastille « play » de la nav : un champ aéré de carrés gris arrondis (une part des cases
  * seulement, très peu opaques, les autres restent blanches), dont la silhouette n'est pas un
  * rectangle et change à chaque passage. Entre une barre de progression et un loader : les
@@ -176,7 +176,7 @@ export function BuildProgress() {
   return (
     <div
       role="progressbar"
-      aria-label="Build in Progress"
+      aria-label="build in progress"
       aria-busy="true"
       className="grid"
       style={{
