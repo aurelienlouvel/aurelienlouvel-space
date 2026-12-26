@@ -75,7 +75,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
           delay={0}
           closeDelay={120}
           aria-label={label}
-          className="flex flex-col gap-3 rounded-l-xl py-3 pr-6 pl-4 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:opacity-0"
+          className="flex flex-col gap-3 rounded-l-xl py-3 pr-10 pl-4 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:opacity-0"
         >
           {entries.map(({ id }) => (
             <span
@@ -93,7 +93,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
           container={ref}
           positionMethod="fixed"
           side="left"
-          sideOffset={({ anchor }) => 16 - anchor.width}
+          sideOffset={({ anchor }) => 40 - anchor.width}
           className="w-60 p-3"
         >
           <ul>
