@@ -28,9 +28,12 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
-        <div className="absolute top-5 right-5 z-10 flex items-center gap-2 sm:top-10 sm:right-10">
-          <LanguageMenu />
+        <div className="absolute top-5 right-5 z-10 sm:top-10 sm:right-10">
           <CloseProjectButton />
+        </div>
+        {/* Fixe, au contraire de la croix. En mobile, juste au-dessus de l'ActionBar. */}
+        <div className="fixed right-5 bottom-31 z-10 sm:right-10 sm:bottom-10">
+          <LanguageMenu />
         </div>
         <main className="w-full bg-white rounded-t-2xl">
           <div className="mx-auto max-w-5xl pt-16 sm:pt-24 pb-12 sm:pb-64">

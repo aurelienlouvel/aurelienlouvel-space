@@ -14,7 +14,7 @@ export function LanguageMenu() {
   return (
     <HoverMenu
       label={label}
-      align="start"
+      align="end"
       triggerClassName="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400"
       contentClassName="w-40"
       trigger={<HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />}

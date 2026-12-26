@@ -64,7 +64,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
     <div ref={ref}>
       <HoverMenu
         label={label}
-        align="end"
+        align="start"
         triggerClassName="flex flex-col gap-3 rounded-lg py-3 pl-4"
         contentClassName="w-60"
         trigger={entries.map(({ id }) => (
