@@ -12,14 +12,16 @@ import {
 import { motion, AnimatePresence, useMotionValue, animate } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
 import { useCloseProject } from "@/lib/use-close-project";
+import { useLocale, useMessages } from "@/i18n/LocaleContext";
+import { localizePath, stripLocale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
 import posthog from "posthog-js";
 
 const NAV_LINKS = [
-  { href: "/work", label: "work" },
-  { href: "/play", label: "play" },
-  { href: "/info", label: "info" },
+  { path: "/work", label: "work" },
+  { path: "/play", label: "play" },
+  { path: "/info", label: "info" },
 ] as const;
 
 const NAV_PILL_LAYOUT_ID = "action-bar-nav-pill";
@@ -51,14 +53,16 @@ type ToastState = {
 };
 
 function NavLink({
-  href,
+  path,
   label,
   isActive,
 }: {
-  href: string;
+  /** Chemin sans préfixe de langue. */
+  path: string;
   label: string;
   isActive: boolean;
 }) {
+  const locale = useLocale();
   const [hovered, setHovered] = useState(false);
   // Chaque survol de « play » relance la vague de pixels (le compteur sert de key).
   const [hoverKey, setHoverKey] = useState(0);
@@ -66,10 +70,10 @@ function NavLink({
 
   return (
     <Link
-      href={href}
+      href={localizePath(path, locale)}
       onMouseEnter={() => {
         setHovered(true);
-        if (href === "/play") setHoverKey((k) => k + 1);
+        if (path === "/play") setHoverKey((k) => k + 1);
       }}
       onMouseLeave={() => setHovered(false)}
       className={cn(
@@ -87,7 +91,7 @@ function NavLink({
           transition={NAV_PILL_TRANSITION}
         />
       )}
-      {href === "/play" && <PlayPillPixels active={isActive} hoverKey={hoverKey} />}
+      {path === "/play" && <PlayPillPixels active={isActive} hoverKey={hoverKey} />}
       <span className="relative z-10 inline-grid text-center">
         <span
           aria-hidden="true"
@@ -111,7 +115,9 @@ function NavLink({
 }
 
 export function ActionBar() {
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
+  const locale = useLocale();
+  const t = useMessages().nav;
   const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
 
@@ -169,7 +175,7 @@ export function ActionBar() {
 
   const handleCopy = () => {
     posthog.capture("contact_email_copied", { source: "action_bar" });
-    navigator.clipboard.writeText("louvel.aurelien.pro@gmail.com");
+    navigator.clipboard.writeText("hey@aurelienlouvel.space");
     if (timerRef.current) clearTimeout(timerRef.current);
     const rotate = lastRotateRef.current === -2 ? 2 : -2;
     lastRotateRef.current = rotate;
@@ -195,7 +201,7 @@ export function ActionBar() {
           {mode === "nav" ? (
             <div className="flex h-full items-center px-2 whitespace-nowrap">
               <Link
-                href="/work"
+                href={localizePath("/work", locale)}
                 onMouseEnter={() => setShimmerKey((k) => k + 1)}
                 className="flex h-11 shrink-0 items-center pl-3"
               >
@@ -226,13 +232,13 @@ export function ActionBar() {
 
               {sep}
 
-              <nav className="flex items-center" aria-label="Main">
-                {NAV_LINKS.map(({ href, label }) => (
+              <nav className="flex items-center" aria-label={t.label}>
+                {NAV_LINKS.map(({ path, label }) => (
                   <NavLink
-                    key={href}
-                    href={href}
-                    label={label}
-                    isActive={pathname.startsWith(href)}
+                    key={path}
+                    path={path}
+                    label={t[label]}
+                    isActive={pathname.startsWith(path)}
                   />
                 ))}
               </nav>
@@ -265,7 +271,7 @@ export function ActionBar() {
                           damping: 28,
                         }}
                       >
-                        email copied ;)
+                        {t.copied}
                       </motion.span>
                     )}
                   </AnimatePresence>
@@ -283,7 +289,7 @@ export function ActionBar() {
                       size={15}
                       strokeWidth={2}
                     />
-                    let&apos;s chat
+                    {t.contact}
                   </motion.button>
                 </div>
               </div>
@@ -298,7 +304,7 @@ export function ActionBar() {
                   }
                   closeProject();
                 }}
-                aria-label="Go back"
+                aria-label={t.back}
                 className="flex h-10 w-12 shrink-0 items-center justify-center rounded-[14px] bg-zinc-50 text-zinc-600 cursor-pointer"
                 whileHover={{ scale: 0.93 }}
                 whileTap={{ scale: 0.87 }}
@@ -339,7 +345,7 @@ export function ActionBar() {
                       size={15}
                       strokeWidth={2}
                     />
-                    visit
+                    {t.visit}
                   </motion.a>
                 </>
               )}

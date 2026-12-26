@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/lib/date-utils";
+import type { Locale } from "@/i18n/locale";
 import { XMLParser } from "fast-xml-parser";
 
 type StatsHuntersActivity = {
@@ -282,7 +283,7 @@ type ForecastResult = {
   timezone?: string;
 };
 
-export async function getLatestCommit(username: string | null) {
+export async function getLatestCommit(username: string | null, locale: Locale) {
   if (!username) return null;
   try {
     // Find the most recently pushed (non-fork) public repo
@@ -314,7 +315,7 @@ export async function getLatestCommit(username: string | null) {
     return {
       repo: repo.name,
       message: latest.commit.message.split("\n")[0],
-      date: formatDateTime(latest.commit.author.date),
+      date: formatDateTime(latest.commit.author.date, locale),
     };
   } catch {
     return null;

@@ -29,7 +29,7 @@ export default function ProjectLayout({
       <PageShell restore="top">
         <CloseProjectButton />
         <main className="w-full bg-white rounded-t-2xl">
-          <div className="mx-auto max-w-5xl pt-12 sm:pt-16 pb-12 sm:pb-64">
+          <div className="mx-auto max-w-5xl pt-16 sm:pt-24 pb-12 sm:pb-64">
             {children}
           </div>
         </main>

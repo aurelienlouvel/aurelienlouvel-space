@@ -8,13 +8,13 @@ export function sectionId(section: Pick<ContentSection, "_key">) {
   return `section-${section._key}`;
 }
 
-export type TocEntry = { id: string; title: string };
+export type TocEntry = { id: string; title: string; icon: string | null };
 
 /** Entrées de la table des matières. Une section sans titre n'y figure pas. */
 export function getTocEntries(content: ContentSection[] | null): TocEntry[] {
   return (content ?? []).flatMap((section) => {
     const title = section.title?.trim();
-    return title ? [{ id: sectionId(section), title }] : [];
+    return title ? [{ id: sectionId(section), title, icon: section.icon }] : [];
   });
 }
 
