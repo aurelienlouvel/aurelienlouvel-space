@@ -63,14 +63,14 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 ### /play — playground de PNG
 - Un plan infini de PNG détourés posés dans `/play/edit`, en DOM et CSS (WebGL seulement pour la vague de survol, plus de panneau
   `/play#debug`). Au clic, zoom sur le PNG, qui passe à gauche (en haut sur mobile) ; ses infos arrivent à
-  droite (en bas), reliées à lui par un trait. Pas de galerie, pas de pile de cartes, rien à charger au clic :
+  droite (en bas), dans un side panel. Pas de trait entre les deux (retiré à la demande d'oré), pas de galerie, pas de pile de cartes, rien à charger au clic :
   les infos sont dans `playArtifactsQuery`.
 - Fichiers (`src/components/play/`) :
   - `play-scene.ts` : calcule la scène sur le serveur (composition, ou placement auto si elle est vide) ;
   - `play-engine.ts` : tout le mouvement, une seule boucle, aucun état React par image. Les réglages de
     sensation (ressorts, durées, zoom) sont dans `PLAY_TUNING`, en haut du fichier ;
   - `play-frame.ts` : où vont le PNG et le side panel selon la taille d'écran ;
-  - `alpha-map.ts` : la découpe du PNG, pour que survol, clic et départ du trait suivent le dessin et non
+  - `alpha-map.ts` : la découpe du PNG, pour que survol et clic suivent le dessin et non
     son rectangle ;
   - `Playground.tsx`, `PlaySticker.tsx`, `PlayPanel.tsx` : le rendu ; styles `.play-*` dans `globals.css`.
 - Le PNG vient du champ Sanity `artifact.playImage`. Sans lui, le premier média de la galerie s'affiche en
@@ -79,13 +79,17 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas
   WebGL redessine le visuel le temps du passage (mélange en lumière linéaire, impossible en CSS).
-- Taille des visuels à l'écran : `PLAY_TUNING.camera.zoom` (0.42). oré les veut petits ; la composition de
+- Taille des visuels à l'écran : `PLAY_TUNING.camera.zoom` (0.42 ; `zoomPhone`, 0.3, sur
+  téléphone). oré les veut petits ; la composition de
   l'éditeur ne change pas avec ce réglage, l'écart des points non plus (`DOTS_ZOOM`).
+- Dispersion : `SPREAD` (`play-scene.ts`, 1.4) écarte les visuels par rapport à ce qui est posé dans
+  `/play/edit`, sans toucher à la composition enregistrée ni aux tailles.
 - Side panel à droite, collé aux bords droit et bas (feuille basse sur mobile), fond blanc avec un halo aux
-  couleurs du PNG ouvert (`panelHalo`).
+  couleurs du PNG ouvert (`panelHalo`). Pas de défilement dans le side panel : un contenu trop long rétrécit pour
+  tenir (`MIN_ZOOM`). Seule la feuille basse du mobile défile.
 - Ouverture : un seul ressort (`focus.p`) pilote zoom, position et rotation. Fermer en pleine ouverture
   repart de l'état courant et revient exactement à la vue d'avant. Fermeture : Échap ou bouton retour de la
-  barre ; un clic dans le vide ne ferme pas (choix d'oré). Le PNG ouvert se laisse tirer comme un élastique.
+  barre, ou clic à côté du PNG et du panneau (demandé par oré le 2026-12-26). Le PNG ouvert se laisse tirer comme un élastique.
 - Le plan n'est une couche GPU (`will-change`) que pendant un déplacement : sinon les PNG resteraient flous
   après un zoom.
 - Fondus blancs sur les bords : `.play-fade`, largeur `edgeFade` ; ils s'allègent quand un PNG est ouvert.

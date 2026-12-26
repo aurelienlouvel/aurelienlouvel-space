@@ -3,14 +3,14 @@
  *
  * React rend une fois les éléments (un `<button>` par exemplaire) ; ce moteur les
  * place, puis ne fait plus bouger qu'un seul `transform`, celui du plan, à chaque
- * image. Il tient aussi le survol, le clic, le zoom sur un PNG et le trait qui le
- * relie au panneau. Aucun état React par image.
+ * image. Il tient aussi le survol, le clic et le zoom sur un PNG.
+ * Aucun état React par image.
  *
  * Repère : comme en CSS (y vers le BAS, rotation en degrés, sens horaire). Une unité
  * du plan = un pixel à zoom 1.
  */
 
-import { edgeAnchor, isSolid, type AlphaMap } from "./alpha-map";
+import { isSolid, type AlphaMap } from "./alpha-map";
 import { anchorShift, cameraScreenSpeed, dezoomForSpeed, stepDezoom } from "./camera-dezoom";
 import { dampTowards } from "./damp";
 import { HoverWave } from "./hover-wave";
@@ -31,6 +31,8 @@ export const PLAY_TUNING = {
   camera: {
     /** Zoom du plan au repos : c'est lui qui donne la taille des PNG à l'écran. */
     zoom: 0.42,
+    /** Le même sur téléphone (écran de moins de 768 px) : plus reculé, pour voir plusieurs PNG. */
+    zoomPhone: 0.3,
     /** Raideur du suivi (par seconde) : plus haut = le plan colle au geste. */
     follow: 8,
     /** Freinage de l'inertie après un lancer (par seconde). */
@@ -51,7 +53,7 @@ export const PLAY_TUNING = {
     openDamping: 0.74,
     closeFrequency: 12,
     closeDamping: 0.95,
-    /** Avancement du zoom auquel le panneau et le trait partent. */
+    /** Avancement du zoom auquel le panneau entre. */
     revealAt: 0.62,
     /** Flottement du PNG ouvert (px) et sa période (s). */
     float: 6,
@@ -60,14 +62,6 @@ export const PLAY_TUNING = {
     pull: 0.55,
     pullFrequency: 15,
     pullDamping: 0.32,
-  },
-  line: {
-    /** Durée du tracé (s) et du retrait. */
-    draw: 0.42,
-    retract: 0.16,
-    /** Ressort de la corde : elle suit ses extrémités avec un peu de retard. */
-    frequency: 13,
-    damping: 0.3,
   },
   /** Déplacement en px avant qu'un clic devienne un glisser. */
   dragThreshold: 6,
@@ -112,14 +106,8 @@ type Focus = {
   p: Spring;
   revealed: boolean;
   landed: boolean;
-  line: number;
   pullX: Spring;
   pullY: Spring;
-  c1x: Spring;
-  c1y: Spring;
-  c2x: Spring;
-  c2y: Spring;
-  ropeReady: boolean;
   since: number;
 };
 
@@ -127,7 +115,6 @@ export type PlayEngineRefs = {
   surface: HTMLElement;
   world: HTMLElement;
   fade: HTMLElement;
-  line: SVGSVGElement;
 };
 
 export type PlayEngineEvents = {
@@ -161,7 +148,7 @@ function springStep(s: Spring, target: number, frequency: number, damping: numbe
 
 /** Combien d'exemplaires de la tuile il faut sur un axe pour couvrir l'écran sans trou. */
 export function copiesFor(viewport: number, tile: number, largest: number): number {
-  const minZoom = PLAY_TUNING.camera.zoom * (1 - PLAY_TUNING.camera.dezoom);
+  const minZoom = PLAY_TUNING.camera.zoomPhone * (1 - PLAY_TUNING.camera.dezoom);
   return Math.max(1, Math.ceil((viewport / minZoom + largest) / tile));
 }
 
@@ -180,6 +167,8 @@ export class PlayEngine {
 
   private vw = 1;
   private vh = 1;
+  /** Zoom de repos pour cette taille d'écran. */
+  private zoom: number = PLAY_TUNING.camera.zoom;
   private cam = { x: 0, y: 0 };
   private target = { x: 0, y: 0 };
   private velocity = { x: 0, y: 0 };
@@ -228,6 +217,7 @@ export class PlayEngine {
     this.target = { ...start };
     this.reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.measure();
+    this.restZoom = this.zoom;
     this.pointer = { x: this.vw / 2, y: this.vh / 2, inside: false };
     this.listen();
   }
@@ -317,14 +307,8 @@ export class PlayEngine {
       p: zero(),
       revealed: false,
       landed: false,
-      line: 0,
       pullX: zero(),
       pullY: zero(),
-      c1x: zero(),
-      c1y: zero(),
-      c2x: zero(),
-      c2y: zero(),
-      ropeReady: false,
       since: performance.now(),
     };
     sticker.el.dataset.focused = "";
@@ -362,7 +346,6 @@ export class PlayEngine {
     delete this.refs.surface.dataset.open;
     const wasOpen = f.target === 1;
     this.focus = null;
-    this.hideLine();
     if (wasOpen) this.events.onClose();
   }
 
@@ -446,7 +429,10 @@ export class PlayEngine {
     this.drag = null;
     if (!this.active) return;
     if (!d.moved) {
-      if (!this.focus && d.sticker && this.pick(e.clientX, e.clientY) === d.sticker) {
+      // PNG ouvert : un clic à côté (ni sur lui, ni sur le panneau) ramène à la vue d'avant.
+      if (this.focus) {
+        if (!d.sticker) this.close();
+      } else if (d.sticker && this.pick(e.clientX, e.clientY) === d.sticker) {
         this.open(d.sticker);
       }
       return;
@@ -467,7 +453,8 @@ export class PlayEngine {
 
   private onWheel = (e: WheelEvent) => {
     if (!this.active) return;
-    if (this.inPanel(e) && !e.ctrlKey) return;
+    // Seule la feuille basse (mobile) défile ; le side panel tient toujours en entier.
+    if (this.inPanel(e) && !e.ctrlKey && !focusFrame(this.vw, this.vh).wide) return;
     e.preventDefault();
     // Pas de zoom à la main (pincement du trackpad, Cmd + molette), ni de pan sur un PNG ouvert.
     if (e.ctrlKey || e.metaKey || this.focus) return;
@@ -530,6 +517,7 @@ export class PlayEngine {
   private measure() {
     this.vw = Math.max(1, window.innerWidth);
     this.vh = Math.max(1, window.innerHeight);
+    this.zoom = this.vw < 768 ? PLAY_TUNING.camera.zoomPhone : PLAY_TUNING.camera.zoom;
     this.refs.fade.style.setProperty("--fade", `${edgeFade(this.vw, this.vh)}px`);
   }
 
@@ -550,7 +538,6 @@ export class PlayEngine {
     this.wave.step(dt);
     this.placeStickers();
     this.placeWorld();
-    if (this.focus) this.placeLine(this.focus, dt, now);
 
     if (!this.active && this.page.presence <= 0) {
       this.endFocus();
@@ -566,8 +553,8 @@ export class PlayEngine {
   private stepPan(dt: number) {
     const t = PLAY_TUNING.camera;
     if (this.velocity.x !== 0 || this.velocity.y !== 0) {
-      this.target.x += (this.velocity.x * dt) / t.zoom;
-      this.target.y += (this.velocity.y * dt) / t.zoom;
+      this.target.x += (this.velocity.x * dt) / this.zoom;
+      this.target.y += (this.velocity.y * dt) / this.zoom;
       const decay = Math.exp(-t.friction * dt);
       this.velocity.x *= decay;
       this.velocity.y *= decay;
@@ -578,7 +565,7 @@ export class PlayEngine {
     this.dezoom = this.reduced.matches
       ? 0
       : stepDezoom(this.dezoom, dezoomForSpeed(speed, t.dezoom, t.dezoomRef), t.dezoomAttack, dt);
-    const zoom = t.zoom * (1 - this.dezoom);
+    const zoom = this.zoom * (1 - this.dezoom);
     if (Math.abs(zoom - this.restZoom) > 1e-6) {
       const shift = anchorShift(
         this.pointer.x - this.vw / 2,
@@ -618,7 +605,7 @@ export class PlayEngine {
         dt,
       );
     }
-    this.restZoom = dampTowards(this.restZoom, PLAY_TUNING.camera.zoom, 8, dt);
+    this.restZoom = dampTowards(this.restZoom, this.zoom, 8, dt);
     this.moving = false;
 
     if (opening && !f.revealed && f.p.x >= t.revealAt) {
@@ -628,7 +615,6 @@ export class PlayEngine {
     if (opening && !f.landed && f.p.x >= 0.9) {
       f.landed = true;
       this.shine(f.sticker);
-      this.pulseLine();
     }
     if (!opening && f.p.x < 0.002 && Math.abs(f.p.v) < 0.05) {
       this.view = { x: this.cam.x, y: this.cam.y, zoom: this.restZoom };
@@ -761,7 +747,7 @@ export class PlayEngine {
 
     const d = this.dots;
     if (d.enabled && d.opacity > 0.003) {
-      const gap = Math.max(8, (d.spacing * z * DOTS_ZOOM) / PLAY_TUNING.camera.zoom);
+      const gap = Math.max(8, (d.spacing * z * DOTS_ZOOM) / this.zoom);
       const r = Math.max(0.3, d.size / 2);
       const ink = `rgb(${DOT_RGB} / ${d.opacity.toFixed(3)})`;
       this.write(
@@ -781,100 +767,11 @@ export class PlayEngine {
     this.write(fade, "opacity", (Math.min(1, this.page.presence * 2) * (1 - 0.8 * open)).toFixed(2));
   }
 
-  /**
-   * Le trait : du bord du dessin au bord du panneau. Ses deux poignées suivent leur
-   * place idéale avec un ressort, comme une corde : elle ondule quand le PNG arrive ou
-   * quand on tire dessus.
-   */
-  private placeLine(f: Focus, dt: number, now: number) {
-    const { line } = this.refs;
-    const t = PLAY_TUNING.line;
-    const panel = this.refs.surface.querySelector<HTMLElement>("[data-play-panel]");
-    const drawing = f.target === 1 && f.revealed && panel !== null;
-    const step = this.reduced.matches ? 1 : dt / (drawing ? t.draw : t.retract);
-    f.line = Math.min(1, Math.max(0, f.line + (drawing ? step : -step)));
-    if (f.line <= 0) {
-      this.hideLine();
-      return;
-    }
-    const frame = focusFrame(this.vw, this.vh);
-    const s = f.sticker;
-    const spot = edgeAnchor(s.alpha, frame.wide ? "right" : "bottom");
-    const z = this.view.zoom;
-    const a = (s.point.rot * (1 - f.p.x) * Math.PI) / 180;
-    const lx = (spot.u - 0.5) * s.point.w * z;
-    const ly = (spot.v - 0.5) * s.point.h * z;
-    const ax = (s.x - this.view.x) * z + this.vw / 2 + f.pullX.x + lx * Math.cos(a) - ly * Math.sin(a);
-    const ay = (s.y - this.view.y) * z + this.vh / 2 + f.pullY.x + lx * Math.sin(a) + ly * Math.cos(a);
-
-    // Place du panneau dans la mise en page (sans son animation d'entrée) ; gardée au retrait.
-    if (panel) {
-      const inset = Math.min(72, panel.offsetHeight / 2);
-      this.panelSpot = frame.wide
-        ? { x: frame.panel.x + panel.offsetLeft, y: frame.panel.y + panel.offsetTop + inset }
-        : { x: frame.panel.x + panel.offsetWidth / 2, y: frame.panel.y + panel.offsetTop };
-    }
-    const { x: bx, y: by } = this.panelSpot;
-
-    const reach = (frame.wide ? bx - ax : by - ay) * 0.55;
-    const goal = frame.wide
-      ? [ax + reach, ay, bx - reach, by]
-      : [ax, ay + reach, bx, by - reach];
-    const rope = [f.c1x, f.c1y, f.c2x, f.c2y];
-    if (!f.ropeReady || this.reduced.matches) {
-      f.ropeReady = true;
-      // Elle part détendue, puis se tend en ondulant.
-      const slack = this.reduced.matches ? 0 : 60;
-      rope.forEach((r, i) => {
-        r.x = goal[i] + (frame.wide ? (i === 1 ? slack : i === 3 ? -slack : 0) : i === 0 ? slack : i === 2 ? -slack : 0);
-        r.v = 0;
-      });
-    } else {
-      rope.forEach((r, i) => springStep(r, goal[i], t.frequency, t.damping, dt));
-    }
-
-    const n = (v: number) => v.toFixed(1);
-    const d = `M${n(ax)} ${n(ay)}C${n(f.c1x.x)} ${n(f.c1y.x)} ${n(f.c2x.x)} ${n(f.c2y.x)} ${n(bx)} ${n(by)}`;
-    const eased = 1 - (1 - f.line) ** 3;
-    line.style.visibility = "visible";
-    for (const path of line.querySelectorAll("path")) path.setAttribute("d", d);
-    const stroke = line.querySelector<SVGPathElement>("[data-line]");
-    if (stroke) stroke.style.strokeDashoffset = (1 - eased).toFixed(4);
-    const beat = 1 + 0.12 * Math.sin((now / 1000) * 2.4) * (this.reduced.matches ? 0 : 1);
-    this.placeKnot("[data-knot=media]", ax, ay, Math.min(1, f.line * 4) * beat);
-    this.placeKnot("[data-knot=panel]", bx, by, Math.min(1, Math.max(0, (f.line - 0.7) / 0.3)));
-  }
-
-  private panelSpot = { x: 0, y: 0 };
-
-  private placeKnot(selector: string, x: number, y: number, scale: number) {
-    this.refs.line
-      .querySelector(selector)
-      ?.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})`);
-  }
-
-  private hideLine() {
-    this.refs.line.style.visibility = "hidden";
-  }
-
   // ── Effets ────────────────────────────────────────────────────────────────
 
   /** La vague lumineuse traverse le PNG, une fois (cf. `hover-wave.ts`). */
   private shine(s: Sticker) {
     if (!this.reduced.matches) this.wave.start(s.el, this.view.zoom);
-  }
-
-  /** Un éclat irisé court le long du trait, du PNG au panneau. */
-  private pulseLine() {
-    if (this.reduced.matches) return;
-    this.refs.line.querySelector("[data-pulse]")?.animate(
-      [
-        { strokeDashoffset: 0.3, opacity: 1 },
-        { strokeDashoffset: -0.8, opacity: 1, offset: 0.85 },
-        { strokeDashoffset: -1, opacity: 0 },
-      ],
-      { duration: 900, delay: 260, easing: "ease-in-out" },
-    );
   }
 
   /** Le PNG ouvert est affiché bien plus grand : on lui donne une version plus fine, une fois décodée. */

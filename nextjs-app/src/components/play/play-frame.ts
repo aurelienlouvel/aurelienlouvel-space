@@ -28,9 +28,7 @@ export function focusFrame(vw: number, vh: number): FocusFrame {
   if (wide) {
     const w = Math.round(Math.min(672, vw * 0.42));
     const panel = { x: vw - w, y: 96, w, h: vh - 96 };
-    // L'écart entre le PNG et le panneau est la place du trait.
-    const gap = 88;
-    const room = { w: panel.x - gap - 48, h: vh - BAR_SPACE - 72 };
+    const room = { w: panel.x - 96, h: vh - BAR_SPACE - 72 };
     const size = Math.min(vw * 0.32, vh * 0.56);
     const mw = Math.min(room.w, size);
     const mh = Math.min(room.h, size);
@@ -42,7 +40,6 @@ export function focusFrame(vw: number, vh: number): FocusFrame {
   }
   const top = Math.round(vh * 0.52);
   const panel = { x: 0, y: top, w: vw, h: vh - top };
-  // Même chose à la verticale : le trait descend du PNG vers le panneau.
   const size = Math.min(vw * 0.66, top - 104);
-  return { wide, panel, media: { x: (vw - size) / 2, y: 48, w: size, h: Math.max(80, size) } };
+  return { wide, panel, media: { x: (vw - size) / 2, y: (top - size) / 2, w: size, h: Math.max(80, size) } };
 }

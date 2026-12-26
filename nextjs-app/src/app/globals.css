@@ -810,37 +810,6 @@ html[data-play-cursor] * {
     linear-gradient(to top, var(--ramp));
 }
 
-/* Le trait qui relie le PNG ouvert à son panneau. Au-dessus du panneau (z-30) pour que
-   ses deux bouts soient posés dessus. */
-.play-line {
-  position: absolute;
-  inset: 0;
-  z-index: 31;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  visibility: hidden;
-}
-.play-line path {
-  fill: none;
-  stroke-linecap: round;
-}
-.play-line [data-line] {
-  stroke: rgb(24 24 27);
-  stroke-width: 2;
-  stroke-dasharray: 1;
-}
-.play-line [data-pulse] {
-  stroke-width: 5;
-  stroke-dasharray: 0.25 3;
-  opacity: 0;
-}
-.play-line rect {
-  fill: #fff;
-  stroke: rgb(24 24 27);
-  stroke-width: 2;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .play-sticker > img,
   .play-sticker > video {

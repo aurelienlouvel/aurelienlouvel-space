@@ -11,7 +11,6 @@ import {
 } from "react";
 import { AnimatePresence } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
-import { daIrid } from "@/lib/da";
 import { buildImageUrl } from "@/lib/sanity-image";
 import { playMediaUrl } from "@/lib/sanity-utils";
 import { readAlpha, type AlphaMap } from "./alpha-map";
@@ -87,7 +86,7 @@ function useAlphaMaps(media: StickerMedia[]) {
 
 /**
  * /play : un terrain de jeu infini de PNG posés dans `/play/edit`. Un clic zoome sur
- * un PNG, qui passe à gauche ; ses infos arrivent à droite, reliées par un trait.
+ * un PNG, qui passe à gauche ; ses infos arrivent à droite, dans un side panel.
  * Le mouvement vit dans `play-engine.ts`, ce composant ne rend que la matière.
  */
 export function Playground({ scene, active }: { scene: PlayScene; active: boolean }) {
@@ -128,7 +127,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   const surfaceRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
-  const lineRef = useRef<SVGSVGElement>(null);
   const engineRef = useRef<PlayEngine | null>(null);
   const elements = useRef(new Map<string, HTMLElement>());
 
@@ -139,15 +137,14 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   if (active && !shown) setShown(true);
 
   useLayoutEffect(() => {
-    const [surface, world, fade, line] = [
+    const [surface, world, fade] = [
       surfaceRef.current,
       worldRef.current,
       fadeRef.current,
-      lineRef.current,
     ];
-    if (!surface || !world || !fade || !line) return;
+    if (!surface || !world || !fade) return;
     const engine = new PlayEngine(
-      { surface, world, fade, line },
+      { surface, world, fade },
       scene.dots,
       {
         onOpen: (index) => {
@@ -229,24 +226,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
       </div>
 
       <div ref={fadeRef} aria-hidden="true" className="play-fade" />
-
-      <svg ref={lineRef} aria-hidden="true" className="play-line">
-        <defs>
-          <linearGradient id="play-pulse" x1="0" y1="0" x2="1" y2="0">
-            {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-              <stop key={t} offset={t} stopColor={daIrid(t)} />
-            ))}
-          </linearGradient>
-        </defs>
-        <path data-line="" pathLength={1} />
-        <path data-pulse="" pathLength={1} stroke="url(#play-pulse)" />
-        <g data-knot="media">
-          <rect x={-6} y={-6} width={12} height={12} rx={2} />
-        </g>
-        <g data-knot="panel">
-          <rect x={-6} y={-6} width={12} height={12} rx={2} />
-        </g>
-      </svg>
 
       <AnimatePresence custom={frame.wide}>
         {open && selected !== null && revealed && (

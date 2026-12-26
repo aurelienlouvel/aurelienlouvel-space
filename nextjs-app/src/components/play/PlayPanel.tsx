@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { motion, type Variants } from "motion/react";
 import { Calendar02Icon, UserMultipleIcon } from "@hugeicons/core-free-icons";
 import { DateAgo } from "@/components/blocks/DateAgo";
@@ -17,6 +17,9 @@ import type { FocusFrame } from "./play-frame";
 
 /** Le rose, le lilas et le ciel de la DA, tant que le PNG n'a pas donné ses couleurs. */
 const FALLBACK: RGB[] = [daSpectrumRgb(0.5), daSpectrumRgb(0.25), daSpectrumRgb(0)];
+
+/** Réduction maximale du contenu du side panel quand il dépasse. */
+const MIN_ZOOM = 0.6;
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -64,7 +67,7 @@ function panelHalo([c0, c1, c2]: RGB[], t: number): string {
   ].join(",");
 }
 
-/** Les infos du projet ouvert, reliées à son PNG par le trait (`play-engine.ts`). */
+/** Les infos du projet ouvert, dans un side panel (feuille basse sur mobile). */
 export function PlayPanel({
   artifact,
   image,
@@ -105,6 +108,18 @@ export function PlayPanel({
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // Le side panel ne défile pas : un contenu trop long pour l'écran rétrécit jusqu'à tenir.
+  const contentRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.zoom = "";
+    if (!frame.wide) return;
+    for (let zoom = 1; zoom >= MIN_ZOOM && el.getBoundingClientRect().height > frame.panel.h; zoom -= 0.04) {
+      el.style.zoom = zoom.toFixed(2);
+    }
+  }, [artifact, frame]);
+
   const { title, tags, roles, description, contributors, startDate, endDate } = artifact;
   const { wide, panel } = frame;
   const start = startDate ? formatMonth(startDate) : null;
@@ -132,67 +147,72 @@ export function PlayPanel({
         {/* Sur mobile, le panneau est trop court : les pixels passeraient sous le texte. */}
         {wide && <PanelPixels paletteRef={paletteRef} />}
         <div
-          className={`relative flex h-full touch-pan-y flex-col gap-6 overflow-y-auto overscroll-contain px-6 pt-8 pb-32 sm:px-10 ${wide ? "lg:px-12 lg:pt-12" : ""}`}
+          className={`relative h-full ${wide ? "overflow-hidden" : "touch-pan-y overflow-y-auto overscroll-contain"}`}
         >
-          <motion.h1
-            variants={ITEM}
-            className="text-3xl font-semibold tracking-tight text-balance text-zinc-900 sm:text-4xl lg:text-5xl"
+          <div
+            ref={contentRef}
+            className={`flex flex-col gap-6 px-6 pt-8 sm:px-10 ${wide ? "pb-12 lg:px-12 lg:pt-12" : "pb-32"}`}
           >
-            {title}
-          </motion.h1>
+            <motion.h1
+              variants={ITEM}
+              className="text-3xl font-semibold tracking-tight text-balance text-zinc-900 sm:text-4xl lg:text-5xl"
+            >
+              {title}
+            </motion.h1>
 
-          {tags && tags.length > 0 && (
-            <motion.div variants={ITEM} className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
-                <Tag key={tag._id} name={tag.name} color={tag.color} icon={tag.icon} />
-              ))}
-            </motion.div>
-          )}
-
-          <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
-            {roles && roles.length > 0 && (
-              <motion.div variants={ITEM}>
-                <RoleBlock roles={roles} />
+            {tags && tags.length > 0 && (
+              <motion.div variants={ITEM} className="flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <Tag key={tag._id} name={tag.name} color={tag.color} icon={tag.icon} />
+                ))}
               </motion.div>
             )}
 
-            {description && (
-              <motion.p
-                variants={ITEM}
-                className="text-base sm:text-lg leading-relaxed whitespace-pre-line text-zinc-700"
-              >
-                {description}
-              </motion.p>
-            )}
+            <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
+              {roles && roles.length > 0 && (
+                <motion.div variants={ITEM}>
+                  <RoleBlock roles={roles} />
+                </motion.div>
+              )}
 
-            {((contributors && contributors.length > 0) || start) && (
-              <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
-                {contributors && contributors.length > 0 && (
-                  <motion.div variants={ITEM} className="relative z-10">
-                    <MetaLabel icon={UserMultipleIcon} className="mb-1">
-                      mates
-                    </MetaLabel>
-                    <MatesBlock mates={contributors as unknown as Mate[]} size="lg" />
-                  </motion.div>
-                )}
-                {start && startDate && (
-                  <motion.div variants={ITEM}>
-                    <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
-                    <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
-                      <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
-                        {start}
-                        {start !== end && (
-                          <>
-                            <span className="px-2 text-stone-400">→</span>
-                            {end}
-                          </>
-                        )}
-                      </p>
-                    </DateAgo>
-                  </motion.div>
-                )}
-              </div>
-            )}
+              {description && (
+                <motion.p
+                  variants={ITEM}
+                  className="text-base sm:text-lg leading-relaxed whitespace-pre-line text-zinc-700"
+                >
+                  {description}
+                </motion.p>
+              )}
+
+              {((contributors && contributors.length > 0) || start) && (
+                <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+                  {contributors && contributors.length > 0 && (
+                    <motion.div variants={ITEM} className="relative z-10">
+                      <MetaLabel icon={UserMultipleIcon} className="mb-1">
+                        mates
+                      </MetaLabel>
+                      <MatesBlock mates={contributors as unknown as Mate[]} size="lg" />
+                    </motion.div>
+                  )}
+                  {start && startDate && (
+                    <motion.div variants={ITEM}>
+                      <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
+                      <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
+                        <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
+                          {start}
+                          {start !== end && (
+                            <>
+                              <span className="px-2 text-stone-400">→</span>
+                              {end}
+                            </>
+                          )}
+                        </p>
+                      </DateAgo>
+                    </motion.div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </motion.aside>

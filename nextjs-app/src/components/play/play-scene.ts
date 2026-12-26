@@ -28,6 +28,11 @@ const AUTO_DOTS: PlayCompositionDots = {
   spacing: 64,
   opacity: 0.04,
 };
+/**
+ * Écartement des visuels par rapport à la composition : les positions s'éloignent les unes des
+ * autres de ce facteur, les tailles et l'agencement ne changent pas (1 = comme dans l'éditeur).
+ */
+const SPREAD = 1.4;
 /** Rotation « posée à la main » du placement automatique (± degrés). */
 const AUTO_ROTATION = 1.5;
 
@@ -49,8 +54,8 @@ export function buildPlayScene(
   const tile = placed ?? buildGravityTile(ratios, GRAVITY_DEFAULTS, 1.6);
   const round = (v: number) => Math.round(v * 100) / 100;
   const points = tile.points.map((p, i) => ({
-    x: round(p.x),
-    y: round(-p.y),
+    x: round(p.x * SPREAD),
+    y: round(-p.y * SPREAD),
     w: round(p.width),
     h: round(p.height),
     rot: round((-(p.rotation ?? restRotation(i, AUTO_ROTATION)) * 180) / Math.PI),
@@ -61,7 +66,7 @@ export function buildPlayScene(
     artifacts,
     media,
     points,
-    tile: { w: tile.TILE_W, h: tile.TILE_H },
+    tile: { w: tile.TILE_W * SPREAD, h: tile.TILE_H * SPREAD },
     start: origin ? { x: origin.x, y: origin.y } : { x: 0, y: 0 },
     dots: placed && composition ? composition.dots : AUTO_DOTS,
   };
