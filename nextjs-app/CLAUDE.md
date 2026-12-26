@@ -221,7 +221,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   cliquable. `shown` (PlayCanvas) garde le rendu actif le temps de la sortie ; la scène n'est remise au
   repos qu'une fois la surface masquée, et revenir en pleine sortie repart de l'état courant. Réglages :
   Global › « Transition de page » (`page.*`) ; `prefers-reduced-motion` coupe l'animation. `html[data-play]` n'active les curseurs SVG de `/public/cursors`
-  (`globals.css`) que sur `/play` : partout ailleurs, curseur système.
+  (`globals.css`) que sur `/play` : partout ailleurs, curseur système, en flèche partout (liens internes et
+  boutons compris) ; seuls les liens externes (`http`, `mailto:`, `tel:`, `target="_blank"`) gardent la main.
 - Empilement des cartes : au seul `renderOrder`, jamais à la profondeur. Les matériaux des cartes (mosaïque,
   deck) n'ont ni `depthTest` ni `depthWrite`, et `applyCardTilt` reste un warp 2D (z = 0) : un z réel
   ferait se découper deux cartes inclinées voisines. Ordre : contour de chaque carte = le rang de sa carte
