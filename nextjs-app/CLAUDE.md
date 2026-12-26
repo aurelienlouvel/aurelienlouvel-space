@@ -255,7 +255,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   Editor) et `PLAY_EDITOR_PASSWORD` dans l'environnement ; sans eux, l'éditeur garde un brouillon local et
   propose l'export JSON. L'échelle 1 = le gabarit du placement auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
 - En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
-  « Build in Progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
+  « build in progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
   champ aéré de 18 × 5 cases, pixels arrondis à 30 %, dans une silhouette irrégulière tirée à chaque passage
   (pas un rectangle) (DA de la pastille play : 40 à 60 % des cases portent un pixel gris très peu
