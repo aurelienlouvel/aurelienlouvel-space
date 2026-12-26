@@ -99,7 +99,7 @@ const fr: Messages = {
   info: {
     comingSoon: "infos — bientôt",
     experience: "Expérience",
-    sideProjects: "Projets perso",
+    sideProjects: "Side projects",
     education: "Formation",
     volunteer: "Bénévolat",
     awards: "Prix",
@@ -128,7 +128,7 @@ const fr: Messages = {
     nextTrack: "Morceau suivant",
   },
   callout: {
-    insight: "constat",
+    insight: "insight",
     warning: "attention",
     tip: "astuce",
     result: "résultat",
