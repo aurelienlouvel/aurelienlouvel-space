@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { LanguageSwitch } from "@/components/nav/LanguageSwitch";
 import { CloseProjectButton } from "@/components/project/CloseProjectButton";
 import { PageShell } from "@/components/layout/PageShell";
 
@@ -27,9 +28,13 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
-        <CloseProjectButton />
         <main className="w-full bg-white rounded-t-2xl">
-          <div className="mx-auto max-w-5xl pt-16 sm:pt-24 pb-12 sm:pb-64">
+          <div className="mx-auto max-w-5xl pt-4 sm:pt-8 pb-12 sm:pb-64">
+            {/* Croix et langue sur une même ligne, aux bords du titre. */}
+            <div className="flex items-center justify-between px-5 sm:px-16">
+              <CloseProjectButton />
+              <LanguageSwitch inline />
+            </div>
             {children}
           </div>
         </main>

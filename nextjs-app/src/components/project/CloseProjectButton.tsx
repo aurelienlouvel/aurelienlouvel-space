@@ -7,8 +7,8 @@ import { useMessages } from "@/i18n/LocaleContext";
 import { useCloseProject } from "@/lib/use-close-project";
 
 /**
- * Croix ronde centrée au-dessus du titre de la page projet. Elle défile avec la
- * page : plus bas, la flèche de l'ActionBar prend le relais.
+ * Croix ronde au-dessus du titre de la page projet. Elle défile avec la page :
+ * plus bas, la flèche de l'ActionBar prend le relais.
  */
 export function CloseProjectButton() {
   const close = useCloseProject();
@@ -16,11 +16,12 @@ export function CloseProjectButton() {
   return (
     <Button
       variant="secondary"
+      size="icon-lg"
       onClick={close}
       aria-label={t.close}
-      className="absolute top-4 left-1/2 z-10 size-14 -translate-x-1/2 rounded-full bg-stone-100 text-stone-500 hover:scale-95 hover:bg-stone-200 hover:text-stone-700 sm:top-8 sm:size-16"
+      className="rounded-full bg-stone-100 text-stone-400 hover:scale-95 hover:text-stone-700"
     >
-      <HugeiconsIcon icon={Cancel01Icon} className="size-6" strokeWidth={2} />
+      <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
     </Button>
   );
 }
