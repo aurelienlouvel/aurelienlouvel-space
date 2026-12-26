@@ -24,12 +24,12 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Le staging (staging.aurelienlouvel.space) est public (on le partage)
+        // Le staging (staging.aurelienlouvel.com, et l'ancien .space) est public (on le partage)
         // mais ne doit pas être indexé. Conditionné au domaine : la règle peut
         // suivre le code jusqu'à `production` sans effet. Pas de robots.txt
         // `Disallow` : il empêcherait les robots de lire ce noindex.
         source: "/:path*",
-        has: [{ type: "host", value: "^staging\\.aurelienlouvel\\.space$" }],
+        has: [{ type: "host", value: "^staging\\.aurelienlouvel\\.(com|space)$" }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];
