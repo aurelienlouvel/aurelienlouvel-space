@@ -2,7 +2,7 @@
 
 import { useState, useRef, useLayoutEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   MessageMultiple02Icon,
@@ -11,7 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { motion, AnimatePresence, useMotionValue, animate } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
-import { markWorkReturn } from "@/lib/scroll";
+import { useCloseProject } from "@/lib/use-close-project";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
 import posthog from "posthog-js";
@@ -112,7 +112,7 @@ function NavLink({
 
 export function ActionBar() {
   const pathname = usePathname();
-  const router = useRouter();
+  const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
 
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -296,11 +296,7 @@ export function ActionBar() {
                     projectData.onBack();
                     return;
                   }
-                  markWorkReturn();
-                  router.push("/work", {
-                    scroll: false,
-                    transitionTypes: ["nav-back"],
-                  });
+                  closeProject();
                 }}
                 aria-label="Go back"
                 className="flex h-10 w-12 shrink-0 items-center justify-center rounded-[14px] bg-zinc-50 text-zinc-600 cursor-pointer"

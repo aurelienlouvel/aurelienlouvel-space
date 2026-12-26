@@ -14,6 +14,9 @@ import { ProjectMediaBlock } from "@/components/blocks/ProjectMediaBlock";
 import { MatesBlock } from "@/components/blocks/MatesBlock";
 import { ContentRenderer } from "@/components/blocks/ContentRenderer";
 import { ProjectPageClient } from "@/components/layout/ProjectPageClient";
+import { ReadingTime } from "@/components/project/ReadingTime";
+import { TableOfContents } from "@/components/project/TableOfContents";
+import { getTocEntries } from "@/lib/sections";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Separator } from "@/components/ui/Separator";
 import {
@@ -56,6 +59,7 @@ export default async function ProjectPage({
         title={project.title}
         redirectUrl={project.redirectUrl}
       />
+      <TableOfContents entries={getTocEntries(project.content)} />
 
       <div className="px-4 sm:px-16 py-8 sm:py-12">
         <h1 className="max-w-[820px] text-pretty mb-8 text-4xl sm:text-6xl px-1 sm:px-0">
@@ -93,6 +97,8 @@ export default async function ProjectPage({
               ))}
             </div>
           )}
+
+          <ReadingTime content={project.content} />
         </div>
       </div>
 

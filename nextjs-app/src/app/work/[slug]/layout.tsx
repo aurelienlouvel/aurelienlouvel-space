@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { CloseProjectButton } from "@/components/project/CloseProjectButton";
 import { PageShell } from "@/components/layout/PageShell";
 
 /**
@@ -26,8 +27,9 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
+        <CloseProjectButton />
         <main className="w-full bg-white rounded-t-2xl">
-          <div className="mx-auto max-w-5xl pt-4 sm:pt-16 pb-12 sm:pb-64">
+          <div className="mx-auto max-w-5xl pt-12 sm:pt-16 pb-12 sm:pb-64">
             {children}
           </div>
         </main>

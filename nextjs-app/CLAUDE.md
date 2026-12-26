@@ -54,6 +54,12 @@ Pour passer en mode projet, placer dans la page :
 ```
 Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 
+### Navigation d'une page projet
+`src/components/project/` : la croix (`CloseProjectButton`, dans le layout pour s'afficher avant le contenu ; elle
+partage `useCloseProject` avec la flèche de l'ActionBar), la table des matières (`TableOfContents`, un trait par
+section titrée, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
+calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
+
 ### Fetches Sanity typés
 ```ts
 const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
