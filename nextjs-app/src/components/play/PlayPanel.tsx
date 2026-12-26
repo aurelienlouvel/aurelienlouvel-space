@@ -79,6 +79,8 @@ export function PlayPanel({
   const { wide, panel } = frame;
   const start = startDate ? formatMonth(startDate) : null;
   const end = endDate ? formatMonth(endDate) : "Present";
+  // Sans rôles, mates ni dates, la description finit la modale : on lui garde la place des pixels dessous.
+  const textOnly = !roles?.length && !contributors?.length && !start;
 
   return (
     <div
@@ -99,7 +101,9 @@ export function PlayPanel({
       >
         {/* Sur mobile, la modale est trop courte : les pixels passeraient sous le texte. */}
         {wide && <PanelPixels paletteRef={paletteRef} />}
-        <div className="relative flex min-h-0 touch-pan-y flex-col gap-5 overflow-y-auto overscroll-contain p-6 lg:gap-6 lg:p-9">
+        <div
+          className={`relative flex min-h-0 touch-pan-y flex-col gap-5 overflow-y-auto overscroll-contain p-6 lg:gap-6 lg:p-9 ${wide && textOnly ? "pb-28 lg:pb-32" : ""}`}
+        >
           <motion.h1
             variants={ITEM}
             className="text-2xl font-semibold tracking-tight text-balance text-zinc-900 lg:text-4xl"
