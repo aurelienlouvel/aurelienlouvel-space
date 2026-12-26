@@ -4,7 +4,7 @@
  * React rend une fois les éléments (un `<button>` par exemplaire) ; ce moteur les
  * place, puis ne fait plus bouger qu'un seul `transform`, celui du plan, à chaque
  * image. Il tient aussi le survol, le clic, le zoom sur un PNG et le trait qui le
- * relie à la modale. Aucun état React par image.
+ * relie au panneau. Aucun état React par image.
  *
  * Repère : comme en CSS (y vers le BAS, rotation en degrés, sens horaire). Une unité
  * du plan = un pixel à zoom 1.
@@ -13,6 +13,7 @@
 import { edgeAnchor, isSolid, type AlphaMap } from "./alpha-map";
 import { anchorShift, cameraScreenSpeed, dezoomForSpeed, stepDezoom } from "./camera-dezoom";
 import { dampTowards } from "./damp";
+import { HoverWave } from "./hover-wave";
 import { edgeFade, focusFrame } from "./play-frame";
 import {
   cardPresence,
@@ -28,7 +29,8 @@ import { daHash } from "@/lib/da";
 /** Tous les réglages de sensation au même endroit. */
 export const PLAY_TUNING = {
   camera: {
-    zoom: 0.8,
+    /** Zoom du plan au repos : c'est lui qui donne la taille des PNG à l'écran. */
+    zoom: 0.42,
     /** Raideur du suivi (par seconde) : plus haut = le plan colle au geste. */
     follow: 8,
     /** Freinage de l'inertie après un lancer (par seconde). */
@@ -39,12 +41,9 @@ export const PLAY_TUNING = {
     dezoomAttack: 200,
   },
   hover: {
-    /** Grossissement au survol, et enfoncement pendant le clic (part de ce grossissement). */
-    scale: 0.07,
-    press: -0.7,
-    /** Ressort du survol : fréquence (rad/s) et amortissement (1 = sans rebond). */
-    frequency: 20,
-    damping: 0.42,
+    /** Grossissement au survol, et sa vitesse (par seconde), sans rebond. */
+    scale: 0.045,
+    speed: 10,
   },
   focus: {
     /** Ressort du zoom à l'ouverture (léger rebond), puis à la fermeture (plus sec). */
@@ -52,7 +51,7 @@ export const PLAY_TUNING = {
     openDamping: 0.74,
     closeFrequency: 12,
     closeDamping: 0.95,
-    /** Avancement du zoom auquel la modale et le trait partent. */
+    /** Avancement du zoom auquel le panneau et le trait partent. */
     revealAt: 0.62,
     /** Flottement du PNG ouvert (px) et sa période (s). */
     float: 6,
@@ -99,7 +98,8 @@ type Sticker = {
   video: HTMLVideoElement | null;
   playing: boolean;
   alpha: AlphaMap | null;
-  hover: Spring;
+  /** Avancement du survol (0..1). */
+  hover: number;
   transform: string;
   opacity: string;
 };
@@ -132,7 +132,7 @@ export type PlayEngineRefs = {
 
 export type PlayEngineEvents = {
   onOpen: (artifactIndex: number) => void;
-  /** Le PNG est presque en place : la modale peut entrer. */
+  /** Le PNG est presque en place : le panneau peut entrer. */
   onReveal: () => void;
   onClose: () => void;
   /** La sortie de page est jouée : la surface peut disparaître. */
@@ -144,6 +144,8 @@ const TAU = Math.PI * 2;
 const VELOCITY_WINDOW_MS = 80;
 const ARROW_STEP = 240;
 const DOT_RGB = "0 0 0";
+/** Zoom auquel l'écart des points réglé dans l'éditeur vaut à l'écran, quel que soit celui du plan. */
+const DOTS_ZOOM = 0.8;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mod = (v: number, m: number) => ((v % m) + m) % m;
@@ -211,6 +213,7 @@ export class PlayEngine {
   private cleanup: (() => void)[] = [];
   private written = new WeakMap<Element, Record<string, string>>();
   private moving = false;
+  private wave = new HoverWave();
 
   constructor(
     refs: PlayEngineRefs,
@@ -254,7 +257,7 @@ export class PlayEngine {
         video: null,
         playing: false,
         alpha: null,
-        hover: { x: 0, v: 0 },
+        hover: 0,
         transform: "",
         opacity: "",
       };
@@ -299,6 +302,7 @@ export class PlayEngine {
     cancelAnimationFrame(this.raf);
     this.running = false;
     for (const off of this.cleanup) off();
+    this.wave.destroy();
   }
 
   open(sticker: Sticker) {
@@ -543,6 +547,7 @@ export class PlayEngine {
     else this.stepPan(dt);
 
     this.stepHover(dt);
+    this.wave.step(dt);
     this.placeStickers();
     this.placeWorld();
     if (this.focus) this.placeLine(this.focus, dt, now);
@@ -681,15 +686,11 @@ export class PlayEngine {
     }
     this.hovering = next !== null && !f;
 
-    const pressed = this.drag && !this.drag.moved ? this.drag.sticker : null;
     for (const s of this.stickers) {
-      const goal = s === pressed ? t.press : s === next ? (f ? 0.35 : 1) : 0;
-      if (goal === 0 && s.hover.x === 0 && s.hover.v === 0) continue;
-      if (this.reduced.matches) s.hover = { x: goal > 0 ? goal : 0, v: 0 };
-      else springStep(s.hover, goal, t.frequency, t.damping, dt);
-      if (goal === 0 && Math.abs(s.hover.x) < 0.002 && Math.abs(s.hover.v) < 0.02) {
-        s.hover = { x: 0, v: 0 };
-      }
+      const goal = s === next && !f ? 1 : 0;
+      if (s.hover === goal) continue;
+      s.hover = this.reduced.matches ? goal : dampTowards(s.hover, goal, t.speed, dt);
+      if (Math.abs(s.hover - goal) < 0.001) s.hover = goal;
     }
   }
 
@@ -718,7 +719,7 @@ export class PlayEngine {
         s.y = s.baseY + periodY * Math.round((this.cam.y - s.baseY) / periodY);
       }
       let { x, y } = s;
-      let scale = 1 + s.hover.x * PLAY_TUNING.hover.scale;
+      let scale = 1 + s.hover * PLAY_TUNING.hover.scale;
       let rot = s.point.rot;
       let alpha = 1;
       if (f?.sticker === s) {
@@ -760,7 +761,7 @@ export class PlayEngine {
 
     const d = this.dots;
     if (d.enabled && d.opacity > 0.003) {
-      const gap = Math.max(8, d.spacing * z);
+      const gap = Math.max(8, (d.spacing * z * DOTS_ZOOM) / PLAY_TUNING.camera.zoom);
       const r = Math.max(0.3, d.size / 2);
       const ink = `rgb(${DOT_RGB} / ${d.opacity.toFixed(3)})`;
       this.write(
@@ -781,7 +782,7 @@ export class PlayEngine {
   }
 
   /**
-   * Le trait : du bord du dessin au bord de la modale. Ses deux poignées suivent leur
+   * Le trait : du bord du dessin au bord du panneau. Ses deux poignées suivent leur
    * place idéale avec un ressort, comme une corde : elle ondule quand le PNG arrive ou
    * quand on tire dessus.
    */
@@ -806,7 +807,7 @@ export class PlayEngine {
     const ax = (s.x - this.view.x) * z + this.vw / 2 + f.pullX.x + lx * Math.cos(a) - ly * Math.sin(a);
     const ay = (s.y - this.view.y) * z + this.vh / 2 + f.pullY.x + lx * Math.sin(a) + ly * Math.cos(a);
 
-    // Place de la modale dans la mise en page (sans son animation d'entrée) ; gardée au retrait.
+    // Place du panneau dans la mise en page (sans son animation d'entrée) ; gardée au retrait.
     if (panel) {
       const inset = Math.min(72, panel.offsetHeight / 2);
       this.panelSpot = frame.wide
@@ -858,27 +859,12 @@ export class PlayEngine {
 
   // ── Effets ────────────────────────────────────────────────────────────────
 
-  /** La bande holographique traverse le PNG, une fois. */
+  /** La vague lumineuse traverse le PNG, une fois (cf. `hover-wave.ts`). */
   private shine(s: Sticker) {
-    if (this.reduced.matches) return;
-    const holo = s.el.querySelector<HTMLElement>("[data-holo]");
-    const band = holo?.firstElementChild;
-    if (!holo || !band) return;
-    const timing = { duration: 950, easing: "cubic-bezier(0.3, 0, 0.25, 1)" };
-    band.getAnimations().forEach((a) => a.cancel());
-    holo.getAnimations().forEach((a) => a.cancel());
-    holo.animate(
-      [
-        { visibility: "visible", opacity: 1 },
-        { visibility: "visible", opacity: 1, offset: 0.8 },
-        { visibility: "visible", opacity: 0 },
-      ],
-      timing,
-    );
-    band.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(100%)" }], timing);
+    if (!this.reduced.matches) this.wave.start(s.el, this.view.zoom);
   }
 
-  /** Un éclat irisé court le long du trait, du PNG à la modale. */
+  /** Un éclat irisé court le long du trait, du PNG au panneau. */
   private pulseLine() {
     if (this.reduced.matches) return;
     this.refs.line.querySelector("[data-pulse]")?.animate(

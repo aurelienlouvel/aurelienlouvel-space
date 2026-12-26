@@ -20,36 +20,49 @@ const FALLBACK: RGB[] = [daSpectrumRgb(0.5), daSpectrumRgb(0.25), daSpectrumRgb(
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** La modale sort du bout du trait : elle grandit depuis le côté où il arrive. */
+/** Le panneau glisse depuis le bord de l'écran, puis son contenu monte. */
 const PANEL: Variants = {
-  hidden: (wide: boolean) => ({ opacity: 0, scale: 0.86, ...(wide ? { x: 36 } : { y: 36 }) }),
+  hidden: (wide: boolean) => ({ opacity: 0, ...(wide ? { x: 48 } : { y: 48 }) }),
   visible: {
     opacity: 1,
-    scale: 1,
     x: 0,
     y: 0,
-    transition: {
-      type: "spring",
-      stiffness: 320,
-      damping: 24,
-      delay: 0.16,
-      opacity: { duration: 0.18, delay: 0.16 },
-      staggerChildren: 0.045,
-      delayChildren: 0.22,
-    },
+    transition: { duration: 0.4, ease: EASE, staggerChildren: 0.04, delayChildren: 0.05 },
   },
   exit: (wide: boolean) => ({
     opacity: 0,
-    scale: 0.94,
-    ...(wide ? { x: 24 } : { y: 24 }),
-    transition: { duration: 0.18, ease: EASE },
+    ...(wide ? { x: 32 } : { y: 32 }),
+    transition: { duration: 0.22, ease: EASE },
   }),
 };
 
 const ITEM: Variants = {
-  hidden: { opacity: 0, y: 14 },
+  hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
 };
+
+/** Une teinte un peu délavée : le halo reste léger. */
+const halo = (c: RGB, alpha: number) =>
+  `rgb(${c.map((v) => Math.round(255 + (v - 255) * 0.75)).join(" ")} / ${alpha})`;
+
+/**
+ * Le fond du panneau : trois halos aux couleurs du PNG ouvert, qui dérivent lentement autour du
+ * coin bas droit. Le haut reste blanc, là où vit le texte.
+ */
+function panelHalo([c0, c1, c2]: RGB[], t: number): string {
+  const x1 = 100 + 6 * Math.sin(t * 0.37);
+  const y1 = 100 + 5 * Math.cos(t * 0.29 + 1.1);
+  const x2 = 96 + 8 * Math.cos(t * 0.31 + 2);
+  const y2 = 66 + 8 * Math.sin(t * 0.43 + 0.4);
+  const x3 = 74 + 9 * Math.sin(t * 0.23 + 4);
+  const y3 = 100 + 5 * Math.cos(t * 0.35 + 2.7);
+  return [
+    "linear-gradient(to bottom, rgb(255 255 255) 0%, rgb(255 255 255 / 0.85) 24%, rgb(255 255 255 / 0) 62%)",
+    `radial-gradient(158% 112% at ${x1}% ${y1}%, ${halo(c0, 0.65)} 0%, transparent 72%)`,
+    `radial-gradient(112% 104% at ${x2}% ${y2}%, ${halo(c1, 0.55)} 0%, transparent 74%)`,
+    `radial-gradient(115% 83% at ${x3}% ${y3}%, ${halo(c2, 0.52)} 0%, transparent 76%)`,
+  ].join(",");
+}
 
 /** Les infos du projet ouvert, reliées à son PNG par le trait (`play-engine.ts`). */
 export function PlayPanel({
@@ -75,19 +88,35 @@ export function PlayPanel({
     };
   }, [image]);
 
+  const asideRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = asideRef.current;
+    if (!el) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    let shown = FALLBACK;
+    const tick = (now: number) => {
+      // Les couleurs du PNG arrivent en fondu une fois lues.
+      shown = shown.map((c, i) => c.map((v, k) => v + (paletteRef.current[i][k] - v) * 0.08) as RGB);
+      el.style.backgroundImage = panelHalo(shown, calm ? 0 : (now / 1000) * 1.8);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const { title, tags, roles, description, contributors, startDate, endDate } = artifact;
   const { wide, panel } = frame;
   const start = startDate ? formatMonth(startDate) : null;
   const end = endDate ? formatMonth(endDate) : "Present";
-  // Sans rôles, mates ni dates, la description finit la modale : on lui garde la place des pixels dessous.
-  const textOnly = !roles?.length && !contributors?.length && !start;
 
   return (
     <div
-      className={`pointer-events-none fixed z-30 flex justify-center ${wide ? "items-center" : "items-start"}`}
+      className="pointer-events-none fixed z-30"
       style={{ left: panel.x, top: panel.y, width: panel.w, height: panel.h }}
     >
       <motion.aside
+        ref={asideRef}
         data-play-panel=""
         role="dialog"
         aria-label={title}
@@ -96,17 +125,18 @@ export function PlayPanel({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="pointer-events-auto relative flex max-h-full w-full flex-col overflow-hidden rounded-[28px] border border-border/60 bg-white shadow-md select-none"
-        style={{ transformOrigin: wide ? "0 72px" : "50% 0" }}
+        className={`pointer-events-auto relative size-full overflow-hidden border border-zinc-200/80 bg-white select-none ${
+          wide ? "rounded-tl-[40px] border-r-0 border-b-0" : "rounded-t-[28px] border-b-0"
+        }`}
       >
-        {/* Sur mobile, la modale est trop courte : les pixels passeraient sous le texte. */}
+        {/* Sur mobile, le panneau est trop court : les pixels passeraient sous le texte. */}
         {wide && <PanelPixels paletteRef={paletteRef} />}
         <div
-          className={`relative flex min-h-0 touch-pan-y flex-col gap-5 overflow-y-auto overscroll-contain p-6 lg:gap-6 lg:p-9 ${wide && textOnly ? "pb-28 lg:pb-32" : ""}`}
+          className={`relative flex h-full touch-pan-y flex-col gap-6 overflow-y-auto overscroll-contain px-6 pt-8 pb-32 sm:px-10 ${wide ? "lg:px-12 lg:pt-12" : ""}`}
         >
           <motion.h1
             variants={ITEM}
-            className="text-2xl font-semibold tracking-tight text-balance text-zinc-900 lg:text-4xl"
+            className="text-3xl font-semibold tracking-tight text-balance text-zinc-900 sm:text-4xl lg:text-5xl"
           >
             {title}
           </motion.h1>
@@ -119,49 +149,51 @@ export function PlayPanel({
             </motion.div>
           )}
 
-          {description && (
-            <motion.p
-              variants={ITEM}
-              className="text-base leading-relaxed whitespace-pre-line text-zinc-700"
-            >
-              {description}
-            </motion.p>
-          )}
+          <div className="flex flex-col gap-7 border-t border-zinc-900/10 pt-7">
+            {roles && roles.length > 0 && (
+              <motion.div variants={ITEM}>
+                <RoleBlock roles={roles} />
+              </motion.div>
+            )}
 
-          {roles && roles.length > 0 && (
-            <motion.div variants={ITEM}>
-              <RoleBlock roles={roles} />
-            </motion.div>
-          )}
+            {description && (
+              <motion.p
+                variants={ITEM}
+                className="text-base sm:text-lg leading-relaxed whitespace-pre-line text-zinc-700"
+              >
+                {description}
+              </motion.p>
+            )}
 
-          {((contributors && contributors.length > 0) || start) && (
-            <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
-              {contributors && contributors.length > 0 && (
-                <motion.div variants={ITEM} className="relative z-10">
-                  <MetaLabel icon={UserMultipleIcon} className="mb-1">
-                    mates
-                  </MetaLabel>
-                  <MatesBlock mates={contributors as unknown as Mate[]} size="lg" />
-                </motion.div>
-              )}
-              {start && startDate && (
-                <motion.div variants={ITEM}>
-                  <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
-                  <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
-                    <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
-                      {start}
-                      {start !== end && (
-                        <>
-                          <span className="px-2 text-stone-400">→</span>
-                          {end}
-                        </>
-                      )}
-                    </p>
-                  </DateAgo>
-                </motion.div>
-              )}
-            </div>
-          )}
+            {((contributors && contributors.length > 0) || start) && (
+              <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+                {contributors && contributors.length > 0 && (
+                  <motion.div variants={ITEM} className="relative z-10">
+                    <MetaLabel icon={UserMultipleIcon} className="mb-1">
+                      mates
+                    </MetaLabel>
+                    <MatesBlock mates={contributors as unknown as Mate[]} size="lg" />
+                  </motion.div>
+                )}
+                {start && startDate && (
+                  <motion.div variants={ITEM}>
+                    <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
+                    <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
+                      <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
+                        {start}
+                        {start !== end && (
+                          <>
+                            <span className="px-2 text-stone-400">→</span>
+                            {end}
+                          </>
+                        )}
+                      </p>
+                    </DateAgo>
+                  </motion.div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </motion.aside>
     </div>

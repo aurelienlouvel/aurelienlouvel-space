@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from "react";
+import type { Ref } from "react";
 import { cn } from "@/lib/utils";
 import type { PlayPoint } from "./play-engine";
 
@@ -15,7 +15,7 @@ export type StickerMedia = {
 
 /**
  * Un exemplaire d'un PNG sur le plan. Placé et animé par `play-engine.ts` : ce composant
- * ne rend que la matière (l'image et la bande holographique découpée à sa forme).
+ * ne rend que la matière. La vague de survol est dessinée par `hover-wave.ts`.
  *
  * Le pointeur ne le touche pas (`pointer-events-none`) : le moteur teste lui-même la
  * découpe du dessin. Le bouton sert au clavier et aux lecteurs d'écran.
@@ -39,10 +39,6 @@ export function PlaySticker({
   onFocus: (el: HTMLElement) => void;
 }) {
   const radius = media.cutout ? 0 : Math.min(CARD_RADIUS, point.w / 2, point.h / 2);
-  const shape: CSSProperties =
-    media.kind === "image" && media.cutout
-      ? { maskImage: `url("${media.src}")`, maskSize: "100% 100%" }
-      : { borderRadius: radius };
   return (
     <button
       ref={elRef}
@@ -57,6 +53,9 @@ export function PlaySticker({
       className="play-sticker"
       style={{ left: -point.w / 2, top: -point.h / 2, width: point.w, height: point.h }}
     >
+      {!media.cutout && (
+        <span aria-hidden="true" className="play-outline" style={{ borderRadius: radius }} />
+      )}
       {media.kind === "video" ? (
         <video
           src={media.src}
@@ -79,9 +78,6 @@ export function PlaySticker({
           style={{ borderRadius: radius }}
         />
       )}
-      <span data-holo="" aria-hidden="true" className="play-holo" style={shape}>
-        <span />
-      </span>
     </button>
   );
 }

@@ -7,7 +7,7 @@ import { BuildProgress } from "@/components/play/BuildProgress";
 
 export const revalidate = 60;
 
-// En production (aurelienlouvel.space, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
+// En production (aurelienlouvel.com, seul déploiement où Vercel met `VERCEL_ENV` à "production"),
 // /play n'est pas encore montré : un texte à la place de la scène. Les previews (staging compris) et
 // le dev gardent /play entier.
 const PLAY_HIDDEN = process.env.VERCEL_ENV === "production";

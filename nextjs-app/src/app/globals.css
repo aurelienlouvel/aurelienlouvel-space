@@ -654,6 +654,33 @@ body.body-project {
     }
 }
 
+/* Hors /play, la flèche partout (choix d'oré) : liens internes, boutons et éléments
+   cliquables compris. Seuls les liens externes (http, mailto, tel ou nouvel onglet)
+   gardent la main. Hors `@layer` exprès, pour passer devant les classes `cursor-pointer`
+   de Tailwind ; les `cursor-*` spéciaux (resize, grab…) ne sont pas touchés. */
+html:not([data-play])
+  :is(
+    a,
+    button,
+    select,
+    summary,
+    label,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [class*="cursor-pointer"]
+  ) {
+  cursor: default;
+}
+html:not([data-play])
+  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"]),
+html:not([data-play])
+  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"])
+  * {
+  cursor: pointer;
+}
+
 /* Curseurs de /play : des SVG dans /public/cursors (flèche, main, poing, I-beam).
    Les deux nombres sont le point actif (hotspot) dans l'image de 32px.
    Réservés à /play (`html[data-play]`, posé par PlayHost) : ailleurs, le curseur système. */
@@ -722,7 +749,7 @@ html[data-play-cursor] * {
 .play-sticker > img,
 .play-sticker > video {
   max-width: none;
-  transition: opacity 0.32s ease-out, filter 0.35s ease-out;
+  transition: opacity 0.32s ease-out;
 }
 .play-sticker:focus-visible {
   outline: 3px solid var(--color-main-500);
@@ -732,47 +759,34 @@ html[data-play-cursor] * {
 .play-sticker[data-hovered] {
   z-index: 1;
 }
-.play-sticker[data-hovered] > img,
-.play-sticker[data-focused] > img {
-  filter: drop-shadow(0 18px 22px rgb(24 24 27 / 0.16));
-}
 .play-sticker[data-focused] {
   z-index: 2;
 }
 /* PNG ouvert : les autres s'effacent, il ne reste que lui et le fond de points. */
-.play-surface[data-open] .play-sticker:not([data-focused]) > :is(img, video) {
+.play-surface[data-open] .play-sticker:not([data-focused]) > * {
   opacity: 0;
 }
 
-/* La bande holographique : découpée à la forme du PNG (masque), elle le traverse au
-   survol (`shine` dans le moteur). Les teintes sont celles de `daIrid`. */
-.play-holo {
+/* Contour très léger des visuels en carte (un PNG détouré n'en a pas) ; il se renforce au survol. */
+.play-outline {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  visibility: hidden;
-  /* Éclaire les zones foncées, teinte les claires : la bande reste vive sur tout PNG. */
-  mix-blend-mode: hard-light;
+  box-shadow: 0 0 0 8px rgb(0 0 0 / 0.04);
+  transition: box-shadow 0.25s ease-out, opacity 0.32s ease-out;
 }
-.play-holo > span {
+.play-sticker[data-hovered] > .play-outline {
+  box-shadow: 0 0 0 8px rgb(0 0 0 / 0.05);
+}
+.play-sticker > :is(img, video) {
+  position: relative;
+}
+
+/* La vague de survol (cf. hover-wave.ts), posée sur le visuel le temps de son passage. */
+.play-wave {
   position: absolute;
-  inset: -10% -60%;
-  transform: translateX(-100%);
-  /* Un cœur blanc qui brille, posé sur un arc-en-ciel franc. */
-  background:
-    linear-gradient(110deg, transparent 43%, rgb(255 255 255 / 0.9) 50%, transparent 57%),
-    linear-gradient(
-      110deg,
-      transparent 18%,
-      rgb(255 50 170 / 0.75) 28%,
-      rgb(255 120 40 / 0.85) 36%,
-      rgb(255 225 40 / 0.9) 43%,
-      rgb(60 255 170 / 0.9) 53%,
-      rgb(40 190 255 / 0.88) 61%,
-      rgb(130 90 255 / 0.8) 69%,
-      rgb(255 70 210 / 0.55) 77%,
-      transparent 86%
-    );
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* Fondus sur les bords (--fade, posé par le moteur) : le plan se perd dans le blanc.
@@ -796,7 +810,7 @@ html[data-play-cursor] * {
     linear-gradient(to top, var(--ramp));
 }
 
-/* Le trait qui relie le PNG ouvert à sa modale. Au-dessus de la modale (z-30) pour que
+/* Le trait qui relie le PNG ouvert à son panneau. Au-dessus du panneau (z-30) pour que
    ses deux bouts soient posés dessus. */
 .play-line {
   position: absolute;
