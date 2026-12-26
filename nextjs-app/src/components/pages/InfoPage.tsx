@@ -41,8 +41,9 @@ import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
 import { ResumeDownload } from "@/components/ResumeDownload";
-
-export const revalidate = 60;
+import { localize } from "@/i18n/content";
+import type { Locale } from "@/i18n/locale";
+import { getMessages } from "@/i18n/messages";
 
 // Regroupe les entrées CONSÉCUTIVES qui pointent vers la même organisation
 // (même `_id`), dans l'ordre manuel du Studio : deux postes chez 50a qui se
@@ -108,7 +109,10 @@ const EMPTY_PHOTO_SLIDE: StorySlide = {
 // story's fetch (Music playlist scrape, Strava, GitHub, ...) streams into its
 // own card independently via `use()` (see StoryStack.tsx) instead of every
 // card sitting behind the slowest story in the list.
-async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
+async function resolveStorySlide(
+  story: ProfileStory,
+  locale: Locale,
+): Promise<StorySlide> {
   switch (story._type) {
     case "storyPhoto":
       return {
@@ -150,7 +154,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
           durationSec: activity.durationSec ?? null,
           bpm: activity.bpm ?? null,
           elevationM: activity.elevationM ?? null,
-          date: activity.date ? formatDateTime(activity.date) : null,
+          date: activity.date ? formatDateTime(activity.date, locale) : null,
           path: activity.path ?? [],
           city: activity.city ?? null,
         })),
@@ -172,7 +176,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
     }
     case "storyGithub": {
       const [commit, contributions] = await Promise.all([
-        getLatestCommit(story.username),
+        getLatestCommit(story.username, locale),
         getGitHubContributions(story.username),
       ]);
       return {
@@ -229,7 +233,7 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
         variants: entries.map((entry) => ({
           filmTitle: entry.filmTitle ?? null,
           filmYear: entry.filmYear ?? null,
-          date: entry.watchedDate ? formatDate(entry.watchedDate) : null,
+          date: entry.watchedDate ? formatDate(entry.watchedDate, locale) : null,
           rating: entry.rating ?? null,
           posterUrl: entry.posterUrl ?? null,
           filmUrl: entry.filmUrl ?? null,
@@ -304,9 +308,10 @@ async function resolveStorySlide(story: ProfileStory): Promise<StorySlide> {
   }
 }
 
-export default async function InfoPage() {
+export async function InfoPage({ locale }: { locale: Locale }) {
   const [profile, experiences, sideProjects, education, volunteering, awards, tools, toolGroups] =
-    await Promise.all([
+    localize(
+      await Promise.all([
       client.fetch<Profile | null>(profileQuery),
       client.fetch<ExperienceItem[]>(experiencesQuery),
       client.fetch<SideProjectItem[]>(sideProjectsQuery),
@@ -315,12 +320,16 @@ export default async function InfoPage() {
       client.fetch<AwardItem[]>(awardsQuery),
       client.fetch<ToolItem[]>(toolsQuery),
       client.fetch<ToolGroupItem[]>(toolGroupsQuery),
-    ]);
+      ]),
+      locale,
+    );
+
+  const t = getMessages(locale).info;
 
   if (!profile) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
-        <p className="text-muted-foreground">info — coming soon</p>
+        <p className="text-muted-foreground">{t.comingSoon}</p>
       </main>
     );
   }
@@ -332,7 +341,7 @@ export default async function InfoPage() {
   const stories = profile.stories ?? [];
   const slidePromises: Promise<StorySlide>[] =
     stories.length > 0
-      ? stories.map((story) => resolveStorySlide(story))
+      ? stories.map((story) => resolveStorySlide(story, locale))
       : [Promise.resolve(EMPTY_PHOTO_SLIDE)];
 
   // Une entrée par plateforme, dans l'ordre de Sanity ; une plateforme sans
@@ -350,7 +359,7 @@ export default async function InfoPage() {
     <ViewTransition default="none">
       <PageShell restore="top">
         <main className="w-full rounded-t-2xl bg-white">
-          <div className="mx-auto max-w-3xl px-6 pt-12 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
+          <div className="mx-auto max-w-3xl px-6 pt-20 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
             {/* Hero: name + bio + socials  ↔  stories */}
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[3fr_2fr] md:gap-12">
               {/* Left column */}
@@ -410,7 +419,7 @@ export default async function InfoPage() {
             {experiences.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-8">Experience</h4>
+                  <h4 className="mb-8">{t.experience}</h4>
                 </AnimatedItem>
                 <TimelineSection section="experience" className="flex flex-col gap-4">
                   {groupByOrganisation(experiences).map((group, i) => {
@@ -457,7 +466,7 @@ export default async function InfoPage() {
             {sideProjects.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-8">Side projects</h4>
+                  <h4 className="mb-8">{t.sideProjects}</h4>
                 </AnimatedItem>
                 <TimelineSection section="side_projects" className="flex flex-col gap-4">
                   {sideProjects.map((sp, i) => (
@@ -481,7 +490,7 @@ export default async function InfoPage() {
             {education.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-8">Education</h4>
+                  <h4 className="mb-8">{t.education}</h4>
                 </AnimatedItem>
                 <TimelineSection section="education" className="flex flex-col gap-4">
                   {groupByOrganisation(education).map((group, i) => {
@@ -524,7 +533,7 @@ export default async function InfoPage() {
             {volunteering.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-8">Volunteer</h4>
+                  <h4 className="mb-8">{t.volunteer}</h4>
                 </AnimatedItem>
                 <TimelineSection section="volunteer" className="flex flex-col gap-4">
                   {volunteering.map((vol, i) => (
@@ -550,7 +559,7 @@ export default async function InfoPage() {
             {awards.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-4">Awards</h4>
+                  <h4 className="mb-4">{t.awards}</h4>
                 </AnimatedItem>
                 <TimelineSection section="awards" className="flex flex-col gap-4">
                   {awards.map((award, i) => (
@@ -576,7 +585,7 @@ export default async function InfoPage() {
             {tools.length > 0 && (
               <section className="mt-20 mx-2">
                 <AnimatedItem delay={0.08}>
-                  <h4 className="mb-4">Tools</h4>
+                  <h4 className="mb-4">{t.tools}</h4>
                 </AnimatedItem>
                 <AnimatedItem delay={0.12}>
                   <ToolGroups groups={toolGroups} tools={tools} />

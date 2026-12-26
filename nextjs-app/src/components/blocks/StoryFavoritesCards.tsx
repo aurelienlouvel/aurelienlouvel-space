@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/i18n/LocaleContext";
 import { memo, type ReactNode } from "react";
 import { motion } from "motion/react";
 import posthog from "posthog-js";
@@ -41,7 +42,6 @@ function CardHeader({
 
 const FAVORITES_STYLE = {
   apps: {
-    label: "Apps",
     icon: DashboardSquare01Icon,
     card: "bg-gradient-to-br from-zinc-800 via-zinc-900 to-black text-white",
     // Icône d'app : remplit toute la case.
@@ -50,7 +50,6 @@ const FAVORITES_STYLE = {
     initial: "text-white/70",
   },
   brands: {
-    label: "Brands",
     icon: ShoppingBag02Icon,
     card: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300 text-stone-900",
     // Logo de marque : posé au centre d'une case blanche, avec de l'air autour.
@@ -59,7 +58,6 @@ const FAVORITES_STYLE = {
     initial: "text-stone-400",
   },
   foundries: {
-    label: "Favorite foundries",
     icon: TextFontIcon,
     card: "bg-stone-100 text-stone-900",
     tile: "rounded-lg bg-white shadow-sm",
@@ -118,6 +116,7 @@ const StickersCard = memo(function StickersCard({
   slide: FavoritesSlide;
   isFront: boolean;
 }) {
+  const t = useMessages().stories;
   const style = FAVORITES_STYLE[slide.kind];
   const items = slide.items.slice(0, SLOTS_MANY.length);
   const slots =
@@ -125,7 +124,7 @@ const StickersCard = memo(function StickersCard({
 
   return (
     <div className={cn("relative h-full w-full overflow-hidden", style.card)}>
-      <CardHeader icon={slide.icon} fallback={style.icon} label={slide.cardTitle || style.label} />
+      <CardHeader icon={slide.icon} fallback={style.icon} label={slide.cardTitle || t[slide.kind]} />
 
       {items.map((item, i) => {
         const slot = slots[i];
@@ -201,6 +200,7 @@ const StickersCard = memo(function StickersCard({
 });
 
 export function FavoritesCard({ slide, isFront = true }: { slide: FavoritesSlide; isFront?: boolean }) {
+  const t = useMessages().stories;
   if (slide.kind !== "foundries") return <StickersCard slide={slide} isFront={isFront} />;
 
   const style = FAVORITES_STYLE.foundries;
@@ -208,7 +208,7 @@ export function FavoritesCard({ slide, isFront = true }: { slide: FavoritesSlide
 
   return (
     <div className={cn("relative flex h-full w-full flex-col overflow-hidden", style.card)}>
-      <CardHeader icon={slide.icon} fallback={style.icon} label={slide.cardTitle || style.label} />
+      <CardHeader icon={slide.icon} fallback={style.icon} label={slide.cardTitle || t[slide.kind]} />
 
       <ul className="mt-auto flex flex-col gap-3 p-4 pt-0">
         {items.map((item) => {
