@@ -60,209 +60,62 @@ const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
 const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
 ```
 
-### /play — DA « Pixels » et scène persistante
-- DA commune (loader, nav, side panel, curseur, éclats) : `src/lib/da.ts` — des carrés unis et rien d'autre :
-  une couleur par pixel, ni flou, ni verre translucide, ni bord fondu ; un pixel éteint est blanc. Coins à
-  peine adoucis par défaut, 0.16 du côté (`DA_RADIUS` côté JS et shaders, `--da-radius: 16%` côté CSS,
-  `da.pixelRadius` dans le debug : le curseur « coins arrondis » va de 0, carré net, à 0.5, rond). Le dégradé
-  naît entre pixels voisins (`daGradientAt` : une fenêtre `DA_WINDOW` du spectre pastel à la fois, jamais
-  tout le spectre).
-  Ce que la DA anime :
-  - la pastille « play » de la nav et le loader sont des champs de pixels très peu opaques, irisés : chaque
-    pixel a le reflet de la vague de survol des cartes d'après sa place (`daIrid`, le même cosinus pastel que
-    le shader d'`ArtifactPlane`), que `da.navIrid` et `da.loaderIrid` mêlent au gris neutre `rgb(24 24 27)`
-    (1 = le reflet, 0 = gris). Ces reflets sont plus clairs que le gris et pèsent environ trois fois moins
-    à opacité égale : `daIridGain` (jusqu'à `DA_IRID_GAIN`, 2) rend à l'opacité ce qu'ils perdent, sans
-    les rendre opaques. Sur la pastille (`nav/PlayPillPixels.tsx`, cases de 0.5rem, `--da-cell`), un champ
-    dérive doucement quand la page est active et la vague de survol (`da-cell-wave`) allume puis éteint les
-    pixels de gauche à droite. La pastille est **grise** (oré la veut en niveaux de gris) : `da.navIrid` à 0
-    par défaut pour le champ actif, et la vague de survol reste grise quel que soit `navIrid`, sans gain ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
-  - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
-    colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
-    diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;
-    `da.loaderStrength` règle sa force) jusqu'à ce que la scène soit prête (`isReady`), puis fondu pendant
-    que les cartes poppent. Ni barre, ni pourcentage. Il n'existe que pendant le chargement : recharger la
-    page pour le revoir après un réglage.
-  - au survol d'une carte, une bande blanche lumineuse la traverse (`ArtifactPlane`, réglage `waveGlow`) ;
-    `waveIrid` la teinte d'un reflet irisé (0 = blanc pur, 1 = arc-en-ciel ; 0.2 par défaut, oré le veut discret).
-  - les pixels du coin bas droit du panneau (`PanelPixels`) forment une forme tramée dans une grille de
-    12 × 8 cases : un quart d'ellipse dense au coin, comparé à une matrice de Bayer, donc des pixels bien
-    répartis plutôt qu'agglutinés. Gros et peu nombreux (≈ 22 allumés en moyenne à la densité par défaut,
-    36 cases au plus). Les cases ne bougent jamais ; ce sont leur nombre et leurs couleurs qui vivent, par
-    une boucle `requestAnimationFrame` qui écrit l'opacité et la couleur de chaque case seulement quand la
-    valeur change (`pixelFrame`, `pixelRgb`) : le nombre monte et descend par une onde de densité partie
-    du coin (`panelPixelFlux`, `panelPixelFluxPeriod`, `panelPixelRipple`), les couleurs glissent le long
-    de la palette de la page (`panelPixelShift`, `panelPixelShiftPeriod`) et l'opacité respire
-    (`panelPixelPulse`, `panelPixelPeriod`). Des cycles de 5 à 7 s, assez vifs pour se voir d'un coup
-    d'œil (≈ 6 pixels qui naissent ou s'éteignent par seconde sur le champ entier) mais jamais de
-    scintillement, puisque chaque case suit l'onde du coin avec son retard ; avec
-    `prefers-reduced-motion` le champ reste figé à sa forme moyenne. Autres réglages : `panelPixelSize`,
-    `panelPixelDensity`.
-  - tant qu'un projet est ouvert, quelques pixels très discrets dérivent derrière la pile et donnent une
-    atmosphère (`ShardField` en mode ambiant ; onglet Animation › « 8 Pixels de fond » : nombre, opacité,
-    taille, dérive, vitesse, fondu). Ils démarrent quand la pile est en place, prennent les couleurs de la
-    carte du dessus et s'effacent au retour. Leur rang, `AMBIENT_RENDER_ORDER` (50), les place devant la
-    mosaïque et derrière toute la pile.
-  Les couleurs du panneau viennent de la page ouverte, pas du spectre de la DA : `usePanelGradient`
-  (`panel-gradient.ts`) mélange la palette des médias (`lib/dominant-color.ts`) selon le poids de chaque
-  carte du deck, pour le halo derrière le panneau et, par `paletteRef` (réécrit à chaque image), pour ses
-  pixels (le rose, le lilas et le ciel de la DA, `PANEL_FALLBACK`, ne servent que de repli ;
-  `panelGradientIrid` ajoute de l'irisation au halo, 0 par défaut). Les éclats d'ouverture sont des carrés
-  d'une couleur (celle de leur morceau d'image, ou le dégradé de la DA avec `tint`). Les coins des cartes
-  restent lissés, légèrement (`CORNER_SMOOTHING` 0.12 côté shaders, `--da-corner-k` 1.2 côté CSS : un lissage
-  fort fait paraître les coins moins arrondis ; `--radius` vaut 0.875rem). Réglages dans `/play#debug` ›
-  Style › « Pixels et degrades » : les valeurs déjà enregistrées par le navigateur passent avant les
-  défauts, d'où `STORAGE_KEY` (`PlayDebug.tsx`), qu'on incrémente quand les défauts d'un réglage existant
-  changent exprès (un réglage nouveau n'en a pas besoin), et le bouton Reset.
-- Retour de l'ouverture d'une carte (Échap ou bouton retour de la barre) : seule la carte du dessus de la pile
-  à cet instant est gardée, et c'est elle qui se pose à la place de la tuile, là où elle en est (sa traction se
-  relâche par `rewindPullRelease` : 0 = d'un coup, 8 par défaut) ; les autres cartes et le panneau s'effacent
-  vite (`rewindLayerFade`). Quand ce n'est pas le premier média du projet, elle devient la couverture de la
-  tuile (`TileCover`, `covers` dans `PlayCanvas.tsx`, gardée tant que la page n'est pas rechargée) : la tuile
-  montre ce média rogné à son format comme `object-fit: cover` (`uMapScale` du shader, `setCoverScale` de
-  `rounded-frame.ts`), et rouvrir le projet démarre la pile sur cette carte (`startPlayback(…, startDeck)`),
-  avec des éclats d'ouverture rognés pareil (`ShardSource.mapRatio`). Partir sur le premier média redonne sa
-  tuile d'origine : la couverture précédente s'efface (`onKeepCover(null)`). Le choix se fait une fois par
-  retour, à sa première image (`coverDecidedRef`), et suppose la texture déjà chargée (`getSharedTexture`) :
-  sinon, ou si `rewindKeepCover` est décoché, on retombe sur l'ancien retour où la carte se fond en douceur
-  dans la tuile sans la remplacer (`keepOther`, `rewindLandMix`). Un second Échap en plein retour repart de
-  l'état courant, sans rien dérouler. Deux façons (`rewindMode`) : « clean » (par défaut) fait glisser chaque
-  grandeur (caméra, carte, mosaïque) vers son repos, avec un décalage réglable (`rewindStagger`) ; « film »
-  rejoue l'ouverture à l'envers (`rewindCalm` étouffe la vague, la torsion et les éclats qui reviendraient,
-  1 = aucun). Durée et courbe : `rewindDuration`, `rewindEasing` (onglet Animation › « 7 Retour »). Pendant
-  qu'un projet est ouvert, les cartes derrière celle du dessus sont désaturées (`stackSaturation`, 0.45 ;
-  1 = couleurs d'origine).
-- Changer de carte dans un projet ouvert (`stepDeckPull`, `onWheel` / `onPointer*` de `PlayCanvas`) : au drag,
-  la carte suit le doigt sans résistance (`deckDragging`) ; à la relâche elle part si elle a été tirée au-delà
-  de `deckReleaseCommit` ou lancée (`deckFlickVelocity`), sinon elle revient ; un long drag enchaîne plusieurs
-  cartes. Au trackpad, un geste = une carte : la queue d'inertie est ignorée, mais un nouveau geste passe tout
-  de suite (pas de verrou). Molette à crans : un cran = une carte (`stepCooldown` entre deux). La carte qui
-  part repart de la hauteur où on l'a lâchée (`deckPullCommit`). Réglages : Animation › « Carte suivante ».
-- Fin du tortillement de la carte (après la vague d'ouverture) : elle revient à plat par un retour doux et
-  non d'un coup (`twistSettleStart`, `twistSettle`, `twistSettleEasing`, onglet Animation › « 4 Vague » ;
-  `transition-presets.ts`).
-- Arrivée de la carte (juste avant qu'elle se pose) : dès que le pack est chargé, la caméra recule d'un cran
-  puis revient vers le cadrage de la vue détail (`arrivalDip`, 0.22 : la part du zoom perdue au creux ;
-  0 = l'ancienne trajectoire, à l'identique). Le creux tombe exactement quand la piste `dezoom` démarre et le
-  zoom finit sur `detailZoom`, comme avant. Pack déjà chargé avant le hold : le recul part du hold. Pack
-  chargé pendant le hold : il part à ce moment, et comme la vague de chargement finit son cycle avant de
-  traverser, `advanceClock` (`PlayCanvas.tsx`) compte le temps écoulé (`arrivalWait`) et celui qu'il reste
-  (`arrivalSpan`) pour qu'`arrivalBounds` (`transition-presets.ts`) étire la fenêtre d'autant : pas de palier
-  au creux. `arrivalStart` retarde le départ (borné à 60 % de la fenêtre, au-delà le recul se réduirait à un
-  à-coup), `arrivalEasing` règle la courbe (`easeInOutCubic`, doux aux deux bouts). Ignoré pendant un retour
-  (rewind). Avec les préréglages dont `approachZoom` dépasse `detailZoom`, il n'y a pas de remontée : le
-  recul ne fait qu'avancer et raidir la descente (le zoom ne remonte que si le creux passe sous
-  `detailZoom`, comme avec la config par défaut). Réglages : Animation › « 5 Cascade et cadrage » ›
-  « Arrivee (recul puis zoom) » ; le calcul est dans `samplePlaying` (`transition-timeline.ts`).
-- Punch d'arrivée (la carte se pose et les layers descendent de derrière elle) : toute la pile gonfle d'un
-  facteur `1 + frame.punch` autour du centre de la carte du dessus, puis retombe, pendant la fenêtre `lock` qui
-  suit la vague (`lockScalePunch`, 0.14 = +14 % au pic, 0.18 et 0.2 avec les préréglages snappy et dramatic,
-  0 = aucun punch ; `lockPunchAttack`, 0.22 : la part de la piste `lock` passée à monter, petit = coup sec). Ce
-  facteur est à part de `tileScale` (le gonflement de la tuile pendant le chargement) et s'applique à toutes les
-  cartes à l'affichage (`SecondaryGalleryPlanes.tsx`) : `deckTop` l'inclut. Les layers naissent centrés derrière
-  la carte et descendent à leur place pendant l'ouverture (`stackDrop`, 1 ; 0 = depuis le bord bas de la carte,
-  l'ancien trajet). Mesuré en 1440 × 900 : la carte passe de 660 à 767 puis 684 px à l'écran. Dans une mise en
-  page où elle rétrécit pendant l'ouverture (mobile : la tuile prend presque toute la largeur), le punch ne fait
-  que ralentir ce rétrécissement. Réglages : Animation › « 5 Cascade et cadrage » (`lockScalePunch`,
-  `lockPunchAttack`) et dossier « Layers » (`stackDrop`) ; l'inspecteur a un canal « punch ».
-- Pastille du nombre de médias (au survol d'une carte, en haut à droite) : `mediaCount`, le nombre de médias
-  utilisables de la galerie (images avec fichier, vidéos avec fichier ou url : le même compte que les cartes de
-  la pile), arrive avec la liste chargée par `/play` (`playArtifactsQuery`, `PlayArtifact`) ; `PlayCanvas` le passe
-  en `counts`, indexé comme `LayoutPoint.artifactIndex`. `HoverCountPill` est un nœud DOM de la surface, sans
-  état React, que `HoverCountDriver` (dans le Canvas, monté après la mosaïque) déplace à chaque frame : il projette
-  le coin haut droit de la carte survolée avec la caméra de cette frame (grossissement de survol, rotation de
-  repos, retrait `countInset`, 8 px de marge au bord de l'écran) et écrit position, opacité et texte dans le DOM.
-  Elle ne glisse jamais d'une carte à l'autre : en changeant de carte elle s'efface sur place, puis la suivante
-  apparaît ; quand le pointeur quitte la carte, elle reste accrochée à son coin le temps de s'effacer. Pas pendant
-  l'ouverture d'une carte ; « Rejouer le survol » (debug) l'affiche sur la carte sélectionnée. Un projet à un seul
-  média affiche « 1 » : `countMin` la réserve aux projets de N médias ou plus. Elle ignore le fisheye et
-  l'inclinaison de la tuile, et n'est pas filtrée sur tactile (un toucher la fait apparaître un instant, comme la
-  vague de survol). Réglages : Animation › « Survol » › « Pastille medias » (`hover.countOpacity`, 0 = masquée ;
-  `countMin`, `countInset`, `countScale`, `countSpeed`).
-- Pile de cartes en boucle : la carte du dessus et `stackDepth` layers dessous (2 par défaut, donc trois cartes
-  visibles ; 6 au plus, `STACK_DEPTH_MAX`), même quand le projet n'a qu'un ou deux médias : la même carte revient
-  alors derrière elle-même. Le deck parcourt un anneau de cases (`components/play/deck-ring.ts`, sans three ni
-  React, donc testable hors navigateur) : la case s montre toujours le média `s mod K` et l'anneau compte un
-  multiple de K cases, au moins `2 × STACK_DEPTH_MAX + 4` (16 pour 1 ou 2 médias, 18 pour 3, 20 pour 5). La
-  case qui passe de la tête de la pile à son fond le fait hors de vue (profondeur ≥ `stackDepth` + 1, donc
-  opacité 0), et revient en fondu sur un pas à mesure que la pile avance. Un média peut donc occuper plusieurs
-  cases : une seule est « principale » (celle de la tuile à l'ouverture, celle du dessus au retour, `keptSlot`),
-  les autres s'effacent avec le reste de la pile, et le poids d'un média pour le dégradé du panneau est le plus
-  fort de ses cases. Les images ne se chargent qu'une fois par url (`pendingImageLoads`), les vidéos partagent
-  déjà leur texture. Le dernier layer garde son opacité entière (`layerOpacityAt`), au-delà la carte s'efface
-  sur un pas.
-- Rotation 3D de la pile (vue détail, `SecondaryGalleryPlanes.tsx`) : toute la pile est un groupe three qui
-  pivote autour du centre de la carte du dessus selon la position de la souris, le côté du curseur reculant
-  (`deckTilt`, 7° au plus ; négatif = l'inverse, 0 = à plat). Deux groupes imbriqués (l'extérieur pivote, l'intérieur
-  ramène l'origine au monde) : les cartes gardent leurs coordonnées monde, donc `deckTop`, `deckFx` et la
-  traction restent exprimés hors rotation (les éclats et l'origine des pixels de fond ne suivent pas la
-  rotation, d'environ 2 px à 7°). Chaque layer recule en z (`stackDepthZ`, 80 px écran, borné à 140 unités
-  monde) : c'est cet écart qui fait la parallaxe, un layer de plus se décale d'environ `stackDepthZ × sin(rotation)`.
-  L'empilement visible reste celui de `renderOrder` (pas de test de profondeur). La caméra est orthographique :
-  chaque carte reçoit en plus la même inclinaison dans son shader (`uCardTilt`, `applyCardTilt` de
-  `rounded-frame.ts`) pour avoir une perspective, réglée par `stackPerspective` (0 = rotation sans trapèze,
-  1 = naturelle). Le groupe et le warp tournent dans le même ordre (X puis Y, Euler « YXZ ») et le même sens.
-  `deckTiltLayerGain` ajoute une inclinaison propre aux layers profonds (0 : ils suivent le groupe, rigides).
-  La rotation suit le pointeur dès qu'il a bougé sur /play (`runtime.pointer.seen`), se lisse
-  (`deckTiltSmooth`) et revient à plat pendant le retour ; la pile masquée repart de zéro. Réglages :
-  Animation › « Carte suivante » › « Rotation 3D de la pile (souris) ».
-- Dézoom de la caméra en mouvement : lié au retard de la caméra sur sa cible
-  (`components/play/camera-dezoom.ts`), pas à une vitesse lissée à part : un lissage de plus sur le zoom
-  réintroduirait une animation de fin sur un canvas déjà statique. Au drag et à la molette, le zoom pivote
-  autour du pointeur (`dezoomAnchor`) ; réglages dans `/play#debug` › Global › Dezoom en mouvement.
-- La scène 3D vit dans le layout (`components/play/PlayHost.tsx`) : montée à la première visite de
-  `/play`, puis gardée en vie (invisible, `frameloop="never"`) ; la page `/play` ne fait que lui passer
-  les artifacts via `<PlayMount>`. Elle ne passe donc pas par les `<ViewTransition>` des autres pages et
-  joue sa propre entrée / sortie (`components/play/page-presence.ts`, `PagePresenceDriver`) : une grandeur
-  `runtime.page.presence` (0..1) avance vers 1 quand /play est la page et la scène prête, vers 0 sinon.
-  Entrée (premier chargement après le loader, ou retour) : les cartes de la mosaïque poppent du centre de
-  l'écran vers les bords avec un léger rebond, et la mosaïque se déploie autour du centre (zoom). Sortie :
-  l'inverse (les bords partent d'abord), puis la surface s'efface par-dessus la page qui arrive, déjà
-  cliquable. `shown` (PlayCanvas) garde le rendu actif le temps de la sortie ; la scène n'est remise au
-  repos qu'une fois la surface masquée, et revenir en pleine sortie repart de l'état courant. Réglages :
-  Global › « Transition de page » (`page.*`) ; `prefers-reduced-motion` coupe l'animation. `html[data-play]` n'active les curseurs SVG de `/public/cursors`
-  (`globals.css`) que sur `/play` : partout ailleurs, curseur système, en flèche partout (liens internes et
-  boutons compris) ; seuls les liens externes (`http`, `mailto:`, `tel:`, `target="_blank"`) gardent la main.
-- Empilement des cartes : au seul `renderOrder`, jamais à la profondeur. Les matériaux des cartes (mosaïque,
-  deck) n'ont ni `depthTest` ni `depthWrite`, et `applyCardTilt` reste un warp 2D (z = 0) : un z réel
-  ferait se découper deux cartes inclinées voisines. Ordre : contour de chaque carte = le rang de sa carte
-  − 0.5 (donc juste sous elle) · mosaïque 0 · tuile qui s'ouvre 10 · vague de sélection 20 · pixels de fond
-  50 (`AMBIENT_RENDER_ORDER`) · deck `100 − d·10` (≈ 65 à 110 avec `stackDepth` à 2 ; au-delà de 4 layers, les
-  plus profonds passent sous les pixels de fond, à une opacité déjà quasi nulle) · carte qui revient 200 ·
-  éclats 300. Toute nouvelle couche prend une valeur dans cet ordre. Un champ d'éclats, lui, se pose en
-  `groupOrder` sur son groupe, pas en `renderOrder` sur ses meshes : three trie d'abord par le rang du
-  groupe le plus proche, et ce rang l'emporte sur celui des enfants.
-- Canvas : fond de points CSS (`updateBackgroundDots`), cartes presque à plat (`plane.rotationRange` à 1.5°,
-  `hover.rotate` à 0) et contour (`components/play/CardShadow.tsx`) pour les détacher des points. C'est
-  l'ancienne ombre portée, devenue un liseré net, comme le plastique qui entoure une carte ; il suit toutes
-  les cartes, mosaïque et deck, avant comme après l'ouverture. C'est un quad SDF enfant du mesh de la
-  carte : il hérite de sa position, relit sa taille à chaque frame et suit l'opacité de sa carte (celle des
-  cartes du fond du deck, réduites par `stackOpacity`, comprise). Son `raycast` est neutralisé : R3F teste
-  aussi les enfants d'un mesh à écouteurs, et un contour plus grand que la carte élargirait le survol. Les
-  réglages (`shadow.*`) sont dans l'onglet Media › « Contour (ombre) », plus dans canvas.
-- Réglages visuels : `/play#debug`, 5 onglets (global : caméra + curseur ; media : dimensions, forme +
-  contour (ombre) ; canvas : layout + fond de points ; style : select « prism » ; animation : survol /
-  ouverture / carte suivante, avec inspecteur et rejeu). Le code vit dans `components/play/debug/`.
-  `window.__play` expose l'état. Le panneau fait 620 px de large (`PlayDebug.tsx`) et les libellés passent à
-  la ligne au lieu d'être coupés par « … » (`#leva__root label`, `globals.css` : plusieurs dépassent
-  500 px) : un nouveau réglage peut garder un libellé explicite, sans l'abréger.
-- Composition de /play : posée à la main dans `/play/edit` (`components/play/editor/`), un grand carré où
-  chaque artifact a position, échelle et rotation (degrés, sens horaire ; y vers le haut), répété en tuiles
-  sur /play. Stockée dans le singleton Sanity `playComposition`, avec les réglages du fond de points ;
-  `play-composition.ts` la convertit en tuile (`buildCompositionTile`). Sans élément posé, /play retombe sur
-  le placement automatique (`gravity-layout.ts`) ; `/play#debug` › Canvas › Layout permet de comparer les deux.
-  La sauvegarde passe par `POST /api/play-composition`, qui demande `SANITY_API_WRITE_TOKEN` (token Sanity
-  Editor) et `PLAY_EDITOR_PASSWORD` dans l'environnement ; sans eux, l'éditeur garde un brouillon local et
-  propose l'export JSON. L'échelle 1 = le gabarit du placement auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
+### /play — playground de PNG
+- Un plan infini de PNG détourés posés dans `/play/edit`, en DOM et CSS (WebGL seulement pour la vague de survol, plus de panneau
+  `/play#debug`). Au clic, zoom sur le PNG, qui passe à gauche (en haut sur mobile) ; ses infos arrivent à
+  droite (en bas), dans un side panel. Pas de trait entre les deux (retiré à la demande d'oré), pas de galerie, pas de pile de cartes, rien à charger au clic :
+  les infos sont dans `playArtifactsQuery`.
+- Fichiers (`src/components/play/`) :
+  - `play-scene.ts` : calcule la scène sur le serveur (composition, ou placement auto si elle est vide) ;
+  - `play-engine.ts` : tout le mouvement, une seule boucle, aucun état React par image. Les réglages de
+    sensation (ressorts, durées, zoom) sont dans `PLAY_TUNING`, en haut du fichier ;
+  - `play-frame.ts` : où vont le PNG et le side panel selon la taille d'écran ;
+  - `alpha-map.ts` : la découpe du PNG, pour que survol et clic suivent le dessin et non
+    son rectangle ;
+  - `Playground.tsx`, `PlaySticker.tsx`, `PlayPanel.tsx` : le rendu ; styles `.play-*` dans `globals.css`.
+- Le PNG vient du champ Sanity `artifact.playImage`. Sans lui, le premier média de la galerie s'affiche en
+  carte à coins arrondis (`resolveArtifactMedia`).
+- Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
+  (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
+  repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas
+  WebGL redessine le visuel le temps du passage (mélange en lumière linéaire, impossible en CSS).
+- Taille des visuels à l'écran : `PLAY_TUNING.camera.zoom` (0.42 ; `zoomPhone`, 0.3, sur
+  téléphone). oré les veut petits ; la composition de
+  l'éditeur ne change pas avec ce réglage, l'écart des points non plus (`DOTS_ZOOM`).
+- Dispersion : `SPREAD` (`play-scene.ts`, 1.4) écarte les visuels par rapport à ce qui est posé dans
+  `/play/edit`, sans toucher à la composition enregistrée ni aux tailles.
+- Side panel à droite, collé aux bords droit et bas (feuille basse sur mobile), fond blanc avec un halo aux
+  couleurs du PNG ouvert (`panelHalo`). Pas de défilement dans le side panel : un contenu trop long rétrécit pour
+  tenir (`MIN_ZOOM`). Seule la feuille basse du mobile défile.
+- Ouverture : un seul ressort (`focus.p`) pilote zoom, position et rotation. Fermer en pleine ouverture
+  repart de l'état courant et revient exactement à la vue d'avant. Fermeture : Échap ou bouton retour de la
+  barre, ou clic à côté du PNG et du panneau (demandé par oré le 2026-12-26). Le PNG ouvert se laisse tirer comme un élastique.
+- Le plan n'est une couche GPU (`will-change`) que pendant un déplacement : sinon les PNG resteraient flous
+  après un zoom.
+- Fondus blancs sur les bords : `.play-fade`, largeur `edgeFade` ; ils s'allègent quand un PNG est ouvert.
+- Dézoom en mouvement : lié au retard de la caméra sur sa cible (`camera-dezoom.ts`), jamais à une vitesse
+  lissée à part.
+- Le plan vit dans le layout (`PlayHost.tsx`) : monté à la première visite, puis gardé (invisible, boucle
+  arrêtée). Il joue sa propre entrée et sortie (`page-presence.ts`) : les PNG poppent du centre vers les bords.
+- `prefers-reduced-motion` : ni vague, ni rebond, ni flottement ; l'ouverture est immédiate.
+- Composition : posée à la main dans `/play/edit` (`components/play/editor/`), un grand carré où chaque
+  artifact a position, échelle et rotation (degrés, sens horaire ; y vers le haut), répété en tuiles. Stockée
+  dans le singleton Sanity `playComposition`, avec le fond de points. La sauvegarde passe par
+  `POST /api/play-composition`, qui demande `SANITY_API_WRITE_TOKEN` (token Sanity Editor) et
+  `PLAY_EDITOR_PASSWORD` ; sans eux, brouillon local et export JSON. L'échelle 1 = le gabarit du placement
+  auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
+- DA « Pixels » (`src/lib/da.ts`) : des carrés unis à coins à peine adoucis (`DA_RADIUS`, `--da-radius`), une
+  couleur par pixel, sans flou. Elle sert au loader (`PlayLoader`, grille grise balayée par une vague), à la
+  pastille « play » de la nav (`PlayPillPixels`, **grise** : oré la veut en niveaux de gris), à la traînée du
+  curseur et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
 - En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
-  « Build in Progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
+  « build in progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
   champ aéré de 18 × 5 cases, pixels arrondis à 30 %, dans une silhouette irrégulière tirée à chaque passage
   (pas un rectangle) (DA de la pastille play : 40 à 60 % des cases portent un pixel gris très peu
   opaque, les autres restent blanches) mi-progress mi-loader, qui se remplit de gauche à droite (front vif,
   traîne qui retombe et scintille) avec un front tiré au hasard (motif « scatter », « columns », « diagonal » ou « rows », largeur et
   rythme aléatoires), une vague sur les pixels allumés, puis se vide et repart sur un nouveau tirage.
-- Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`).
-- Le curseur de /play est dessiné par `PlayCursor` (46 px par défaut, incliné selon la vitesse du pointeur par un ressort
-  amorti sans retard, grossit au survol, rétrécit au clic). Il est rendu en portail dans `<body>` : la
-  surface de /play est un contexte d'empilement, un curseur placé dedans passerait sous l'ActionBar.
+- Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`). Le curseur est
+  dessiné par `PlayCursor` (incliné selon la vitesse, grossit au survol, rétrécit au clic), en portail dans
+  `<body>` pour passer devant l'ActionBar. `html[data-play]` limite ces curseurs à /play.

@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { daHash } from "@/lib/da";
 import type { RGB } from "@/lib/dominant-color";
-import type { PlayDebugRef } from "./PlayCanvas";
 
-export type Pixel = {
+type Pixel = {
   id: number;
   /** Position depuis le coin bas droit, en pixels de la grille. */
   col: number;
@@ -38,13 +37,11 @@ const BAYER = [
 const CURVE = 0.7;
 /** Part de bruit dans le seuil de la trame (0..1) : rompt la régularité du Bayer. */
 const JITTER = 0.25;
-/** Densité par défaut : 20 pixels (la forme pleine, `density` à 1, en compte 36). */
-export const PANEL_PIXEL_DENSITY = 0.75;
 /** Largeur (en densité) du fondu d'un pixel qui apparaît ou s'éteint : plus large = plus doux. */
 const SOFT = 0.16;
 const TAU = Math.PI * 2;
 
-export const PIXELS: Pixel[] = [];
+const PIXELS: Pixel[] = [];
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < COLS; c++) {
     const id = r * COLS + c;
@@ -75,8 +72,8 @@ for (let r = 0; r < ROWS; r++) {
   }
 }
 
-/** Les réglages qui animent la forme (`da.panelPixel*`, voir `DaParams`), lus à chaque image. */
-export type PanelPixelCfg = {
+/** Les réglages qui animent la forme. */
+type PanelPixelCfg = {
   /** Nombre de pixels au milieu de l'onde (0..1). */
   density: number;
   /** De combien la densité monte et descend de part et d'autre (0 = nombre fixe). */
@@ -95,6 +92,17 @@ export type PanelPixelCfg = {
   calm?: boolean;
 };
 
+const CONFIG: PanelPixelCfg = {
+  density: 0.75,
+  flux: 0.22,
+  fluxPeriod: 7,
+  ripple: 0.7,
+  pulse: 0.5,
+  period: 5,
+  shift: 1.2,
+  shiftPeriod: 6,
+};
+
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
@@ -106,7 +114,7 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
  * - la respiration : l'opacité des pixels allumés dérive un peu, comme avant ;
  * - la couleur : `phi` fait glisser le pixel le long de la palette (voir `pixelRgb`).
  */
-export function pixelFrame(p: Pixel, t: number, cfg: PanelPixelCfg): { alpha: number; phi: number } {
+function pixelFrame(p: Pixel, t: number, cfg: PanelPixelCfg): { alpha: number; phi: number } {
   const calm = cfg.calm === true;
   const wave = calm ? 0 : Math.sin(TAU * (t / cfg.fluxPeriod - p.ph * cfg.ripple));
   const lit = smooth(Math.min(1, Math.max(0, (cfg.density + cfg.flux * wave - p.at) / SOFT + 0.5)));
@@ -129,7 +137,7 @@ function cyclic(pal: RGB[], x: number, channel: number): number {
  * long de la palette. À 0 c'est le mélange de la page ; à 1, chaque couleur a pris la place de la
  * suivante.
  */
-export function pixelRgb(p: Pixel, pal: RGB[], phi: number): RGB {
+function pixelRgb(p: Pixel, pal: RGB[], phi: number): RGB {
   const out: RGB = [0, 0, 0];
   for (let i = 0; i < 3; i++) {
     for (let ch = 0; ch < 3; ch++) out[ch] += p.w[i] * cyclic(pal, i + phi, ch);
@@ -144,42 +152,24 @@ export function pixelRgb(p: Pixel, pal: RGB[], phi: number): RGB {
  * coin (`pixelFrame`). Jamais de scintillement.
  *
  * Les 36 cases sont toujours dans le DOM : la boucle d'animation écrit l'opacité et la couleur de
- * chacune à chaque image (seulement quand la valeur change), d'après les réglages du debug lus en
- * direct. `paletteRef` porte les trois couleurs de la page ouverte, que `usePanelGradient` tient
- * à jour. React ne rend que la grille : le debug le relance (`onPanelChange`) quand l'opacité du
- * champ (`transition.panelGlitch`, 0..1) ou la densité de base tombe à 0 ou en revient.
+ * chacune, seulement quand la valeur change.
  */
 export function PanelPixels({
-  debug,
   paletteRef,
 }: {
-  debug: PlayDebugRef;
-  /** Les trois couleurs de la page ouverte (coin, bord droit, bas). */
-  paletteRef: MutableRefObject<RGB[]>;
+  /** Les trois couleurs du PNG ouvert (coin, bord droit, bas). */
+  paletteRef: RefObject<RGB[]>;
 }) {
-  const intensity = debug.current.transition.panelGlitch;
-  const density = debug.current.da.panelPixelDensity;
   const cells = useRef<(HTMLSpanElement | null)[]>([]);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cfg = { ...CONFIG, calm: reduced };
     // Ce qui est déjà écrit sur chaque pixel : on n'y touche que quand la valeur change.
     const written = new WeakMap<HTMLElement, { alpha: string; color: string }>();
     let raf = 0;
 
     const tick = () => {
-      const da = debug.current.da;
-      const cfg: PanelPixelCfg = {
-        density: da.panelPixelDensity,
-        flux: da.panelPixelFlux,
-        fluxPeriod: da.panelPixelFluxPeriod,
-        ripple: da.panelPixelRipple,
-        pulse: da.panelPixelPulse,
-        period: da.panelPixelPeriod,
-        shift: da.panelPixelShift,
-        shiftPeriod: da.panelPixelShiftPeriod,
-        calm: reduced,
-      };
       const t = performance.now() / 1000;
       const pal = paletteRef.current;
       for (let i = 0; i < PIXELS.length; i++) {
@@ -207,14 +197,12 @@ export function PanelPixels({
 
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [debug, paletteRef]);
+  }, [paletteRef]);
 
-  if (intensity <= 0 || density <= 0) return null;
   return (
     <div
       aria-hidden="true"
-      className="pg-field pointer-events-none fixed bottom-3 right-3 z-20"
-      style={{ opacity: Math.min(1, intensity) }}
+      className="pg-field pointer-events-none absolute right-3 bottom-3"
     >
       <div
         className="relative"

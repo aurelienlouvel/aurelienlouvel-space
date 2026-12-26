@@ -56,7 +56,7 @@ function useViewportGrid() {
  * donc fluide même quand le thread principal décode les textures.
  *
  * Chaque pixel est un tirage de sa case (rangée, colonne) : agrandir la fenêtre en ajoute
- * sans redistribuer les autres. Gris par défaut ; `da.loaderIrid` (debug) peut lui rendre
+ * sans redistribuer les autres. Gris par défaut ; `--ld-irid` peut lui rendre
  * le reflet irisé de sa place dans la page.
  */
 export function PlayLoader({ isReady = false }: { isReady?: boolean }) {

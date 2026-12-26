@@ -240,35 +240,27 @@ export const allProjectSlugsQuery = defineQuery(`
 // ─── Artifacts (canvas /play) ─────────────────────────────────────────────────
 
 /**
- * Tous les artifacts qui portent au moins un média de galerie exploitable
- * (image déjà uploadée, ou vidéo — fichier uploadé ou lien externe), dans
- * l'ordre manuel — le canvas les affiche tous.
- *
- * Le premier média valide de la galerie est retenu, qu'il soit image ou
- * vidéo. Avant, le filtre s'arrêtait à `galleryImage` : tout artifact dont la
- * galerie ne contenait QUE des vidéos en sortait entièrement (4 des 9
- * artifacts de la prod au moment d'écrire ceci) — c'était le bug rapporté («
- * ça bug » côté vidéo), pas une limitation du rendu lui-même.
- *
- * Comme pour l'ancien filtre image seule, on va jusqu'à `defined(...)` sur
- * chaque branche plutôt que de garder les champs nullables : un `galleryImage`
- * sans asset uploadé, ou un `galleryVideo` sans fichier NI lien externe, n'a
- * de toute façon rien à afficher. `resolveArtifactMedia` (côté Next.js,
- * `artifact-media.ts`) fait le départ entre les deux formes possibles du
- * résultat.
+ * Tous les artifacts affichables sur /play, dans l'ordre manuel : ceux qui ont un PNG
+ * détouré (`playImage`), ou à défaut un média de galerie exploitable (image uploadée,
+ * vidéo uploadée ou lien externe). `resolveArtifactMedia` choisit entre les deux.
+ * Les infos de la modale sont dans la même requête : rien à charger au clic.
  */
 export const playArtifactsQuery = defineQuery(`
-  *[_type == "artifact" && count(gallery[
+  *[_type == "artifact" && (defined(playImage.asset) || count(gallery[
     (_type == "galleryImage" && defined(image.asset)) ||
     (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
-  ]) > 0] | order(orderRank) {
+  ]) > 0)] | order(orderRank) {
     _id,
     title,
-    "slug": slug.current,
-    "mediaCount": count(gallery[
-      (_type == "galleryImage" && defined(image.asset)) ||
-      (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
-    ]),
+    description,
+    link,
+    startDate,
+    endDate,
+    "playImage": playImage {
+      "ref": asset._ref,
+      "width": asset->metadata.dimensions.width,
+      "height": asset->metadata.dimensions.height
+    },
     "media": gallery[
       (_type == "galleryImage" && defined(image.asset)) ||
       (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
@@ -280,40 +272,59 @@ export const playArtifactsQuery = defineQuery(`
       "videoRef": file.asset._ref,
       "videoUrl": url
     },
-    "gallery": gallery[] {
+    "tags": tags[]-> { _id, name, color, icon },
+    "contributors": contributors[] {
       _key,
-      _type,
-      caption,
-      alt,
-      "imageRef": image.asset._ref,
-      "imageUrl": image.asset->url,
-      "imageWidth": image.asset->metadata.dimensions.width,
-      "imageHeight": image.asset->metadata.dimensions.height,
-      "videoRef": file.asset._ref,
-      "videoUrl": coalesce(file.asset->url, url)
-    }
+      "roles": roles[]->{ _id, name, color, icon },
+      "person": person-> {
+        _id,
+        firstName,
+        lastName,
+        pseudo,
+        "avatarUrl": avatar.asset->url,
+        linkedinUrl
+      }
+    },
+    "roles": roles[]->{ _id, name, color, icon }
   }
 `);
+
+type PlayLabel = { _id: string; name: string; color: string | null; icon: string | null };
 
 export type PlayArtifact = {
   _id: string;
   title: string;
-  slug: string;
-  /**
-   * Nombre de médias exploitables de la galerie (mêmes critères que le filtre
-   * ci-dessus) : c'est le nombre de cartes que la pile de l'artifact boucle,
-   * affiché dans la pastille au survol.
-   */
-  mediaCount: number;
-  media: {
+  description?: string | null;
+  link?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  /** PNG détouré posé sur /play. */
+  playImage?: { ref: string | null; width: number | null; height: number | null } | null;
+  /** Premier média exploitable de la galerie, tant qu'il n'y a pas de PNG. */
+  media?: {
     _type: "galleryImage" | "galleryVideo";
     imageRef: string | null;
     imageWidth: number | null;
     imageHeight: number | null;
     videoRef: string | null;
     videoUrl: string | null;
-  };
-  gallery?: ArtifactGalleryItem[] | null;
+  } | null;
+  tags?: PlayLabel[] | null;
+  roles?: PlayLabel[] | null;
+  contributors?:
+    | {
+        _key: string;
+        roles?: PlayLabel[] | null;
+        person: {
+          _id: string;
+          firstName: string;
+          lastName: string;
+          pseudo?: string | null;
+          avatarUrl?: string | null;
+          linkedinUrl?: string | null;
+        };
+      }[]
+    | null;
 };
 
 /** Composition posée à la main dans /play/edit (singleton, cf. `play-composition.ts`). */
@@ -331,100 +342,6 @@ export const playCompositionQuery = defineQuery(`
     dots
   }
 `);
-
-export const artifactDetailQuery = defineQuery(`
-  *[_type == "artifact" && slug.current == $slug][0] {
-    _id,
-    title,
-    "slug": slug.current,
-    description,
-    link,
-    "organisation": organisation->{ name, websiteUrl, "logoUrl": logo.asset->url + "?w=96&q=90&auto=format" },
-    startDate,
-    endDate,
-    "tags": tags[]-> {
-      _id,
-      name,
-      color,
-      icon
-    },
-    "contributors": contributors[] {
-      _key,
-      "roles": roles[]->{ _id, name, color, icon },
-      "person": person-> {
-        _id,
-        firstName,
-        lastName,
-        pseudo,
-        "avatarUrl": avatar.asset->url,
-        linkedinUrl
-      }
-    },
-    "roles": roles[]->{ _id, name, color, icon },
-    "gallery": gallery[] {
-      _key,
-      _type,
-      caption,
-      alt,
-      "imageRef": image.asset._ref,
-      "imageUrl": image.asset->url,
-      "imageWidth": image.asset->metadata.dimensions.width,
-      "imageHeight": image.asset->metadata.dimensions.height,
-      "videoRef": file.asset._ref,
-      "videoUrl": coalesce(file.asset->url, url)
-    }
-  }
-`);
-
-export const allArtifactSlugsQuery = defineQuery(`
-  *[_type == "artifact" && defined(slug.current)] {
-    "slug": slug.current
-  }
-`);
-
-export type ArtifactGalleryItem = {
-  _key: string;
-  _type: "galleryImage" | "galleryVideo";
-  caption?: string | null;
-  alt?: string | null;
-  imageRef?: string | null;
-  imageUrl?: string | null;
-  imageWidth?: number | null;
-  imageHeight?: number | null;
-  videoRef?: string | null;
-  videoUrl?: string | null;
-};
-
-export type ArtifactDetail = {
-  _id: string;
-  title: string;
-  slug: string;
-  description?: string | null;
-  link?: string | null;
-  organisation?: { name: string; websiteUrl: string | null; logoUrl: string | null } | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  tags?: Array<{
-    _id: string;
-    name: string;
-    color: string | null;
-    icon: string | null;
-  }> | null;
-  contributors?: Array<{
-    _key: string;
-    roles?: Array<{ _id: string; name: string; color: string | null; icon: string | null }> | null;
-    person: {
-      _id: string;
-      firstName: string;
-      lastName: string;
-      pseudo?: string | null;
-      avatarUrl?: string | null;
-      linkedinUrl?: string | null;
-    };
-  }> | null;
-  roles?: Array<{ _id: string; name: string; color: string | null; icon: string | null }> | null;
-  gallery: ArtifactGalleryItem[];
-};
 
 // ─── Profile (Info page) ──────────────────────────────────────────────────────
 

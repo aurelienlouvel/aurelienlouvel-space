@@ -27,14 +27,14 @@ export function RoleBlock({ roles }: { roles: RoleItem[] }) {
       const chips = Array.from(el.children) as HTMLElement[];
       if (!chips.length) return;
 
-      // Group chips by row using their rendered top position
-      const elTop = el.getBoundingClientRect().top;
+      // Group chips by row using their layout position. offset* and not
+      // getBoundingClientRect: the /play panel scales in, which would shrink
+      // the measure. +1 because offsetWidth rounds down.
       const rows = new Map<number, number>();
       for (const chip of chips) {
-        const rect = chip.getBoundingClientRect();
-        const top = Math.round(rect.top - elTop);
+        const top = chip.offsetTop;
         // Initialize row at -GAP so first chip gives exactly its width
-        rows.set(top, (rows.get(top) ?? -GAP) + GAP + rect.width);
+        rows.set(top, (rows.get(top) ?? -GAP) + GAP + chip.offsetWidth + 1);
       }
 
       const maxRowWidth = Math.max(...rows.values());

@@ -32,6 +32,7 @@ import {
   type PlayComposition,
   type PlayCompositionItem,
 } from "../play-composition";
+import { CARD_RADIUS } from "../PlaySticker";
 import {
   compositionFromAutoLayout,
   duplicateItem,
@@ -50,8 +51,6 @@ import {
 const DRAFT_KEY = "play-editor-draft-v1";
 const PASSWORD_KEY = "play-editor-password";
 const HISTORY_LIMIT = 100;
-/** Rayon des coins des cartes, en unités monde (comme `PLANE_RADIUS` sur /play). */
-const CARD_RADIUS = 24;
 
 const EMPTY: PlayComposition = {
   size: COMPOSITION_DEFAULT_SIZE,
@@ -637,7 +636,7 @@ export function PlayEditor({
                     <video src={m.thumb} muted preload="metadata" className="size-full object-cover" />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.thumb} alt="" className="size-full object-cover" />
+                    <img src={m.thumb} alt="" className={cn("size-full", m.cutout ? "object-contain" : "object-cover")} />
                   )}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
@@ -918,11 +917,14 @@ function EditorCard({
   onPointerDown: (e: ReactPointerEvent, key: string) => void;
 }) {
   const { w, h } = itemSize(item, media);
-  const radius = Math.min(CARD_RADIUS * item.scale, w / 2, h / 2);
+  const cutout = media?.cutout ?? false;
+  const radius = cutout ? 0 : Math.min(CARD_RADIUS, w / 2, h / 2);
   return (
     <div
       className={cn(
-        "absolute overflow-hidden bg-zinc-100 ring-1 ring-black/10",
+        "absolute overflow-hidden",
+        // Un PNG détouré se pose sans fond ni cadre, comme sur /play.
+        !cutout && "bg-zinc-100 ring-1 ring-black/10",
         interactive && "pointer-events-auto cursor-move",
       )}
       style={{
