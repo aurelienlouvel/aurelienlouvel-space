@@ -11,7 +11,7 @@ import { motion } from "motion/react";
 export function WorkOutro({ instant }: { instant: boolean }) {
   return (
     <motion.p
-      className="pt-20 text-center text-base text-zinc-500"
+      className="pt-20 text-center text-base text-zinc-400"
       style={{ fontWeight: 480, fontVariationSettings: "'wght' 480" }}
       initial={instant ? false : { opacity: 0, y: 16, rotate: -1.5 }}
       whileInView={{ opacity: 1, y: 0, rotate: 0 }}
