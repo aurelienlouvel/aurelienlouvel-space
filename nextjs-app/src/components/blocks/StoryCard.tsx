@@ -1797,6 +1797,6 @@ export function SlideContent({
       return <BoardGamesCard slide={slide} />;
 
     case "favorites":
-      return <FavoritesCard slide={slide} isFront={isFront} />;
+      return <FavoritesCard slide={slide} />;
   }
 }

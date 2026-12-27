@@ -113,7 +113,7 @@ function pngLogo(url: string | null | undefined): string | null {
 }
 
 function range(start: string | null, end: string | null, ongoing: boolean) {
-  return start ? formatDateRange(start, end, ongoing) : null;
+  return start ? formatDateRange(start, end, ongoing, "en") : null;
 }
 
 /** Expériences et formations : une organisation, un ou plusieurs postes. */

@@ -126,7 +126,7 @@ function AppsGrid({ items }: { items: FavoriteItem[] }) {
   );
 }
 
-export function FavoritesCard({ slide, isFront = true }: { slide: FavoritesSlide; isFront?: boolean }) {
+export function FavoritesCard({ slide }: { slide: FavoritesSlide }) {
   const t = useMessages().stories;
   if (slide.kind === "apps") {
     const { card, icon } = FAVORITES_STYLE.apps;
