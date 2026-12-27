@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocale, useMessages } from "@/i18n/LocaleContext";
+import { INTL_LOCALES, type Locale } from "@/i18n/locale";
 import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -226,6 +228,14 @@ function formatDuration(totalSec: number | null): string {
   return `${m}m ${ss}s`;
 }
 
+function formatKm(km: number, locale: Locale): string {
+  return km.toLocaleString(INTL_LOCALES[locale], {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
+}
+
 function getActivityIcon(type: string | null) {
   const t = type?.toLowerCase() ?? "";
   if (t === "ride" || t === "virtualride" || t === "ebikeride")
@@ -286,6 +296,7 @@ function LocationCard({
 }: {
   slide: Extract<StorySlide, { type: "location" }>;
 }) {
+  const t = useMessages().stories;
   const [now, setNow] = useState(() => new Date());
   const [pinPos, setPinPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -331,7 +342,7 @@ function LocationCard({
       <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
         <Icon name={slide.icon} fallback={MapPinpoint01Icon} size={15} strokeWidth={2} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Location"}
+          {slide.cardTitle || t.location}
         </span>
       </div>
 
@@ -528,6 +539,7 @@ function MusicCard({
   round?: number;
   onPlayingChange?: (playing: boolean) => void;
 }) {
+  const t = useMessages().stories;
   const [playing, setPlaying] = useState(false);
   const [audioProgress, setAudioProgress] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -776,7 +788,7 @@ function MusicCard({
         <div className="flex items-center gap-1.5 p-4">
           <Icon name={slide.icon} fallback={MusicNote01Icon} size={18} strokeWidth={2} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || "Music"}
+            {slide.cardTitle || t.music}
           </span>
         </div>
 
@@ -813,8 +825,8 @@ function MusicCard({
                 {variant.trackName}
                 {variant.explicit && (
                   <span
-                    aria-label="Explicit"
-                    title="Explicit"
+                    aria-label={t.explicit}
+                    title={t.explicit}
                     className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
                   >
                     E
@@ -832,7 +844,7 @@ function MusicCard({
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Previous track"
+                aria-label={t.previousTrack}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition-opacity hover:opacity-80"
               >
                 <HugeiconsIcon icon={Backward02Icon} size={14} strokeWidth={2} />
@@ -893,7 +905,7 @@ function MusicCard({
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Next track"
+                aria-label={t.nextTrack}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition-opacity hover:opacity-80"
               >
                 <HugeiconsIcon icon={Forward02Icon} size={14} strokeWidth={2} />
@@ -956,6 +968,7 @@ function LetterboxdCard({
   slide: Extract<StorySlide, { type: "letterboxd" }>;
   round?: number;
 }) {
+  const t = useMessages().stories;
   // Last 3 watched films were picked once server-side; each full loop
   // through the story stack ("round") shows the next one.
   const variant =
@@ -983,7 +996,7 @@ function LetterboxdCard({
         <div className="flex items-center gap-1.5 p-4">
           <Icon name={slide.icon} fallback={FilmIcon} size={16} strokeWidth={2} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || "Movies"}
+            {slide.cardTitle || t.movies}
           </span>
         </div>
 
@@ -1031,6 +1044,7 @@ const BoardGamesCard = memo(function BoardGamesCard({
 }: {
   slide: Extract<StorySlide, { type: "boardGames" }>;
 }) {
+  const t = useMessages().stories;
   return (
     <div className="relative h-full w-full overflow-hidden bg-stone-900">
       {slide.games.slice(0, BOARD_GAME_SLOTS.length).map((game, i) => {
@@ -1073,7 +1087,7 @@ const BoardGamesCard = memo(function BoardGamesCard({
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 text-white drop-shadow">
         <Icon name={slide.icon} fallback={Cards02Icon} size={16} strokeWidth={2} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "fav board games"}
+          {slide.cardTitle || t.boardGames}
         </span>
       </div>
     </div>
@@ -1152,6 +1166,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
   slide: Extract<StorySlide, { type: "videoGames" }>;
   isFront?: boolean;
 }) {
+  const t = useMessages().stories;
   const games = slide.games.filter((game) => game.name).slice(0, 4);
   if (games.length === 0) {
     return <PlaceholderSlide />;
@@ -1216,7 +1231,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 drop-shadow">
         <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "fav video games"}
+          {slide.cardTitle || t.videoGames}
         </span>
       </div>
     </div>
@@ -1246,6 +1261,7 @@ function FactCard({
 }: {
   slide: Extract<StorySlide, { type: "fact" }>;
 }) {
+  const t = useMessages().stories;
   if (!slide.value) {
     return <PlaceholderSlide />;
   }
@@ -1254,7 +1270,7 @@ function FactCard({
     <>
       {slide.icon && <Icon name={slide.icon} size={18} strokeWidth={2} />}
       <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-        {slide.label ?? "Fact"}
+        {slide.label ?? t.fact}
       </span>
     </>
   );
@@ -1470,6 +1486,8 @@ function StravaCard({
   slide: Extract<StorySlide, { type: "strava" }>;
   round?: number;
 }) {
+  const t = useMessages().stories;
+  const locale = useLocale();
   // Last 3 activities were picked once server-side; each full loop through
   // the story stack ("round") shows the next one.
   const variant =
@@ -1518,7 +1536,7 @@ function StravaCard({
       <div className="relative flex items-center gap-1.5 p-4">
         <Icon name={slide.icon} fallback={WorkoutRunIcon} size={16} strokeWidth={2} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Activity"}
+          {slide.cardTitle || t.activity}
         </span>
       </div>
 
@@ -1534,7 +1552,7 @@ function StravaCard({
             />
             <p className="text-2xl font-bold leading-none">
               {variant?.distanceKm != null
-                ? `${variant.distanceKm.toFixed(1)} km`
+                ? `${formatKm(variant.distanceKm, locale)} km`
                 : "—"}
             </p>
           </div>
@@ -1578,7 +1596,7 @@ function StravaCard({
               className="shrink-0 text-white/60"
             />
             <p className="text-md font-bold leading-tight">
-              {variant?.activityName ?? "Latest activity"}
+              {variant?.activityName ?? t.latestActivity}
             </p>
           </div>
           {(variant?.date ?? variant?.city) && (
@@ -1609,6 +1627,7 @@ export function SlideContent({
   onMusicPlaying?: (playing: boolean) => void;
   isFront?: boolean;
 }) {
+  const t = useMessages().stories;
   switch (slide.type) {
     case "photo":
       if (!slide.imageUrl) return <PlaceholderSlide />;
@@ -1624,7 +1643,7 @@ export function SlideContent({
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
             <Icon name={slide.icon} fallback={Image02Icon} size={15} strokeWidth={2} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Photo"}
+              {slide.cardTitle || t.photo}
             </span>
           </div>
           {slide.caption && (
@@ -1653,7 +1672,7 @@ export function SlideContent({
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
             <Icon name={slide.icon} fallback={Video01Icon} size={15} strokeWidth={2} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Video"}
+              {slide.cardTitle || t.video}
             </span>
           </div>
           {slide.caption && (
@@ -1697,7 +1716,7 @@ export function SlideContent({
           <div className="flex items-center gap-1.5 px-5 pt-5 pb-2">
             <Icon name={slide.icon} fallback={GithubIcon} size={16} strokeWidth={2} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Code"}
+              {slide.cardTitle || t.code}
             </span>
           </div>
 

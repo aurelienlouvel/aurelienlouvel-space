@@ -7,14 +7,12 @@
 ```
 src/
 ├── app/
-│   ├── layout.tsx                  # Fonts, ActionBarProvider, ActionBar
-│   ├── page.tsx                    # Redirect → /work
-│   ├── work/page.tsx               # Grille projets (3 cols)
-│   ├── work/[slug]/page.tsx        # Page projet (server component)
-│   ├── work/[slug]/project-page-client.tsx  # Passe le projet à l'ActionBar
-│   ├── play/page.tsx
-│   └── info/page.tsx
+│   ├── (en)/                       # Anglais, sans préfixe : /work, /play, /info (+ /play/edit)
+│   ├── (fr)/fr/                    # Français : /fr/work, /fr/play, /fr/info
+│   └── api/
+├── i18n/                           # Langues : URL, textes d'interface, traductions du contenu
 ├── components/
+│   ├── pages/                      # Le contenu des pages, partagé par toutes les langues
 │   ├── ui/                         # shadcn — ne pas éditer manuellement
 │   ├── action-bar.tsx              # Barre de nav flottante (client)
 │   └── project-card.tsx            # Card grille work
@@ -39,6 +37,28 @@ src/
 
 ## Patterns clés
 
+### Langues (français / anglais)
+- Une route de `app/(en)` ou `app/(fr)/fr` ne contient que son enveloppe (metadata, `revalidate`, la langue) ;
+  la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
+- Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
+  de langue recharge la page.
+- Au changement de langue, les textes passent en skeleton, qu'un reflet traverse le temps du
+  chargement, puis reviennent traduits (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en
+  ligne qui redessinent le skeleton avant React).
+  L'endroit de lecture est gardé. Sans animation : `/work`, `/play` et `prefers-reduced-motion`. Un écran de
+  chargement porte `data-loading`, pour que l'animation attende le vrai contenu.
+- `/` redirige vers la langue choisie avec le sélecteur (cookie `locale`), sinon celle du navigateur ; les autres
+  URL gardent toujours leur langue.
+- Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
+  jamais en dur dans un composant.
+- Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
+  chaque texte anglais exact à sa traduction. **Un texte modifié dans Sanity repasse en anglais sur /fr** tant que
+  sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
+  rang dans le bloc (voir `i18n/content.ts`).
+- Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
+  « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
+- Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
+
 ### Thumbnail Sanity
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
 ```ts
@@ -53,6 +73,14 @@ Pour passer en mode projet, placer dans la page :
 <ProjectPageClient title={project.title} redirectUrl={project.redirectUrl} />
 ```
 Le cleanup (retour en mode nav) se fait automatiquement au unmount.
+
+### Navigation d'une page projet
+`src/components/project/` : la croix (`CloseProjectButton`, dans le layout pour s'afficher avant le contenu ; elle
+partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
+section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
+calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
+La langue y est repliée derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte
+au clic. Les autres pages gardent `nav/LanguageSwitch`.
 
 ### Fetches Sanity typés
 ```ts
