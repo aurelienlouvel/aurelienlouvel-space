@@ -1017,52 +1017,19 @@ function LetterboxdCard({
 
 // ─── Board games card ───────────────────────────────────────────────────────
 
-// Same pop-in as the "play" tab's letters in the ActionBar (see
-// ScrambleText's ENTER_TRANSITION): scale up from nothing with a springy
-// "backOut" overshoot, staggered one after another. Held off by a beat
-// (STICKER_BASE_DELAY) after the card lands up front, so the stagger reads as
-// its own follow-up flourish instead of fighting the card's own spring-in.
-const STICKER_ENTER_TRANSITION = { duration: 0.3, ease: "backOut" } as const;
-const STICKER_STAGGER = 0.08;
-const STICKER_BASE_DELAY = 0.1;
-
-// Favorite up front, bottom left; the second one behind it, higher up on the
-// right. Fixed, not Math.random(), so SSR and the first client paint agree.
+// Favorite up front, bottom right; the second one behind it, on its left.
+// Fixed, not Math.random(), so SSR and the first client paint agree.
 const BOARD_GAME_SLOTS = [
-  { left: 7, top: 45, width: 52, rotate: -6, zIndex: 2 },
-  { left: 49, top: 17, width: 42, rotate: 7, zIndex: 1 },
+  { left: 47, top: 33, width: 46, rotate: 5, zIndex: 2 },
+  { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
-// Precomputed once, at module scope — not per render — so Framer Motion
-// always gets back the exact same `variants`/`transition` object for a given
-// slot instead of a fresh one every 100ms, which used to read as a retarget
-// mid-transition and stutter the stagger.
-const BOARD_GAME_MOTION = BOARD_GAME_SLOTS.map((slot, i) => ({
-  variants: {
-    hidden: { opacity: 0, scale: 0, rotate: 0 },
-    shown: { opacity: 1, scale: 1, rotate: slot.rotate },
-  },
-  transition: {
-    ...STICKER_ENTER_TRANSITION,
-    delay: STICKER_BASE_DELAY + i * STICKER_STAGGER,
-  },
-}));
-
-// The favorite games' boxes as stickers, no names printed. They only pop in
-// the moment this card becomes the one on display, so the reveal is never
-// missed off-screen.
-//
-// memo'd because `slide`/`isFront` are its only props and both stay
-// referentially stable for as long as this story is on screen (see
-// StoryStack's slideCache and its use() call) — without this, StoryStack's
-// 100ms countdown-ring tick re-renders this whole tile tree 10 times a
-// second for the entire ~12s the card is showing.
+// The favorite games' boxes as stickers, no names printed and no entrance
+// animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
 const BoardGamesCard = memo(function BoardGamesCard({
   slide,
-  isFront = true,
 }: {
   slide: Extract<StorySlide, { type: "boardGames" }>;
-  isFront?: boolean;
 }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-stone-900">
@@ -1070,7 +1037,7 @@ const BoardGamesCard = memo(function BoardGamesCard({
         const slot = BOARD_GAME_SLOTS[i];
         const { cutout } = game;
         return (
-          <motion.div
+          <div
             key={game.name}
             className="absolute drop-shadow-xl"
             style={{
@@ -1078,12 +1045,9 @@ const BoardGamesCard = memo(function BoardGamesCard({
               top: `${slot.top}%`,
               width: `${slot.width}%`,
               aspectRatio: game.aspect,
+              rotate: `${slot.rotate}deg`,
               zIndex: slot.zIndex,
             }}
-            initial="hidden"
-            animate={isFront ? "shown" : "hidden"}
-            variants={BOARD_GAME_MOTION[i].variants}
-            transition={BOARD_GAME_MOTION[i].transition}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1102,7 +1066,7 @@ const BoardGamesCard = memo(function BoardGamesCard({
                   : { width: "100%", left: 0, top: 0 }
               }
             />
-          </motion.div>
+          </div>
         );
       })}
 
@@ -1151,7 +1115,16 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   ],
 };
 
-// Same springy, staggered pop-in as the board games card, landing on each
+// Same pop-in as the "play" tab's letters in the ActionBar (see
+// ScrambleText's ENTER_TRANSITION): scale up from nothing with a springy
+// "backOut" overshoot, staggered one after another. Held off by a beat
+// (STICKER_BASE_DELAY) after the card lands up front, so the stagger reads as
+// its own follow-up flourish instead of fighting the card's own spring-in.
+const STICKER_ENTER_TRANSITION = { duration: 0.3, ease: "backOut" } as const;
+const STICKER_STAGGER = 0.08;
+const STICKER_BASE_DELAY = 0.1;
+
+// Springy, staggered pop-in, landing on each
 // icon's tilt, and only once the card is up front, so the reveal never
 // plays off-screen.
 const GAME_ICON_MOTION = Object.fromEntries(
@@ -1787,7 +1760,7 @@ export function SlideContent({
       return <LetterboxdCard slide={slide} round={round} />;
 
     case "boardGames":
-      return <BoardGamesCard slide={slide} isFront={isFront} />;
+      return <BoardGamesCard slide={slide} />;
 
     case "favorites":
       return <FavoritesCard slide={slide} isFront={isFront} />;

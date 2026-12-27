@@ -88,15 +88,22 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-// Board games card, favorite first. Box shots served by the publishers:
-// Hanabi in its current cardboard box (Cocktail Games, 2023), already cut out,
-// and Sky Team (Scorpion Masqué), cut out of its white background here.
+// Board games card, favorite first. Box shots served by the publishers, cut out
+// of their white background here: Hanabi Grands Feux (Cocktail Games, the
+// edition with « Avalanche de couleurs ») and Sky Team (Scorpion Masqué).
 const BOARD_GAMES: BoardGame[] = [
   {
     name: "Hanabi",
     imageUrl:
-      "https://www.cocktailgames.com/wp-content/uploads/2023/08/HANABI-new-format.png",
-    aspect: 972 / 1024,
+      "https://www.cocktailgames.com/wp-content/uploads/2019/07/Hanabi_grands_feux_boite_3D_BD.jpg",
+    aspect: 582 / 890,
+    cutout: {
+      width: 171.8,
+      left: -35.7,
+      top: -6.1,
+      clipPath:
+        "polygon(20.9% 8.5%, 27% 5.5%, 79% 11.3%, 79% 88.3%, 27% 94.3%, 20.9% 91.3%)",
+    },
   },
   {
     name: "Sky Team",
