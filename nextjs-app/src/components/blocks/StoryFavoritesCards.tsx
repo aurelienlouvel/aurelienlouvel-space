@@ -54,7 +54,8 @@ const FAVORITES_STYLE = {
   brands: {
     label: "Brands",
     icon: ShoppingBag02Icon,
-    card: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300 text-stone-900",
+    // Noir mat : le blanc des stickers ressort.
+    card: "bg-neutral-900 text-white",
   },
   foundries: {
     label: "Favorite foundries",
