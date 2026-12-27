@@ -1,5 +1,6 @@
 import { ViewTransition } from "react";
 import { formatDate, formatDateTime } from "@/lib/date-utils";
+import { groupByOrganisation } from "@/lib/group-by-organisation";
 import { client } from "@/sanity/client";
 import {
   profileQuery,
@@ -23,7 +24,7 @@ import {
 } from "@/sanity/queries";
 import {
   getAppleMusicPlaylistTracks,
-  getBggEntries,
+  getAppIcons,
   getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
@@ -38,6 +39,7 @@ import { TimelineGroup } from "@/components/blocks/TimelineGroup";
 import { TimelineSection } from "@/components/blocks/TimelineEntry";
 import { ToolGroups } from "@/components/blocks/ToolGroups";
 import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
+import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
 import { ResumeDownload } from "@/components/ResumeDownload";
@@ -45,42 +47,29 @@ import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 
-// Regroupe les entrées CONSÉCUTIVES qui pointent vers la même organisation
-// (même `_id`), dans l'ordre manuel du Studio : deux postes chez 50a qui se
-// suivent forment un groupe, mais un poste ailleurs entre les deux coupe le
-// groupe. Une entrée sans organisation reste toujours seule.
-function groupByOrganisation<T extends { organisation: { _id: string } | null }>(
-  items: T[],
-): T[][] {
-  const groups: T[][] = [];
-  for (const item of items) {
-    const last = groups.at(-1);
-    const orgId = item.organisation?._id;
-    if (last && orgId && last[0].organisation?._id === orgId) {
-      last.push(item);
-    } else {
-      groups.push([item]);
-    }
-  }
-  return groups;
-}
-
-// Video games card defaults, favorite first. The app icons were picked by
-// oré and live in public/games (256 px WebP).
+// Default app icons of the video games card, picked by oré (256 px WebP).
 const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
 const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
 
 // Valorant artwork picked by oré, shown blurred behind the icons.
 const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
 
-const DEFAULT_VIDEO_GAMES = [
-  { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
-  {
-    name: "TFT",
-    url: "https://teamfighttactics.leagueoflegends.com",
-    ...TFT_ICON,
-  },
-];
+// oré's favorite game: an extract of an official Valorant trailer, cropped to
+// the card's 6:7 and muted.
+function favoriteGameSlide(
+  cardTitle: string | null,
+  icon: string | null,
+  locale: Locale,
+): StorySlide {
+  return {
+    type: "video",
+    cardTitle: cardTitle ?? getMessages(locale).stories.videoGame,
+    icon: icon ?? "GameController03Icon",
+    videoUrl: "/games/valorant.mp4",
+    posterUrl: "/games/valorant-poster.webp",
+    caption: "Valorant",
+  };
+}
 
 function defaultVideoGameIcon(name: string | null) {
   const key = name?.trim().toLowerCase() ?? "";
@@ -89,15 +78,60 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-const FAVORITES_KIND = {
-  storyFavoriteApps: "apps",
-  storyFavoriteFoundries: "foundries",
-} as const;
+// Apps oré enjoys using, in grid order, with their App Store id (the icon comes
+// from there). Like the brands, the list lives here and not in Sanity.
+const FAVORITE_APPS = [
+  { name: "Amie", appId: 1548277133 },
+  { name: "Bump", appId: 6471519217 },
+  { name: "Joko", appId: 1378996692 },
+  { name: "Luma", appId: 1546150895 },
+  { name: "Trade Republic", appId: 1410703839 },
+  { name: "Retro", appId: 6443709020 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Shop", appId: 1223471316 },
+  { name: "Luminar", appId: 6476109261 },
+  { name: "BlaBlaCar", appId: 341329033 },
+  { name: "DICE", appId: 898358948 },
+  { name: "Pinterest", appId: 429047995 },
+  { name: "Too Good To Go", appId: 1060683933 },
+];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
 // « me, myself & i ». Une image ajoutée sur cette story dans Sanity la remplace.
 const PORTRAIT_STORY_KEY = "d32d8ac5a87a";
 const PORTRAIT_URL = "/stories/portrait.webp";
+
+// Board games card, favorite first. Box shots served by the publishers, cut out
+// of their white background here: Hanabi Grands Feux (Cocktail Games, the
+// edition with « Avalanche de couleurs ») and Sky Team (Scorpion Masqué).
+const BOARD_GAMES: BoardGame[] = [
+  {
+    name: "Hanabi",
+    imageUrl:
+      "https://www.cocktailgames.com/wp-content/uploads/2019/07/Hanabi_grands_feux_boite_3D_BD.jpg",
+    aspect: 582 / 890,
+    cutout: {
+      width: 171.8,
+      left: -35.7,
+      top: -6.1,
+      clipPath:
+        "polygon(20.9% 8.5%, 27% 5.5%, 79% 11.3%, 79% 88.3%, 27% 94.3%, 20.9% 91.3%)",
+    },
+  },
+  {
+    name: "Sky Team",
+    imageUrl:
+      "https://shop.scorpionmasque.com/cdn/shop/files/SkyTeamBox.jpg?width=900",
+    aspect: 537 / 817,
+    cutout: {
+      width: 167.6,
+      left: -33.9,
+      top: -4.8,
+      clipPath:
+        "polygon(20.4% 6.1%, 27.6% 4.6%, 79.7% 7.8%, 78.9% 87.1%, 27.8% 95%, 21.1% 91%)",
+    },
+  },
+];
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
@@ -199,14 +233,8 @@ async function resolveStorySlide(
     }
     case "storyValorant":
       // Legacy item (the old live "last match" card): its label was about
-      // Valorant alone, so it gets the video games card's defaults instead.
-      return {
-        type: "videoGames",
-        cardTitle: null,
-        icon: story.icon,
-        backgroundUrl: DEFAULT_VIDEO_GAMES_BACKGROUND,
-        games: DEFAULT_VIDEO_GAMES,
-      };
+      // the last match, so the favorite game keeps its own.
+      return favoriteGameSlide(null, story.icon, locale);
     case "storyVideoGames": {
       const games = (story.games ?? [])
         .filter((game) => game.name)
@@ -222,12 +250,15 @@ async function resolveStorySlide(
                 iconBg: null,
               })),
         }));
+      if (games.length === 0) {
+        return favoriteGameSlide(story.cardTitle, story.icon, locale);
+      }
       return {
         type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
         backgroundUrl: story.backgroundUrl ?? DEFAULT_VIDEO_GAMES_BACKGROUND,
-        games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
+        games,
       };
     }
     case "storyLetterboxd": {
@@ -246,31 +277,33 @@ async function resolveStorySlide(
         })),
       };
     }
-    case "storyBgg": {
-      // Collage is a fixed 5-slot "pentagon" (2 3 / 1 / 4 5 — see BGG_SLOTS
-      // in StoryCard.tsx). BGG's own "Top 10" is the hard ceiling on how
-      // many ranked picks even exist, and not every pick actually
-      // cross-references to a piece of cover art (see getBggEntries's
-      // "best-effort enrichment" comment) — so this asks for the full top
-      // 10, drops whichever picks came back with no art, then takes the
-      // best 5 of what's left, instead of asking for exactly 5 and silently
-      // showing fewer whenever one of them has none.
-      const entries = await getBggEntries(story.username, 10);
-      const withArt = entries.filter((entry) => entry.imageUrl).slice(0, 5);
+    case "storyBgg":
+      // The Sanity item only sets the label and icon; the games are picked by
+      // oré, not read from BoardGameGeek anymore.
       return {
-        type: "bgg",
+        type: "boardGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: withArt.map((entry) => ({
-          gameName: entry.gameName ?? null,
-          yearPublished: entry.yearPublished ?? null,
-          rating: entry.rating ?? null,
-          imageUrl: entry.imageUrl ?? null,
-          gameUrl: entry.gameUrl ?? null,
+        games: BOARD_GAMES,
+      };
+    // Seuls le titre et l'icône de la carte viennent de Sanity.
+    case "storyFavoriteApps": {
+      const icons = await getAppIcons(FAVORITE_APPS.map((app) => app.appId));
+      return {
+        type: "favorites",
+        kind: "apps",
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items: FAVORITE_APPS.map(({ name, appId }) => ({
+          _key: String(appId),
+          name,
+          note: null,
+          url: null,
+          affiliateUrl: null,
+          logoUrl: icons.get(appId) ?? null,
         })),
       };
     }
-    case "storyFavoriteApps":
     case "storyFavoriteFoundries": {
       const items = await Promise.all(
         (story.items ?? []).map(async (item) => ({
@@ -284,7 +317,7 @@ async function resolveStorySlide(
       );
       return {
         type: "favorites",
-        kind: FAVORITES_KIND[story._type],
+        kind: "foundries",
         cardTitle: story.cardTitle,
         icon: story.icon,
         items,

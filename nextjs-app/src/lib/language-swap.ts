@@ -31,7 +31,14 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 /** Où en est le reflet d'une animation commencée à `at`. */
 const shineAt = (at: number) => ((Date.now() - at) % SHINE_MS) / SHINE_MS;
 
-/** Les lignes de texte de `root` visibles dans la fenêtre, une barre chacune. */
+/** Un texte à l'écran, qui s'efface et revient en fondu (`globals.css`). */
+const TEXT = "data-swap-text";
+
+function forgetTexts() {
+  for (const el of document.querySelectorAll(`[${TEXT}]`)) el.removeAttribute(TEXT);
+}
+
+/** Les lignes de texte de `root` visibles dans la fenêtre, une barre chacune. Marque ces textes. */
 function textBars(root: Element, except?: Element): SwapBar[] {
   const bars: SwapBar[] = [];
   const { innerWidth, innerHeight } = window;
@@ -51,6 +58,7 @@ function textBars(root: Element, except?: Element): SwapBar[] {
       if (rect.width < 3 || rect.height < 3) continue;
       if (rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight)
         continue;
+      parent.setAttribute(TEXT, "");
       // La boîte d'une ligne dépasse ses lettres.
       const inset = rect.height * 0.18;
       const y = rect.top + inset;
@@ -142,13 +150,18 @@ function readingPlace(): Pick<LanguageSwap, "anchor" | "offset" | "y"> {
 
 let swapping = false;
 
+/**
+ * Vrai sur la page traduite tant que l'animation n'est pas finie : elle prend la place de
+ * la même page, donc ses éléments sont là d'emblée, sans rejouer leur entrée.
+ */
+export const isLanguageSwapping = () =>
+  document.documentElement.dataset.languageSwap !== undefined;
+
 /** Vrai si l'animation peut jouer ; sinon, le lien navigue normalement. */
 export function canSwapLanguage(path: string) {
-  // /play est une scène 3D, avec son propre loader ; la grille de /work n'a
-  // presque pas de texte et rejoue sa propre entrée à chaque chargement.
+  // /play est une scène 3D, avec son propre loader.
   return (
     !path.startsWith("/play") &&
-    path !== "/work" &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     "checkVisibility" in Element.prototype &&
     "roundRect" in CanvasRenderingContext2D.prototype
@@ -190,6 +203,7 @@ export async function swapLanguage(href: string) {
     if (!event.persisted) return;
     canvas.remove();
     delete root.dataset.languageSwap;
+    forgetTexts();
     swapping = false;
   }, { once: true });
 
@@ -242,5 +256,6 @@ export async function revealLanguage() {
   root.dataset.languageSwap = "show";
   await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, shineAt(at), 1 - t)));
   delete root.dataset.languageSwap;
+  forgetTexts();
   canvas.remove();
 }

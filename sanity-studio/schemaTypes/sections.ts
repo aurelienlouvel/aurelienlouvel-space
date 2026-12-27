@@ -76,6 +76,22 @@ export const blockMedia = defineType({
   },
   fields: [
     defineField({
+      name: 'layout',
+      title: 'Layout',
+      description: 'Auto: 2 side by side, 3 as one large + two stacked. Row: every item on one line, same height. Carousel: same height, overflows to the right, arrows to scroll.',
+      type: 'string',
+      options: {
+        list: [
+          {title: 'Auto', value: 'auto'},
+          {title: 'Row', value: 'row'},
+          {title: 'Carousel', value: 'carousel'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'auto',
+    }),
+    defineField({
       name: 'items',
       title: 'Items',
       type: 'array',
@@ -528,7 +544,7 @@ export const sectionType = defineType({
     prepare({title, blocks}: {title?: string; blocks?: unknown[]}) {
       const count = Array.isArray(blocks) ? blocks.length : 0
       return {
-        title: title ?? 'Section',
+        title: title || 'Untitled section',
         subtitle: `${count} block${count !== 1 ? 's' : ''}`,
       }
     },
@@ -543,8 +559,8 @@ export const sectionType = defineType({
     defineField({
       name: 'title',
       title: 'Title',
+      description: 'Optional: leave empty for a section without a heading.',
       type: 'string',
-      validation: (Rule) => Rule.required(),
     }),
     defineField({
       name: 'blocks',
