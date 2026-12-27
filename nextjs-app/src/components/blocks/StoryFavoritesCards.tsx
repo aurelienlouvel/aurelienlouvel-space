@@ -54,8 +54,8 @@ const FAVORITES_STYLE = {
   brands: {
     label: "Brands",
     icon: ShoppingBag02Icon,
-    // Gris alu, comme un capot d'ordinateur : le blanc et le noir ressortent.
-    card: "bg-[#B8BABE] text-neutral-900",
+    // Gris graphite : le liseré blanc des stickers ressort, sans virer au noir.
+    card: "bg-[#3A3B40] text-white",
   },
   foundries: {
     label: "Favorite foundries",
