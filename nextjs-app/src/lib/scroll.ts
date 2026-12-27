@@ -56,6 +56,15 @@ export function jumpTo(y: number) {
   loco?.scrollTo(y, { immediate: true, force: true });
 }
 
+/** Défile en douceur jusqu'à un élément (d'un coup si l'OS réduit les animations). */
+export function scrollToElement(el: HTMLElement) {
+  const immediate = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  if (loco) loco.scrollTo(el, { immediate, force: true });
+  else el.scrollIntoView({ behavior: immediate ? "auto" : "smooth" });
+}
+
 /**
  * Recalcule la limite de scroll de Lenis. Il ne la remesure que quand le
  * container ou son contenu change de taille : un élément en position absolue

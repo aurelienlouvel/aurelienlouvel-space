@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { stripLocale } from "@/i18n/locale";
 import type { PlayArtifact } from "@/sanity/queries";
 import { PlayCanvas } from "@/components/play/PlayCanvas";
 import type { PlayComposition } from "@/components/play/play-composition";
@@ -36,7 +37,7 @@ const PlayHostContext = createContext<PlayHostValue | null>(null);
  * (cf. globals.css) uniquement sur cette partie du site.
  */
 export function PlayHostProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
   // L'éditeur (/play/edit) a sa propre vue : la scène reste en pause derrière.
   const active =
     (pathname === "/play" || pathname.startsWith("/play/")) && !pathname.startsWith("/play/edit");

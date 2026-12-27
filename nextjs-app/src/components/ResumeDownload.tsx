@@ -1,8 +1,10 @@
 "use client";
 
 import posthog from "posthog-js";
+import { useMessages } from "@/i18n/LocaleContext";
 
 export function ResumeDownload() {
+  const t = useMessages();
   return (
     <a
       href="/aurelien-louvel-resume-en.pdf"
@@ -25,7 +27,7 @@ export function ResumeDownload() {
       >
         <path d="M6.5 1v8M3.5 6.5l3 3 3-3M1.5 11.5h10" />
       </svg>
-      download my resume
+      {t.info.resume}
     </a>
   );
 }

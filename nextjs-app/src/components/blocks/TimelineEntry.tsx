@@ -24,6 +24,7 @@ import { portableComponents } from "@/components/blocks/TextBlock";
 import { LogoTile } from "@/components/blocks/LogoTile";
 import { brandTint, colorFromImageUrl } from "@/lib/dominant-color";
 import { refreshScrollLimit } from "@/lib/scroll";
+import { useMessages } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
 /** Une section de la timeline : son nom (PostHog) et l'entrée ouverte (une seule à la fois). */
@@ -119,6 +120,7 @@ export function WebsiteLink({
   url: string;
   focusable?: boolean;
 }) {
+  const t = useMessages().info;
   return (
     <a
       href={url}
@@ -139,7 +141,7 @@ export function WebsiteLink({
         aria-hidden="true"
         className="text-stone-400 transition-[color,translate] duration-150 group-hover/link:-translate-y-px group-hover/link:translate-x-px group-hover/link:text-stone-800"
       />
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{t.newTab}</span>
     </a>
   );
 }
