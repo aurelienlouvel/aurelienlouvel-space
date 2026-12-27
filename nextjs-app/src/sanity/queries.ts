@@ -125,7 +125,7 @@ export type BlockMedia = {
   _type: "blockMedia";
   _key: string;
   /** "row" : tous les médias sur une ligne, même hauteur. Sinon, mise en page auto. */
-  layout?: "auto" | "row" | null;
+  layout?: "auto" | "row" | "carousel" | null;
   items: MediaItem[] | null;
 };
 

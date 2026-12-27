@@ -5,6 +5,7 @@ import type { BlockMedia, MediaItem } from "@/sanity/queries";
 import { buildImageUrl, hotspotToObjectPosition } from "@/lib/sanity-image";
 import { Slider } from "@/components/ui/Slider";
 import { cn } from "@/lib/utils";
+import { MediaCarousel } from "@/components/blocks/MediaCarousel";
 
 // ─── Gap (px) ─────────────────────────────────────────────────────────────────
 const GAP = 16;
@@ -29,7 +30,7 @@ function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
 }
 
 // ─── Ratio natif (fallback 16/9 pour vidéos sans métadonnées) ─────────────────
-function nativeRatio(item: MediaItem): number {
+export function nativeRatio(item: MediaItem): number {
   if (item.imageWidth && item.imageHeight)
     return item.imageWidth / item.imageHeight;
   return 16 / 9;
@@ -68,7 +69,7 @@ function MaybeLink({
 }
 
 // ─── Rendu d'un item individuel (image ou vidéo) ──────────────────────────────
-function MediaCell({
+export function MediaCell({
   item,
   height,
 }: {
@@ -452,6 +453,8 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
       ) : items.length === 1 ? (
         // 1 item — pas besoin de W, CSS pur
         <SingleLayout item={items[0]} />
+      ) : block.layout === "carousel" ? (
+        <MediaCarousel items={items} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />

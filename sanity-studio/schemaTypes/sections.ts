@@ -78,12 +78,13 @@ export const blockMedia = defineType({
     defineField({
       name: 'layout',
       title: 'Layout',
-      description: 'Auto: 2 side by side, 3 as one large + two stacked. Row: every item on one line, same height.',
+      description: 'Auto: 2 side by side, 3 as one large + two stacked. Row: every item on one line, same height. Carousel: same height, overflows to the right, arrows to scroll.',
       type: 'string',
       options: {
         list: [
           {title: 'Auto', value: 'auto'},
           {title: 'Row', value: 'row'},
+          {title: 'Carousel', value: 'carousel'},
         ],
         layout: 'radio',
         direction: 'horizontal',
