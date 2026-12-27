@@ -14,6 +14,7 @@ import { useActionBar } from "@/contexts/ActionBarContext";
 import { useCloseProject } from "@/lib/use-close-project";
 import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { localizePath, stripLocale } from "@/i18n/locale";
+import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
 import posthog from "posthog-js";
@@ -36,19 +37,11 @@ const sep = (
   <span className="mx-3 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
 );
 
-const TOAST_COLORS = [
-  { bg: "bg-sky-50", text: "text-sky-500" },
-  { bg: "bg-violet-50", text: "text-violet-500" },
-  { bg: "bg-rose-50", text: "text-rose-500" },
-  { bg: "bg-amber-50", text: "text-amber-500" },
-  { bg: "bg-emerald-50", text: "text-emerald-500" },
-  { bg: "bg-pink-50", text: "text-pink-500" },
-  { bg: "bg-indigo-50", text: "text-indigo-500" },
-] as const;
+const toastColors = Object.values(TOAST_COLORS);
 
 type ToastState = {
   id: number;
-  color: (typeof TOAST_COLORS)[number];
+  color: (typeof toastColors)[number];
   rotate: number;
 };
 
@@ -179,7 +172,7 @@ export function ActionBar() {
     if (timerRef.current) clearTimeout(timerRef.current);
     const rotate = lastRotateRef.current === -2 ? 2 : -2;
     lastRotateRef.current = rotate;
-    const color = TOAST_COLORS[Math.floor(Math.random() * TOAST_COLORS.length)];
+    const color = toastColors[Math.floor(Math.random() * toastColors.length)];
     setToast({ id: Date.now(), color, rotate });
     timerRef.current = setTimeout(() => setToast(null), 1100);
   };
@@ -254,8 +247,7 @@ export function ActionBar() {
                         key={toast.id}
                         className={cn(
                           "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs",
-                          toast.color.bg,
-                          toast.color.text,
+                          toast.color,
                         )}
                         initial={{ opacity: 0, y: 40, rotate: toast.rotate }}
                         animate={{ opacity: 1, y: -8, rotate: toast.rotate }}

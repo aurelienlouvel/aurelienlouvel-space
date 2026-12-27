@@ -6,16 +6,13 @@ import { Link01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import posthog from "posthog-js";
 import { RoundButton } from "@/components/project/RoundButton";
 import { useMessages } from "@/i18n/LocaleContext";
+import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 
-const COLORS = [
-  "bg-sky-100 text-sky-700",
-  "bg-emerald-100 text-emerald-700",
-  "bg-pink-100 text-pink-700",
-];
+const COLORS = [TOAST_COLORS.sky, TOAST_COLORS.emerald, TOAST_COLORS.pink];
 
-/** Arc où l'étiquette jaillit : 100° centrés sur le sud-ouest (axe y vers le bas). */
-const ARC_CENTER = 135;
+/** Arc où l'étiquette jaillit : 100° autour de 200°, en degrés d'horloge (0 = au-dessus). */
+const ARC_CENTER = 200;
 const ARC = 100;
 /** Distance du centre du bouton à celui de l'étiquette (px). */
 const RADIUS = 58;
@@ -31,10 +28,10 @@ function randomPop(ok: boolean, previous?: Pop): Pop {
   return {
     id: (previous?.id ?? 0) + 1,
     ok,
-    x: Math.cos(angle) * reach,
-    y: Math.sin(angle) * reach,
+    x: Math.sin(angle) * reach,
+    y: -Math.cos(angle) * reach,
     // Tangente au bouton : le haut du texte fait toujours face à son centre.
-    rotate: degrees - 90,
+    rotate: degrees - 180,
     color: colors[Math.floor(Math.random() * colors.length)],
   };
 }

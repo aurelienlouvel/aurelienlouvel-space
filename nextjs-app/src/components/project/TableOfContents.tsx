@@ -51,8 +51,8 @@ function useActiveSection(
 
 /**
  * Table des matières de la page projet : un trait par section, qui s'ouvre en
- * carte au survol (au toucher ou au clavier aussi). La carte entre par la droite,
- * se cale sur le coin haut droit des traits, et repart par la droite. Absente
+ * carte au survol (au toucher ou au clavier aussi). La carte apparaît en
+ * fondu, en glissant un peu depuis la droite, et se cale sur le coin haut droit des traits. Absente
  * quand il n'y a pas au moins deux sections titrées.
  */
 export function TableOfContents({ entries }: { entries: Entry[] }) {
@@ -95,11 +95,10 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
           className={cn(
             "w-60 p-3",
             // Des transitions, pas des keyframes : ressortir en cours de route
-            // repart d'où la carte se trouve. Départ hors de l'écran, au-delà de
-            // la marge de la page.
-            "transition-[translate,opacity] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "data-starting-style:translate-x-[calc(100%+2.5rem)] data-starting-style:opacity-0",
-            "data-ending-style:pointer-events-none data-ending-style:translate-x-[calc(100%+2.5rem)] data-ending-style:opacity-0 data-ending-style:duration-300 data-ending-style:ease-[cubic-bezier(0.5,0,0.75,0)]",
+            // repart d'où la carte se trouve.
+            "transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "data-starting-style:translate-x-5 data-starting-style:opacity-0",
+            "data-ending-style:pointer-events-none data-ending-style:translate-x-5 data-ending-style:opacity-0 data-ending-style:duration-200 data-ending-style:ease-in",
             "motion-reduce:data-starting-style:translate-x-0 motion-reduce:data-ending-style:translate-x-0",
           )}
         >
