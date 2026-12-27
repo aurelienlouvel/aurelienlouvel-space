@@ -1037,6 +1037,13 @@ const BOARD_GAME_SLOTS = [
   { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
+// Near-black, slightly lit behind the boxes, under a faint checkerboard. The
+// card is 6:7, so a 2 × 2 tile of 1/3 by 2/7 gives 6 × 7 whole squares.
+const BOARD_GAMES_BACKGROUND = [
+  "repeating-conic-gradient(rgb(255 255 255 / 0.045) 0 25%, transparent 0 50%) 0 0 / 33.333% 28.571%",
+  "radial-gradient(110% 90% at 60% 35%, color-mix(in srgb, var(--color-stone-700) 70%, var(--color-stone-900)) 0%, var(--color-stone-900) 55%, var(--color-stone-950) 100%)",
+].join(", ");
+
 // The favorite games' boxes as stickers, no names printed and no entrance
 // animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
 const BoardGamesCard = memo(function BoardGamesCard({
@@ -1046,7 +1053,10 @@ const BoardGamesCard = memo(function BoardGamesCard({
 }) {
   const t = useMessages().stories;
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ background: BOARD_GAMES_BACKGROUND }}
+    >
       {slide.games.slice(0, BOARD_GAME_SLOTS.length).map((game, i) => {
         const slot = BOARD_GAME_SLOTS[i];
         const { cutout } = game;
