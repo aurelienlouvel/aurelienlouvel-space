@@ -197,8 +197,17 @@ const MAPBOX_STYLE =
   process.env.NEXT_PUBLIC_MAPBOX_STYLE ??
   "mapbox://styles/aurelien-louvel/cmquvfo9v001v01qqgqp8685a";
 const MAP_ZOOM = 10;
-// Centre fixe sur Paris, légèrement décalé à droite
-const PARIS_CENTER: [number, number] = [2.37, 48.859];
+// Centre fixe sur Paris, légèrement décalé à droite, et vers le sud pour que la
+// ville reste au milieu de la zone visible, au-dessus du bandeau d'infos.
+const PARIS_CENTER: [number, number] = [2.37, 48.85];
+// Retouches du style Mapbox pour une carte lue à 250 px de large : un sol assez
+// soutenu pour que les rues blanches s'y détachent, une Seine et des parcs francs.
+const MAP_COLORS = {
+  land: "#e9e7e1",
+  road: "#ffffff",
+  water: "#8cc4f2",
+  green: "#b5dfa3",
+};
 
 function formatPace(speedKmh: number): string {
   const pace = 60 / speedKmh;
@@ -306,7 +315,12 @@ function LocationCard({
   }).format(now);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#e8e8e8]">
+    // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
+    <div
+      data-story-tone="light"
+      className="relative h-full w-full overflow-hidden text-zinc-900"
+      style={{ backgroundColor: MAP_COLORS.land }}
+    >
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
         lat={slide.lat}
@@ -314,14 +328,11 @@ function LocationCard({
         onPinPosition={setPinPos}
       />
 
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/60 to-transparent" />
-
       {/* Pin exactement à l'adresse selon map.project() */}
       {pinPos && (
         <span
           className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-          style={{ left: pinPos.x, top: pinPos.y }}
+          style={{ left: `${pinPos.x}%`, top: `${pinPos.y}%` }}
         >
           <span className="absolute h-10 w-10 animate-slow-ping rounded-full bg-[#007AFF]/25" />
           <span className="relative block h-4 w-4 rounded-full bg-[#007AFF] shadow-lg ring-[3px] ring-white" />
@@ -329,35 +340,33 @@ function LocationCard({
       )}
 
       {/* Top bar */}
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-        <Icon name={slide.icon} fallback={MapPinpoint01Icon} size={15} strokeWidth={2} />
-        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+      <div className="absolute left-2.5 top-2.5 flex h-7 items-center gap-1.5 rounded-full bg-white/95 px-2.5 shadow-sm">
+        <Icon name={slide.icon} fallback={MapPinpoint01Icon} size={14} strokeWidth={2} />
+        <span className="text-xs font-medium uppercase tracking-wide">
           {slide.cardTitle || t.location}
         </span>
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-0 left-0 p-4 pb-5">
+      <div className="absolute inset-x-2.5 bottom-2.5 rounded-[20px] bg-white/95 px-4 py-3 shadow-sm">
+        {slide.label && (
+          <p className="text-lg font-semibold leading-tight">{slide.label}</p>
+        )}
         <div
-          className="flex items-center gap-1 text-white/75 drop-shadow"
+          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600"
           suppressHydrationWarning
         >
           <HugeiconsIcon
             icon={getWeatherIcon(slide.weatherCode)}
-            size={12}
+            size={14}
             strokeWidth={2}
           />
           {slide.temperature != null && (
-            <span className="text-xs">{Math.round(slide.temperature)}°</span>
+            <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-white/40">·</span>
-          <span className="text-xs">{timeStr}</span>
+          <span className="px-0.5 text-zinc-400">·</span>
+          <span>{timeStr}</span>
         </div>
-        {slide.label && (
-          <p className="mt-0.5 text-lg font-semibold leading-tight text-white drop-shadow">
-            {slide.label}
-          </p>
-        )}
       </div>
     </div>
   );
@@ -373,6 +382,7 @@ function MapboxBackground({
 }: {
   lat: number;
   lon: number;
+  /** Position du pin, en % de la carte. */
   onPinPosition?: (pos: { x: number; y: number }) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -408,11 +418,30 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
+      map.on("style.load", () => {
+        if (!map || cancelled) return;
+        for (const { id, type } of map.getStyle().layers) {
+          // Pas de noms de villes : « Paris » double le bandeau, les autres
+          // sont coupés par le bord.
+          if (type === "symbol") map.setLayoutProperty(id, "visibility", "none");
+          else if (id === "land") map.setPaintProperty(id, "background-color", MAP_COLORS.land);
+          else if (id === "road-simple") map.setPaintProperty(id, "line-color", MAP_COLORS.road);
+          else if (id === "water") map.setPaintProperty(id, "fill-color", MAP_COLORS.water);
+          else if (id === "waterway") map.setPaintProperty(id, "line-color", MAP_COLORS.water);
+          else if (id === "landuse" || id === "national-park")
+            map.setPaintProperty(id, "fill-color", MAP_COLORS.green);
+        }
+      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
+        // En % de la taille que Mapbox a mesurée, pas de celle de la carte.
+        const { width, height } = map.getCanvas().style;
         const point = map.project([lon, lat]);
-        onPinPositionRef.current?.({ x: point.x, y: point.y });
+        onPinPositionRef.current?.({
+          x: (point.x / parseFloat(width)) * 100,
+          y: (point.y / parseFloat(height)) * 100,
+        });
       });
     });
 
@@ -428,7 +457,15 @@ function MapboxBackground({
     );
   }
 
-  return <div ref={ref} className="absolute inset-0 h-full w-full" />;
+  // La carte se crée pendant que la story est inclinée derrière la pile : Mapbox
+  // mesure alors un canvas trop petit ou trop grand de quelques %, qui laissait
+  // une bande grise à droite et en bas. On l'étire donc au cadre.
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
+    />
+  );
 }
 
 // ─── Music card ──────────────────────────────────────────────────────────
