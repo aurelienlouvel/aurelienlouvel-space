@@ -195,6 +195,7 @@ export function ActionBar() {
       <div className="pointer-events-auto">
         <motion.div
           ref={barRef}
+          data-action-bar
           style={{ width: widthMv }}
           className="relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl"
         >

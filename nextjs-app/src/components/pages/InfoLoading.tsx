@@ -1,3 +1,3 @@
 export default function InfoLoading() {
-  return <div className="fixed inset-0 bg-white" />;
+  return <div data-loading className="fixed inset-0 bg-white" />;
 }

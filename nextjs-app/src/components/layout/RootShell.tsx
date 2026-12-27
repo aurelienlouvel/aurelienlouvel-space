@@ -8,9 +8,12 @@ import { ScrollInit } from "@/components/ScrollInit";
 import { BodyTheme } from "@/components/BodyTheme";
 import { AnimatedTitle } from "@/components/AnimatedTitle";
 import { LanguageSwitch } from "@/components/nav/LanguageSwitch";
+import { LanguageSwapReveal } from "@/components/layout/LanguageSwapReveal";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
+import { DA_RADIUS } from "@/lib/da";
+import { coverScript, restoreScript } from "@/lib/language-swap-boot";
 import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
 
 const neueMontreal = localFont({
@@ -48,7 +51,9 @@ export const metadata: Metadata = {
 /**
  * Le document commun à toutes les langues. Chaque langue a son propre layout racine
  * (`app/(en)`, `app/(fr)`), pour que `<html lang>` soit juste dès le rendu serveur :
- * passer de l'une à l'autre recharge donc la page.
+ * passer de l'une à l'autre recharge donc la page. Les deux scripts en ligne tiennent
+ * l'animation entre les deux documents (`language-swap-boot.ts`), d'où l'attribut que
+ * React trouve sur `<html>`.
  */
 export function RootShell({
   locale,
@@ -58,8 +63,13 @@ export function RootShell({
   children: React.ReactNode;
 }) {
   return (
-    <html lang={locale} className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}>
+    <html
+      lang={locale}
+      className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}
+      suppressHydrationWarning
+    >
       <body className="min-h-dvh bg-white text-foreground">
+        <script dangerouslySetInnerHTML={{ __html: coverScript(DA_RADIUS) }} />
         <BodyTheme />
         <AnimatedTitle available={getMessages(locale).available} />
         <LocaleProvider locale={locale}>
@@ -74,6 +84,8 @@ export function RootShell({
             </PlayHostProvider>
           </ActionBarProvider>
         </LocaleProvider>
+        <LanguageSwapReveal />
+        <script dangerouslySetInnerHTML={{ __html: restoreScript() }} />
       </body>
     </html>
   );

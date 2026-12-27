@@ -513,6 +513,47 @@ body.body-project {
   will-change: opacity, transform;
 }
 
+/* Changement de langue (`lib/language-swap.ts`) : les pixels au-dessus de toute la page, et les
+   textes masqués le temps de passer d'un document à l'autre. `text-fill` ne touche que les
+   textes : les icônes, en `currentColor`, restent. */
+.language-swap {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  width: 100vw;
+  height: 100vh;
+}
+/* D'un document à l'autre, l'ancienne page reste affichée tant que la nouvelle n'est pas en place
+   (`wait`), puis se fond en elle. Sans effet dans un navigateur qui ne connaît pas ces
+   transitions : on y voit passer le squelette de la page. */
+@view-transition {
+  navigation: auto;
+}
+html[data-language-swap] * {
+  view-transition-name: none !important;
+}
+html[data-language-fade]::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: language-fade 220ms ease-out both;
+}
+html[data-language-fade][data-language-swap="wait"]::view-transition-old(root) {
+  animation-play-state: paused;
+}
+@keyframes language-fade {
+  to {
+    opacity: 0;
+  }
+}
+/* La barre d'action ne retrouve son contenu (nav ou projet) qu'avec React. */
+html[data-language-swap] [data-action-bar] > * {
+  opacity: 0;
+}
+html[data-language-swap] body * {
+  -webkit-text-fill-color: transparent !important;
+  text-decoration-color: transparent !important;
+}
+
 /* Pastille « play » de la navigation : un champ de carrés (--da-cell de côté), à peine
    opaques, plus ou moins transparents d'un pixel à l'autre (--a) ; les cases sans pixel
    restent blanches. Chaque pixel a son reflet (--c, posé par PlayPillPixels dans la palette
