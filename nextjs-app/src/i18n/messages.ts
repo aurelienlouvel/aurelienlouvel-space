@@ -18,6 +18,9 @@ const en = {
   language: "Language",
   /** Écrit dans le titre de l'onglet (`AnimatedTitle`). */
   available: "available for work",
+  work: {
+    outro: "that’s all for now, more soon ;)",
+  },
   project: {
     role: "role",
     roles: "roles",
@@ -88,6 +91,9 @@ const fr: Messages = {
   },
   language: "Langue",
   available: "disponible",
+  work: {
+    outro: "c’est tout pour l’instant, la suite arrive ;)",
+  },
   project: {
     role: "rôle",
     roles: "rôles",

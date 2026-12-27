@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, type Variants } from "motion/react";
 import type { ProjectListItem } from "@/sanity/queries";
 import { ProjectCard } from "./ProjectCard";
+import { WorkOutro } from "./WorkOutro";
 import { EASE_IN } from "@/lib/easings";
 import { peekWorkReturn, clearWorkReturn } from "@/lib/scroll";
 
@@ -143,33 +144,39 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
   );
 
   return (
-    <main className="p-4 pt-18 pb-36 bg-white">
-      {/* Mobile — 1 col (pas d'offset X) */}
-      <div className="flex flex-col gap-4 md:hidden">
-        {projects.map((p, i) => card(p, i, 0, i, 1))}
+    <main className="p-4 pt-18 pb-48 bg-white">
+      {/* min-h-dvh : tant que les médias chargent, la grille est presque vide ;
+          le mot de fin reste sous l'écran au lieu d'apparaître en haut. */}
+      <div className="min-h-dvh">
+        {/* Mobile — 1 col (pas d'offset X) */}
+        <div className="flex flex-col gap-4 md:hidden">
+          {projects.map((p, i) => card(p, i, 0, i, 1))}
+        </div>
+
+        {/* Tablet — 2 cols (gauche / droite) */}
+        <div className="hidden gap-4 md:flex lg:hidden">
+          {toColumns(projects, 2).map((col, colIdx) => (
+            <div key={colIdx} className="flex flex-1 flex-col gap-4">
+              {col.map((p, rowIdx) =>
+                card(p, colIdx + rowIdx * 2, colIdx, rowIdx, 2),
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop — 3 cols (gauche · centre · droite) */}
+        <div className="hidden gap-4 lg:flex">
+          {toColumns(projects, 3).map((col, colIdx) => (
+            <div key={colIdx} className="flex flex-1 flex-col gap-4">
+              {col.map((p, rowIdx) =>
+                card(p, colIdx + rowIdx * 3, colIdx, rowIdx, 3),
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Tablet — 2 cols (gauche / droite) */}
-      <div className="hidden gap-4 md:flex lg:hidden">
-        {toColumns(projects, 2).map((col, colIdx) => (
-          <div key={colIdx} className="flex flex-1 flex-col gap-4">
-            {col.map((p, rowIdx) =>
-              card(p, colIdx + rowIdx * 2, colIdx, rowIdx, 2),
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Desktop — 3 cols (gauche · centre · droite) */}
-      <div className="hidden gap-4 lg:flex">
-        {toColumns(projects, 3).map((col, colIdx) => (
-          <div key={colIdx} className="flex flex-1 flex-col gap-4">
-            {col.map((p, rowIdx) =>
-              card(p, colIdx + rowIdx * 3, colIdx, rowIdx, 3),
-            )}
-          </div>
-        ))}
-      </div>
+      <WorkOutro instant={isReturning} />
     </main>
   );
 }

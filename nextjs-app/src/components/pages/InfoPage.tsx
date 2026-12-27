@@ -92,7 +92,6 @@ function defaultVideoGameIcon(name: string | null) {
 const FAVORITES_KIND = {
   storyFavoriteApps: "apps",
   storyFavoriteFoundries: "foundries",
-  storyFavoriteBrands: "brands",
 } as const;
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
@@ -265,8 +264,7 @@ async function resolveStorySlide(
       };
     }
     case "storyFavoriteApps":
-    case "storyFavoriteFoundries":
-    case "storyFavoriteBrands": {
+    case "storyFavoriteFoundries": {
       const items = await Promise.all(
         (story.items ?? []).map(async (item) => ({
           _key: item._key,
@@ -285,6 +283,16 @@ async function resolveStorySlide(
         items,
       };
     }
+    // Les marques sont des stickers préparés (BrandStickers) : seuls le titre
+    // et l'icône viennent de Sanity.
+    case "storyFavoriteBrands":
+      return {
+        type: "favorites",
+        kind: "brands",
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items: [],
+      };
     case "storyFact":
       return {
         type: "fact",
