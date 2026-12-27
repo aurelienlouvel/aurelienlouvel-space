@@ -30,8 +30,8 @@ let savedStep = 0;
 // Remembers each story's last-resolved slide content, keyed by its index in
 // the stories array. InfoPage hands StoryStack a brand new promise per story
 // on every visit — including a client-side nav back from e.g. /work — so
-// without this, landing back on a slide whose story does real work (BGG,
-// Strava, GitHub, a Maps lookup...) means re-suspending on that fetch and
+// without this, landing back on a slide whose story does real work (Strava,
+// GitHub, a Maps lookup...) means re-suspending on that fetch and
 // staring at PlaceholderSlide's gray box again, sometimes for several
 // seconds. Slide 0 never showed this (a photo slide resolves with nothing to
 // await), which is why it only became visible once savedStep above started

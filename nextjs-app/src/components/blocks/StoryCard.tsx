@@ -48,6 +48,22 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 
+export type BoardGame = {
+  name: string;
+  imageUrl: string;
+  /** Width / height of the box itself, once cut out of its photo. */
+  aspect: number;
+  /** For a photo with a background: where the box sits in it. */
+  cutout?: {
+    /** Photo width and offsets, in % of the box's own width / height. */
+    width: number;
+    left: number;
+    top: number;
+    /** Outline of the box in the photo. */
+    clipPath: string;
+  };
+};
+
 export type StorySlide =
   | {
       type: "photo";
@@ -152,16 +168,10 @@ export type StorySlide =
       }[];
     }
   | {
-      type: "bgg";
+      type: "boardGames";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
-        gameName: string | null;
-        yearPublished: string | null;
-        rating: number | null;
-        imageUrl: string | null;
-        gameUrl: string | null;
-      }[];
+      games: BoardGame[];
     }
   | {
       type: "favorites";
@@ -1056,122 +1066,73 @@ function LetterboxdCard({
   );
 }
 
-// ─── BoardGameGeek card ─────────────────────────────────────────────────────
+// ─── Board games card ───────────────────────────────────────────────────────
 
-type BggSlot = {
-  left: number;
-  top: number;
-  size: number;
-  rotate: number;
-  zIndex: number;
-};
-
-// Fixed "pentagon-ish" layout for the top 5 games: #1 sits roughly center
-// (biggest), #2/#3 above it, #4/#5 below — each tile's rotation and offset
-// is hand-varied instead of neatly mirrored, so the stack reads more like a
-// loosely scattered pile of stickers than a rigid, symmetric grid.
-//   2   3
-//     1
-//   4   5
-// Still a fixed array, not Math.random() — same slots every render, so
-// there's no seeded-then-reroll dance needed to keep SSR and the first
-// client paint pixel-identical.
-const BGG_SLOTS: BggSlot[] = [
-  { left: 27, top: 37, size: 46, rotate: 3, zIndex: 3 }, // #1
-  { left: 10, top: 17, size: 28, rotate: 6, zIndex: 1 }, // #2
-  { left: 61, top: 23, size: 34, rotate: -2, zIndex: 1 }, // #3
-  { left: 12, top: 60, size: 28, rotate: -7, zIndex: 2 }, // #4
-  { left: 54, top: 64, size: 32, rotate: 5, zIndex: 2 }, // #5
+// Favorite up front, bottom right; the second one behind it, on its left.
+// Fixed, not Math.random(), so SSR and the first client paint agree.
+const BOARD_GAME_SLOTS = [
+  { left: 47, top: 33, width: 46, rotate: 5, zIndex: 2 },
+  { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
-// Same pop-in as the "play" tab's letters in the ActionBar (see
-// ScrambleText's ENTER_TRANSITION): scale up from nothing with a springy
-// "backOut" overshoot, staggered one after another. Held off by a beat
-// (BGG_BASE_DELAY) after the card lands up front, so the stagger reads as
-// its own follow-up flourish instead of fighting the card's own spring-in.
-const BGG_ENTER_TRANSITION = { duration: 0.3, ease: "backOut" } as const;
-const BGG_STAGGER = 0.08;
-const BGG_BASE_DELAY = 0.1;
+// Near-black, slightly lit behind the boxes, under a faint checkerboard. The
+// card is 6:7, so a 2 × 2 tile of 1/3 by 2/7 gives 6 × 7 whole squares.
+const BOARD_GAMES_BACKGROUND = [
+  "repeating-conic-gradient(rgb(255 255 255 / 0.045) 0 25%, transparent 0 50%) 0 0 / 33.333% 28.571%",
+  "radial-gradient(110% 90% at 60% 35%, color-mix(in srgb, var(--color-stone-700) 70%, var(--color-stone-900)) 0%, var(--color-stone-900) 55%, var(--color-stone-950) 100%)",
+].join(", ");
 
-// Precomputed once, at module scope — not per render — so Framer Motion
-// always gets back the exact same `variants`/`transition` object for a given
-// slot instead of a fresh one every 100ms, which used to read as a retarget
-// mid-transition and stutter the stagger.
-const BGG_TILE_MOTION = BGG_SLOTS.map((slot, i) => ({
-  variants: {
-    hidden: { opacity: 0, scale: 0, rotate: 0 },
-    shown: { opacity: 1, scale: 1, rotate: slot.rotate },
-  },
-  transition: {
-    ...BGG_ENTER_TRANSITION,
-    delay: BGG_BASE_DELAY + i * BGG_STAGGER,
-  },
-}));
-
-// Podium collage of cover photos only (see StorySlide's "bgg" variant,
-// already rank-ordered by getBggEntries) — no names/ranks printed, just the
-// top 5 games' box art as stickers: each cover at its own natural aspect
-// ratio, borderless, with just a light shadow for a bit of lift (trying it
-// without the white sticker border — easy to bring back if it doesn't
-// work). The covers only pop in — staggered #1 → #5 — the moment this card
-// actually becomes the one on display; while it's waiting behind another
-// card they stay hidden, so the reveal is never missed off-screen.
-//
-// memo'd because `slide`/`isFront` are its only props and both stay
-// referentially stable for as long as this story is on screen (see
-// StoryStack's slideCache and its use() call) — without this, StoryStack's
-// 100ms countdown-ring tick re-renders this whole tile tree 10 times a
-// second for the entire ~12s the card is showing, not just during the ~1s
-// pop-in.
-const BggCard = memo(function BggCard({
+// The favorite games' boxes as stickers, no names printed and no entrance
+// animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
+const BoardGamesCard = memo(function BoardGamesCard({
   slide,
-  isFront = true,
 }: {
-  slide: Extract<StorySlide, { type: "bgg" }>;
-  isFront?: boolean;
+  slide: Extract<StorySlide, { type: "boardGames" }>;
 }) {
   const t = useMessages().stories;
-  // slide.variants is already sorted #1..#N (see getBggEntries) — position i
-  // here IS rank i + 1, so it maps straight onto BGG_SLOTS below.
-  const images = slide.variants
-    .map((game) => game.imageUrl)
-    .filter((url): url is string => !!url)
-    .slice(0, BGG_SLOTS.length);
-
-  if (images.length === 0) {
-    return <PlaceholderSlide />;
-  }
-
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
-      {images.map((url, i) => {
-        const slot = BGG_SLOTS[i];
-        const motionProps = BGG_TILE_MOTION[i];
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ background: BOARD_GAMES_BACKGROUND }}
+    >
+      {slide.games.slice(0, BOARD_GAME_SLOTS.length).map((game, i) => {
+        const slot = BOARD_GAME_SLOTS[i];
+        const { cutout } = game;
         return (
-          <motion.div
-            key={url}
-            className="absolute overflow-hidden rounded-lg shadow-md"
+          <div
+            key={game.name}
+            className="absolute drop-shadow-xl"
             style={{
               left: `${slot.left}%`,
               top: `${slot.top}%`,
-              width: `${slot.size}%`,
+              width: `${slot.width}%`,
+              aspectRatio: game.aspect,
+              rotate: `${slot.rotate}deg`,
               zIndex: slot.zIndex,
             }}
-            initial="hidden"
-            animate={isFront ? "shown" : "hidden"}
-            variants={motionProps.variants}
-            transition={motionProps.transition}
           >
-            {/* No object-cover crop — height is left to `auto` so each
-                cover keeps its own natural aspect ratio instead of being
-                forced square. */}
-            <motion.img src={url} alt="" className="block h-auto w-full" />
-          </motion.div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={game.imageUrl}
+              alt={game.name}
+              referrerPolicy="no-referrer"
+              className="absolute h-auto max-w-none"
+              style={
+                cutout
+                  ? {
+                      width: `${cutout.width}%`,
+                      left: `${cutout.left}%`,
+                      top: `${cutout.top}%`,
+                      clipPath: cutout.clipPath,
+                    }
+                  : { width: "100%", left: 0, top: 0 }
+              }
+            />
+          </div>
         );
       })}
 
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 text-white drop-shadow">
         <StoryIcon name={slide.icon} fallback={Cards02Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || t.boardGames}
@@ -1216,7 +1177,7 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   ],
 };
 
-// memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
+// memo'd for the same reason as BoardGamesCard: StoryStack's 100ms countdown tick
 // would otherwise re-render the icons ten times a second.
 const VideoGamesCard = memo(function VideoGamesCard({
   slide,
@@ -1832,8 +1793,8 @@ export function SlideContent({
     case "letterboxd":
       return <LetterboxdCard slide={slide} round={round} />;
 
-    case "bgg":
-      return <BggCard slide={slide} isFront={isFront} />;
+    case "boardGames":
+      return <BoardGamesCard slide={slide} />;
 
     case "favorites":
       return <FavoritesCard slide={slide} isFront={isFront} />;

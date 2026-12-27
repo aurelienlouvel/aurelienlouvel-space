@@ -23,7 +23,6 @@ import {
 } from "@/sanity/queries";
 import {
   getAppleMusicPlaylistTracks,
-  getBggEntries,
   getAppIcons,
   getFavoriteLogo,
   getLatestCommit,
@@ -39,6 +38,7 @@ import { TimelineGroup } from "@/components/blocks/TimelineGroup";
 import { TimelineSection } from "@/components/blocks/TimelineEntry";
 import { ToolGroups } from "@/components/blocks/ToolGroups";
 import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
+import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
 import { ResumeDownload } from "@/components/ResumeDownload";
@@ -119,6 +119,38 @@ const FAVORITE_APPS = [
 // « me, myself & i ». Une image ajoutée sur cette story dans Sanity la remplace.
 const PORTRAIT_STORY_KEY = "d32d8ac5a87a";
 const PORTRAIT_URL = "/stories/portrait.webp";
+
+// Board games card, favorite first. Box shots served by the publishers, cut out
+// of their white background here: Hanabi Grands Feux (Cocktail Games, the
+// edition with « Avalanche de couleurs ») and Sky Team (Scorpion Masqué).
+const BOARD_GAMES: BoardGame[] = [
+  {
+    name: "Hanabi",
+    imageUrl:
+      "https://www.cocktailgames.com/wp-content/uploads/2019/07/Hanabi_grands_feux_boite_3D_BD.jpg",
+    aspect: 582 / 890,
+    cutout: {
+      width: 171.8,
+      left: -35.7,
+      top: -6.1,
+      clipPath:
+        "polygon(20.9% 8.5%, 27% 5.5%, 79% 11.3%, 79% 88.3%, 27% 94.3%, 20.9% 91.3%)",
+    },
+  },
+  {
+    name: "Sky Team",
+    imageUrl:
+      "https://shop.scorpionmasque.com/cdn/shop/files/SkyTeamBox.jpg?width=900",
+    aspect: 537 / 817,
+    cutout: {
+      width: 167.6,
+      left: -33.9,
+      top: -4.8,
+      clipPath:
+        "polygon(20.4% 6.1%, 27.6% 4.6%, 79.7% 7.8%, 78.9% 87.1%, 27.8% 95%, 21.1% 91%)",
+    },
+  },
+];
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
@@ -264,30 +296,15 @@ async function resolveStorySlide(
         })),
       };
     }
-    case "storyBgg": {
-      // Collage is a fixed 5-slot "pentagon" (2 3 / 1 / 4 5 — see BGG_SLOTS
-      // in StoryCard.tsx). BGG's own "Top 10" is the hard ceiling on how
-      // many ranked picks even exist, and not every pick actually
-      // cross-references to a piece of cover art (see getBggEntries's
-      // "best-effort enrichment" comment) — so this asks for the full top
-      // 10, drops whichever picks came back with no art, then takes the
-      // best 5 of what's left, instead of asking for exactly 5 and silently
-      // showing fewer whenever one of them has none.
-      const entries = await getBggEntries(story.username, 10);
-      const withArt = entries.filter((entry) => entry.imageUrl).slice(0, 5);
+    case "storyBgg":
+      // The Sanity item only sets the label and icon; the games are picked by
+      // oré, not read from BoardGameGeek anymore.
       return {
-        type: "bgg",
+        type: "boardGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: withArt.map((entry) => ({
-          gameName: entry.gameName ?? null,
-          yearPublished: entry.yearPublished ?? null,
-          rating: entry.rating ?? null,
-          imageUrl: entry.imageUrl ?? null,
-          gameUrl: entry.gameUrl ?? null,
-        })),
+        games: BOARD_GAMES,
       };
-    }
     // Seuls le titre et l'icône de la carte viennent de Sanity.
     case "storyFavoriteApps": {
       const icons = await getAppIcons(FAVORITE_APPS.map((app) => app.appId));
