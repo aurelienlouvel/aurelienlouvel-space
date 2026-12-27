@@ -1178,33 +1178,12 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   ],
 };
 
-// Same springy, staggered pop-in as the board games card, landing on each
-// icon's tilt, and only once the card is up front, so the reveal never
-// plays off-screen.
-const GAME_ICON_MOTION = Object.fromEntries(
-  Object.entries(GAME_SLOTS).map(([count, slots]) => [
-    count,
-    slots.map((slot, i) => ({
-      variants: {
-        hidden: { opacity: 0, scale: 0, rotate: 0 },
-        shown: { opacity: 1, scale: 1, rotate: slot.rotate },
-      },
-      transition: {
-        ...BGG_ENTER_TRANSITION,
-        delay: BGG_BASE_DELAY + i * BGG_STAGGER,
-      },
-    })),
-  ]),
-);
-
 // memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
 // would otherwise re-render the icons ten times a second.
 const VideoGamesCard = memo(function VideoGamesCard({
   slide,
-  isFront = true,
 }: {
   slide: Extract<StorySlide, { type: "videoGames" }>;
-  isFront?: boolean;
 }) {
   const t = useMessages().stories;
   const games = slide.games.filter((game) => game.name).slice(0, 4);
@@ -1212,7 +1191,6 @@ const VideoGamesCard = memo(function VideoGamesCard({
     return <PlaceholderSlide />;
   }
   const slots = GAME_SLOTS[games.length];
-  const motions = GAME_ICON_MOTION[games.length];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-stone-900 text-white">
@@ -1230,7 +1208,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
       {games.map((game, i) => {
         const slot = slots[i];
         return (
-          <motion.div
+          <div
             key={`${game.name}-${i}`}
             className="absolute flex flex-col items-center gap-2"
             style={{
@@ -1238,11 +1216,8 @@ const VideoGamesCard = memo(function VideoGamesCard({
               top: `${slot.top}%`,
               width: `${slot.width}%`,
               zIndex: slot.zIndex,
+              rotate: `${slot.rotate}deg`,
             }}
-            initial="hidden"
-            animate={isFront ? "shown" : "hidden"}
-            variants={motions[i].variants}
-            transition={motions[i].transition}
           >
             <div
               className="aspect-square w-full overflow-hidden rounded-[22%] shadow-xl ring-1 ring-white/10"
@@ -1264,7 +1239,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
             <span className="text-center text-base font-semibold leading-tight drop-shadow">
               {game.name}
             </span>
-          </motion.div>
+          </div>
         );
       })}
 
@@ -1813,7 +1788,7 @@ export function SlideContent({
     }
 
     case "videoGames":
-      return <VideoGamesCard slide={slide} isFront={isFront} />;
+      return <VideoGamesCard slide={slide} />;
 
     case "letterboxd":
       return <LetterboxdCard slide={slide} round={round} />;
