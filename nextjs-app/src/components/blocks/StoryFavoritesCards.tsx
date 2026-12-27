@@ -12,6 +12,7 @@ import {
   TextFontIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/primitives/Icon";
+import { StoryIcon } from "./StoryIcon";
 import { cn } from "@/lib/utils";
 import { BrandStickers } from "./BrandStickers";
 import type { StorySlide } from "./StoryCard";
@@ -36,7 +37,7 @@ function CardHeader({
 }) {
   return (
     <div className="relative flex items-center gap-1.5 p-4">
-      <Icon name={icon} fallback={fallback} size={16} strokeWidth={2} />
+      <StoryIcon name={icon} fallback={fallback} />
       <span className="text-xs font-medium uppercase tracking-wide opacity-80">{label}</span>
     </div>
   );

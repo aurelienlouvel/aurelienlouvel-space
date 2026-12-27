@@ -14,7 +14,7 @@ import { INTL_LOCALES, type Locale } from "@/i18n/locale";
 import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Icon } from "@/components/primitives/Icon";
+import { StoryIcon } from "./StoryIcon";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -330,7 +330,7 @@ function LocationCard({
 
       {/* Top bar */}
       <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-        <Icon name={slide.icon} fallback={MapPinpoint01Icon} size={15} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={MapPinpoint01Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || t.location}
         </span>
@@ -776,7 +776,7 @@ function MusicCard({
       <div className="relative flex h-full flex-col text-white">
         {/* Top row */}
         <div className="flex items-center gap-1.5 p-4">
-          <Icon name={slide.icon} fallback={MusicNote01Icon} size={18} strokeWidth={2} />
+          <StoryIcon name={slide.icon} fallback={MusicNote01Icon} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
             {slide.cardTitle || t.music}
           </span>
@@ -984,7 +984,7 @@ function LetterboxdCard({
 
       <div className="relative flex h-full flex-col text-white">
         <div className="flex items-center gap-1.5 p-4">
-          <Icon name={slide.icon} fallback={FilmIcon} size={16} strokeWidth={2} />
+          <StoryIcon name={slide.icon} fallback={FilmIcon} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
             {slide.cardTitle || t.movies}
           </span>
@@ -1134,7 +1134,7 @@ const BggCard = memo(function BggCard({
 
       <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
       <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-        <Icon name={slide.icon} fallback={Cards02Icon} size={16} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={Cards02Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || t.boardGames}
         </span>
@@ -1269,7 +1269,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
       })}
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 drop-shadow">
-        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={GameController03Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || t.videoGames}
         </span>
@@ -1308,7 +1308,7 @@ function FactCard({
 
   const topBar = (
     <>
-      {slide.icon && <Icon name={slide.icon} size={18} strokeWidth={2} />}
+      {slide.icon && <StoryIcon name={slide.icon} />}
       <span className="text-xs font-medium uppercase tracking-wide text-white/80">
         {slide.label ?? t.fact}
       </span>
@@ -1574,7 +1574,7 @@ function StravaCard({
 
       {/* Top bar: label only */}
       <div className="relative flex items-center gap-1.5 p-4">
-        <Icon name={slide.icon} fallback={WorkoutRunIcon} size={16} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={WorkoutRunIcon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
           {slide.cardTitle || t.activity}
         </span>
@@ -1681,7 +1681,7 @@ export function SlideContent({
           />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-            <Icon name={slide.icon} fallback={Image02Icon} size={15} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={Image02Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
               {slide.cardTitle || t.photo}
             </span>
@@ -1710,7 +1710,7 @@ export function SlideContent({
           />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-            <Icon name={slide.icon} fallback={Video01Icon} size={15} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={Video01Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
               {slide.cardTitle || t.video}
             </span>
@@ -1754,7 +1754,7 @@ export function SlideContent({
         <div className="relative flex h-full w-full flex-col bg-stone-900 text-white">
           {/* Top bar */}
           <div className="flex items-center gap-1.5 px-5 pt-5 pb-2">
-            <Icon name={slide.icon} fallback={GithubIcon} size={16} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={GithubIcon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
               {slide.cardTitle || t.code}
             </span>
