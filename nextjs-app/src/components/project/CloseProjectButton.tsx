@@ -9,5 +9,5 @@ import { useCloseProject } from "@/lib/use-close-project";
 export function CloseProjectButton() {
   const close = useCloseProject();
   const t = useMessages().project;
-  return <RoundButton icon={Cancel01Icon} onClick={close} aria-label={t.close} />;
+  return <RoundButton hover="hover:bg-pink-50 hover:text-pink-500" icon={Cancel01Icon} onClick={close} aria-label={t.close} />;
 }

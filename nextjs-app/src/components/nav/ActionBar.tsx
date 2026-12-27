@@ -37,11 +37,9 @@ const sep = (
   <span className="mx-3 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
 );
 
-const toastColors = Object.values(TOAST_COLORS);
-
 type ToastState = {
   id: number;
-  color: (typeof toastColors)[number];
+  color: (typeof TOAST_COLORS)[number];
   rotate: number;
 };
 
@@ -172,7 +170,7 @@ export function ActionBar() {
     if (timerRef.current) clearTimeout(timerRef.current);
     const rotate = lastRotateRef.current === -2 ? 2 : -2;
     lastRotateRef.current = rotate;
-    const color = toastColors[Math.floor(Math.random() * toastColors.length)];
+    const color = TOAST_COLORS[Math.floor(Math.random() * TOAST_COLORS.length)];
     setToast({ id: Date.now(), color, rotate });
     timerRef.current = setTimeout(() => setToast(null), 1100);
   };

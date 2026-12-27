@@ -9,8 +9,6 @@ import { useMessages } from "@/i18n/LocaleContext";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 
-const COLORS = [TOAST_COLORS.sky, TOAST_COLORS.emerald, TOAST_COLORS.pink];
-
 /** Arc où l'étiquette jaillit : 60° autour de 200°, en degrés d'horloge (0 = au-dessus). */
 const ARC_CENTER = 200;
 const ARC = 60;
@@ -24,7 +22,7 @@ function randomPop(ok: boolean, previous?: Pop): Pop {
   const degrees = ARC_CENTER + (Math.random() - 0.5) * ARC;
   const angle = (degrees * Math.PI) / 180;
   const reach = RADIUS + Math.random() * 10;
-  const colors = COLORS.filter((color) => color !== previous?.color);
+  const colors = TOAST_COLORS.filter((color) => color !== previous?.color);
   return {
     id: (previous?.id ?? 0) + 1,
     ok,
@@ -69,6 +67,7 @@ export function CopyLinkButton() {
   return (
     <div className="relative">
       <RoundButton
+        hover="hover:bg-sky-50 hover:text-sky-500"
         icon={visible && pop?.ok ? Tick02Icon : Link01Icon}
         onClick={copy}
         aria-label={t.copyLink}

@@ -24,12 +24,14 @@ export function LanguageMenu() {
       <Popover>
         <PopoverTrigger
           aria-label={label}
-          className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400 outline-none transition-[scale,color] hover:scale-95 hover:text-stone-700 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:text-stone-700"
+          className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400 outline-none transition-[scale,color,background-color] hover:scale-95 hover:bg-emerald-50 hover:text-emerald-500 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-emerald-50 data-popup-open:text-emerald-500"
         >
           <HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />
         </PopoverTrigger>
         <PopoverContent
           container={ref}
+          // Le bouton rétrécit au survol : calée sur lui, la carte bougerait avec.
+          anchor={ref}
           positionMethod="fixed"
           side="top"
           align="end"
