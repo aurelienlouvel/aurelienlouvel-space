@@ -9,9 +9,9 @@ import { useMessages } from "@/i18n/LocaleContext";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 
-/** Arc où l'étiquette jaillit : 60° autour de 200°, en degrés d'horloge (0 = au-dessus). */
-const ARC_CENTER = 200;
-const ARC = 60;
+/** Arc où l'étiquette jaillit : 30° autour du bas, en degrés d'horloge (0 = au-dessus). */
+const ARC_CENTER = 180;
+const ARC = 30;
 /** Distance du centre du bouton à celui de l'étiquette (px). */
 const RADIUS = 58;
 

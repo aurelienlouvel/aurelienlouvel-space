@@ -1,5 +1,6 @@
 import {
   LANGUAGE_SWAP_KEY,
+  SHINE_MS,
   drawBars,
   type LanguageSwap,
   type SwapBar,
@@ -26,6 +27,9 @@ const MORPH_MS = 240;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+/** Où en est le reflet d'une animation commencée à `at`. */
+const shineAt = (at: number) => ((Date.now() - at) % SHINE_MS) / SHINE_MS;
 
 /** Les lignes de texte de `root` visibles dans la fenêtre, une barre chacune. */
 function textBars(root: Element, except?: Element): SwapBar[] {
@@ -111,7 +115,7 @@ function play(ms: number, draw: (t: number) => void) {
   return new Promise<void>((resolve) => {
     const start = performance.now();
     const tick = () => {
-      const t = Math.min(1, (performance.now() - start) / ms);
+      const t = ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
       draw(t);
       if (t < 1) requestAnimationFrame(tick);
       else resolve();
@@ -174,7 +178,7 @@ export async function swapLanguage(href: string) {
       if (!canvas.isConnected) return;
       const ms = Date.now() - at;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      drawBars(ctx, bars, ms, Math.min(1, ms / FADE_IN_MS));
+      drawBars(ctx, bars, shineAt(at), Math.min(1, ms / FADE_IN_MS));
       requestAnimationFrame(tick);
     };
     tick();
@@ -227,12 +231,16 @@ export async function revealLanguage() {
   boot?.remove();
   await play(MORPH_MS, (t) =>
     draw((ctx) => {
-      drawBars(ctx, before, Date.now() - at, 1 - t);
-      drawBars(ctx, bars, Date.now() - at, t);
+      drawBars(ctx, before, shineAt(at), 1 - t);
+      drawBars(ctx, bars, shineAt(at), t);
     }),
   );
+  // Le premier passage du reflet va jusqu'au bout.
+  await play(Math.max(0, at + SHINE_MS - SHOW_MS - Date.now()), () =>
+    draw((ctx) => drawBars(ctx, bars, shineAt(at), 1)),
+  );
   root.dataset.languageSwap = "show";
-  await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, Date.now() - at, 1 - t)));
+  await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, shineAt(at), 1 - t)));
   delete root.dataset.languageSwap;
   canvas.remove();
 }

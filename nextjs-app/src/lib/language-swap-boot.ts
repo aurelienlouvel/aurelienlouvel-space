@@ -24,12 +24,15 @@ export type LanguageSwap = {
   offset?: number;
 };
 
+/** Durée d'un passage du reflet. */
+export const SHINE_MS = 1800;
+
 /** Les barres du skeleton, et le reflet qui les traverse ensemble, de gauche à droite. */
 export function drawBars(
   ctx: CanvasRenderingContext2D,
   bars: SwapBar[],
-  /** Temps écoulé depuis le début de l'animation, qui place le reflet. */
-  ms: number,
+  /** Place du reflet, de 0 (avant le bord gauche) à 1 (après le bord droit). */
+  shine: number,
   opacity: number,
 ) {
   ctx.save();
@@ -39,21 +42,21 @@ export function drawBars(
     ctx.roundRect(x, y, width, height, Math.min(10, height * 0.3));
   ctx.clip();
   // Translucide : une barre se voit autant sur un tag ou une carte que sur le blanc.
-  ctx.fillStyle = "rgb(28 25 23 / 0.09)";
+  ctx.fillStyle = "rgb(28 25 23 / 0.045)";
   ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
   const half = Math.max(140, window.innerWidth * 0.16);
-  const x = -half + ((ms % 1000) / 1000) * (window.innerWidth + half * 2);
+  const x = -half + shine * (window.innerWidth + half * 2);
   // Un peu penché, comme un reflet.
-  const shine = ctx.createLinearGradient(x - half, 0, x + half, half * 0.5);
-  shine.addColorStop(0, "rgb(255 255 255 / 0)");
-  shine.addColorStop(0.5, "rgb(255 255 255 / 0.8)");
-  shine.addColorStop(1, "rgb(255 255 255 / 0)");
-  ctx.fillStyle = shine;
+  const light = ctx.createLinearGradient(x - half, 0, x + half, half * 0.5);
+  light.addColorStop(0, "rgb(255 255 255 / 0)");
+  light.addColorStop(0.5, "rgb(255 255 255 / 0.8)");
+  light.addColorStop(1, "rgb(255 255 255 / 0)");
+  ctx.fillStyle = light;
   ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
   ctx.restore();
 }
 
-function cover(key: string, draw: typeof drawBars) {
+function cover(key: string, draw: typeof drawBars, shineMs: number) {
   try {
     const swap = JSON.parse(sessionStorage.getItem(key) ?? "null") as LanguageSwap | null;
     if (!swap) return;
@@ -77,7 +80,7 @@ function cover(key: string, draw: typeof drawBars) {
     const tick = () => {
       if (!canvas.isConnected) return;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      draw(ctx, swap.bars, Date.now() - swap.at, 1);
+      draw(ctx, swap.bars, ((Date.now() - swap.at) % shineMs) / shineMs, 1);
       requestAnimationFrame(tick);
     };
     tick();
@@ -124,7 +127,7 @@ function restore(key: string) {
 
 /** À placer au début de `<body>`. */
 export const coverScript = () =>
-  `(${cover.toString()})(${JSON.stringify(LANGUAGE_SWAP_KEY)},${drawBars.toString()})`;
+  `(${cover.toString()})(${JSON.stringify(LANGUAGE_SWAP_KEY)},${drawBars.toString()},${SHINE_MS})`;
 
 /** À placer à la fin de `<body>`. */
 export const restoreScript = () =>
