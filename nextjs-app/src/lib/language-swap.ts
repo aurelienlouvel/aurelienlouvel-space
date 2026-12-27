@@ -1,77 +1,98 @@
-import { DA_RADIUS, daHash } from "@/lib/da";
-import { LANGUAGE_SWAP_KEY, SWAP_BLEED, SWAP_PITCH, type LanguageSwap, type SwapCell } from "@/lib/language-swap-boot";
+import {
+  LANGUAGE_SWAP_KEY,
+  drawBars,
+  loadingProgress,
+  type LanguageSwap,
+  type SwapBar,
+} from "@/lib/language-swap-boot";
 
 /**
- * Changement de langue : les pixels du loader de /play recouvrent les textes à
- * l'écran, puis s'effacent sur la même page traduite. Chaque langue a son document
- * (voir `RootShell`), donc l'animation est en deux temps : `swapLanguage` recouvre et
- * navigue, `revealLanguage` reprend de l'autre côté. Entre les deux,
+ * Changement de langue : les textes à l'écran redeviennent un skeleton, dont les barres
+ * se remplissent le temps du chargement, puis reviennent traduits. Chaque langue a son
+ * document (voir `RootShell`), donc l'animation est en deux temps : `swapLanguage` couvre
+ * et navigue, `revealLanguage` finit de l'autre côté. Entre les deux,
  * `language-swap-boot.ts` tient l'image avant que React ne démarre.
+ *
+ * `<html data-language-swap>` : `cover` (les textes s'effacent), `wait` puis `ready` (la page
+ * traduite se met en place), `reveal` (React est prêt), `show` (les textes reviennent).
  */
 
-const COVER_MS = 560;
-const GROW_MS = 160;
-const REVEAL_MS = 740;
-/** Durée d'un pixel, en part de l'animation entière : le reste étale la vague. */
-const CELL_SHARE = 0.45;
-/** Part de la vague qui vient de la rangée : un front en diagonale, comme le loader. */
-const SLANT = 0.3;
-/** Part de hasard dans le départ d'un pixel : un front organique, pas une ligne. */
-const NOISE = 0.35;
-/** Part des cases voisines d'un texte qui s'allument aussi : des bords irréguliers. */
-const FRINGE = 0.22;
-/** Bornes du gris d'un pixel (noir sur blanc), celles du loader un peu élargies. */
-const MIN_ALPHA = 0.045;
-const MAX_ALPHA = 0.12;
+/** Temps minimal du skeleton sur la page quittée. */
+const COVER_MS = 600;
+/** Durées des fondus : à garder en phase avec `globals.css`. */
+const FADE_IN_MS = 180;
+const SHOW_MS = 280;
+/** Le remplissage des barres jusqu'au bout, une fois la page arrivée. */
+const FINISH_MS = 360;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-const cellKey = ([col, row]: SwapCell) => `${col}:${row}`;
 
-function makeCell(col: number, row: number): SwapCell {
-  const alpha = MIN_ALPHA + daHash(row * 17.3 + col * 3.1 + 5) * (MAX_ALPHA - MIN_ALPHA);
-  return [col, row, Math.round(255 * (1 - alpha))];
-}
-
-/** Les cases de la fenêtre que recouvre un texte visible, et quelques voisines. */
-function textCells(): SwapCell[] {
-  const cells = new Map<string, SwapCell>();
-  const add = (col: number, row: number) => cells.set(`${col}:${row}`, makeCell(col, row));
-  const { innerWidth: width, innerHeight: height } = window;
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+/** Les lignes de texte de `root` visibles dans la fenêtre, une barre chacune. */
+function textBars(root: Element, except?: Element): SwapBar[] {
+  const bars: SwapBar[] = [];
+  const { innerWidth, innerHeight } = window;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
 
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (!node.textContent?.trim()) continue;
-    if (!node.parentElement?.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-      continue;
+    const parent = node.parentElement;
+    if (!parent || !node.textContent?.trim() || except?.contains(node)) continue;
+    // Le menu de langue disparaît avec la page : il garde ses textes.
+    if (parent.closest('[data-slot="popover-content"]')) continue;
+    if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     range.selectNodeContents(node);
     for (const rect of range.getClientRects()) {
       // Les textes réservés aux lecteurs d'écran tiennent dans 1 px.
       if (rect.width < 3 || rect.height < 3) continue;
+      if (rect.right <= 0 || rect.left >= innerWidth || rect.bottom <= 0 || rect.top >= innerHeight)
+        continue;
       // La boîte d'une ligne dépasse ses lettres.
-      const inset = rect.height * 0.15;
-      const left = Math.max(0, rect.left);
-      const right = Math.min(width, rect.right);
-      const top = Math.max(0, rect.top + inset);
-      const bottom = Math.min(height, rect.bottom - inset);
-      if (left >= right || top >= bottom) continue;
-      for (let row = Math.floor(top / SWAP_PITCH); row * SWAP_PITCH < bottom; row++)
-        for (let col = Math.floor(left / SWAP_PITCH); col * SWAP_PITCH < right; col++)
-          add(col, row);
+      const inset = rect.height * 0.18;
+      const y = rect.top + inset;
+      const height = rect.height - inset * 2;
+      // Un passage en gras ou en lien prolonge la barre de sa ligne.
+      const line = bars.find(
+        ([bx, by, bw, bh]) =>
+          Math.abs(by + bh / 2 - y - height / 2) < height / 2 &&
+          rect.left < bx + bw + height * 0.5 &&
+          rect.right > bx - height * 0.5,
+      );
+      if (line) {
+        const right = Math.max(line[0] + line[2], rect.right);
+        const bottom = Math.max(line[1] + line[3], y + height);
+        line[0] = Math.min(line[0], rect.left);
+        line[1] = Math.min(line[1], y);
+        line[2] = right - line[0];
+        line[3] = bottom - line[1];
+      } else bars.push([rect.left, y, rect.width, height]);
     }
   }
+  return bars;
+}
 
-  for (const [col, row] of [...cells.values()])
-    for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]])
-      if (
-        !cells.has(`${col + dc}:${row + dr}`) &&
-        daHash((row + dr) * 131 + (col + dc) * 7.3) < FRINGE
-      )
-        add(col + dc, row + dr);
-
-  return [...cells.values()];
+/** Les barres de la page, coupées là où la barre d'action passe devant. */
+function visibleBars(): SwapBar[] {
+  const front = document.querySelector("[data-action-bar]");
+  const over = front?.getBoundingClientRect();
+  if (!front || !over) return textBars(document.body);
+  const page = textBars(document.body, front).flatMap(([x, y, width, height]): SwapBar[] => {
+    if (y + height <= over.top || y >= over.bottom) return [[x, y, width, height]];
+    const left = Math.min(x + width, over.left) - x;
+    const start = Math.max(x, over.right);
+    return [[x, y, left, height] as SwapBar, [start, y, x + width - start, height] as SwapBar].filter(
+      ([, , w]) => w > 0,
+    );
+  });
+  // Un titre tronqué continue, caché, au-delà de la barre d'action.
+  const own = textBars(front).map(([x, y, width, height]): SwapBar => [
+    x,
+    y,
+    Math.min(width, over.right - 16 - x),
+    height,
+  ]);
+  return [...page, ...own];
 }
 
 function makeCanvas() {
@@ -98,37 +119,6 @@ function play(ms: number, draw: (t: number) => void) {
     };
     tick();
   });
-}
-
-/** Avancement (0..1, adouci) d'un pixel quand la vague en est à `t`. */
-function wave([col, row]: SwapCell, t: number) {
-  const across = (col * SWAP_PITCH) / window.innerWidth;
-  const down = (row * SWAP_PITCH) / window.innerHeight;
-  const front = across * (1 - SLANT) + down * SLANT;
-  const noise = daHash(row * 5.7 + col * 2.3 + 9);
-  const start = Math.min(1, Math.max(0, front * (1 - NOISE) + noise * NOISE)) * (1 - CELL_SHARE);
-  const p = Math.min(1, Math.max(0, (t - start) / CELL_SHARE));
-  return p * p * (3 - 2 * p);
-}
-
-function drawCells(
-  ctx: CanvasRenderingContext2D,
-  cells: SwapCell[],
-  amount: (cell: SwapCell) => number,
-) {
-  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  for (const cell of cells) {
-    const p = amount(cell);
-    if (p <= 0) continue;
-    const [col, row, gray] = cell;
-    const size = (SWAP_PITCH + SWAP_BLEED) * (0.5 + 0.5 * p);
-    const offset = (SWAP_PITCH - size) / 2;
-    ctx.globalAlpha = p;
-    ctx.fillStyle = `rgb(${gray} ${gray} ${gray})`;
-    ctx.beginPath();
-    ctx.roundRect(col * SWAP_PITCH + offset, row * SWAP_PITCH + offset, size, size, size * DA_RADIUS);
-    ctx.fill();
-  }
 }
 
 /**
@@ -162,7 +152,7 @@ export function canSwapLanguage(path: string) {
   );
 }
 
-/** Recouvre les textes de pixels, puis ouvre `href`, la même page dans l'autre langue. */
+/** Passe les textes en skeleton, puis ouvre `href`, la même page dans l'autre langue. */
 export async function swapLanguage(href: string) {
   if (swapping) return;
   swapping = true;
@@ -174,12 +164,22 @@ export async function swapLanguage(href: string) {
   document.head.append(prefetch);
 
   const { canvas, ctx } = makeCanvas();
-  const cells = textCells();
+  const bars = visibleBars();
+  const at = Date.now();
   const root = document.documentElement;
   if (ctx) {
     root.append(canvas);
-    await play(COVER_MS, (t) => drawCells(ctx, cells, (cell) => wave(cell, t)));
-    root.dataset.languageSwap = "ready";
+    root.dataset.languageSwap = "cover";
+    // Les barres avancent jusqu'à ce que la page traduite prenne la place.
+    const tick = () => {
+      if (!canvas.isConnected) return;
+      const ms = Date.now() - at;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      drawBars(ctx, bars, loadingProgress(ms), Math.min(1, ms / FADE_IN_MS));
+      requestAnimationFrame(tick);
+    };
+    tick();
+    await wait(COVER_MS);
   }
 
   // Retour arrière : le navigateur peut rendre cette page telle qu'on l'a quittée.
@@ -190,7 +190,7 @@ export async function swapLanguage(href: string) {
     swapping = false;
   }, { once: true });
 
-  const swap: LanguageSwap = { path: href, at: Date.now(), cells, ...readingPlace() };
+  const swap: LanguageSwap = { path: href, at, bars, ...readingPlace() };
   try {
     sessionStorage.setItem(LANGUAGE_SWAP_KEY, JSON.stringify(swap));
   } catch {
@@ -199,7 +199,7 @@ export async function swapLanguage(href: string) {
   window.location.assign(href);
 }
 
-/** Sur la page traduite : les pixels suivent les nouveaux textes, puis s'effacent. */
+/** Sur la page traduite : le skeleton prend la forme des nouveaux textes, se remplit, et s'efface. */
 export async function revealLanguage() {
   const root = document.documentElement;
   if (root.dataset.languageSwap === undefined) return;
@@ -212,24 +212,31 @@ export async function revealLanguage() {
 
   // Les textes ne sont à leur place qu'une fois leur police chargée.
   await Promise.race([document.fonts.ready, wait(1500)]);
+  root.dataset.languageSwap = "reveal";
   await nextFrame();
 
-  const before = (JSON.parse(raw) as LanguageSwap).cells;
-  const covered = new Set(before.map(cellKey));
-  const cells = [...before, ...textCells().filter((cell) => !covered.has(cellKey(cell)))];
-
+  const { bars: before, at } = JSON.parse(raw) as LanguageSwap;
+  const bars = visibleBars();
   const { canvas, ctx } = makeCanvas();
   const boot = document.querySelector("canvas.language-swap");
-  if (ctx) {
-    drawCells(ctx, before, () => 1);
-    root.append(canvas);
-    boot?.remove();
-    await play(GROW_MS, (t) =>
-      drawCells(ctx, cells, (cell) => (covered.has(cellKey(cell)) ? 1 : t)),
-    );
-  }
-  delete root.dataset.languageSwap;
-  if (ctx) await play(REVEAL_MS, (t) => drawCells(ctx, cells, (cell) => 1 - wave(cell, t)));
-  canvas.remove();
+  const draw = (paint: (ctx: CanvasRenderingContext2D) => void) => {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    paint(ctx);
+  };
+  const from = loadingProgress(Date.now() - at);
+  root.append(canvas);
   boot?.remove();
+  await play(FINISH_MS, (t) =>
+    draw((ctx) => {
+      const progress = from + (1 - from) * t * (2 - t);
+      const blend = Math.min(1, t * 2);
+      drawBars(ctx, before, progress, 1 - blend);
+      drawBars(ctx, bars, progress, blend);
+    }),
+  );
+  root.dataset.languageSwap = "show";
+  await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, 1, 1 - t)));
+  delete root.dataset.languageSwap;
+  canvas.remove();
 }

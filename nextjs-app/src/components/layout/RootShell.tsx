@@ -12,7 +12,6 @@ import { LanguageSwapReveal } from "@/components/layout/LanguageSwapReveal";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
-import { DA_RADIUS } from "@/lib/da";
 import { coverScript, restoreScript } from "@/lib/language-swap-boot";
 import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
 
@@ -69,7 +68,7 @@ export function RootShell({
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-white text-foreground">
-        <script dangerouslySetInnerHTML={{ __html: coverScript(DA_RADIUS) }} />
+        <script dangerouslySetInnerHTML={{ __html: coverScript() }} />
         <BodyTheme />
         <AnimatedTitle available={getMessages(locale).available} />
         <LocaleProvider locale={locale}>

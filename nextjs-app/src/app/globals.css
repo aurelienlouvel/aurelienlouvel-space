@@ -126,22 +126,20 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Brand color — full Tailwind-style 50-950 scale generated from #33C8FF
-   (anchored at main-500), shaped after Tailwind's own cyan/sky ramps since
-   #33C8FF's hue sits almost exactly between them. Gives bg-main-500,
-   text-main-300, border-main-700, etc. like any built-in Tailwind color. */
+/* Couleur de marque : le bleu des étiquettes « copié » (sky de Tailwind). Avec emerald et pink,
+   les trois couleurs du site (`lib/toast-colors.ts`). */
 @theme {
-    --color-main-50: oklch(97.9747% 0.01369 222.5914);
-    --color-main-100: oklch(96.0938% 0.02982 223.7023);
-    --color-main-200: oklch(92.8857% 0.05939 220.7531);
-    --color-main-300: oklch(88.3381% 0.10453 221.1977);
-    --color-main-400: oklch(82.745% 0.14051 224.3683);
-    --color-main-500: oklch(78.1031% 0.14154 228.6493);
-    --color-main-600: oklch(65.9335% 0.12964 234.0218);
-    --color-main-700: oklch(55.2335% 0.10929 235.0489);
-    --color-main-800: oklch(47.7159% 0.0893 234.312);
-    --color-main-900: oklch(41.4213% 0.07322 235.5843);
-    --color-main-950: oklch(29.6532% 0.05533 237.8739);
+    --color-main-50: var(--color-sky-50);
+    --color-main-100: var(--color-sky-100);
+    --color-main-200: var(--color-sky-200);
+    --color-main-300: var(--color-sky-300);
+    --color-main-400: var(--color-sky-400);
+    --color-main-500: var(--color-sky-500);
+    --color-main-600: var(--color-sky-600);
+    --color-main-700: var(--color-sky-700);
+    --color-main-800: var(--color-sky-800);
+    --color-main-900: var(--color-sky-900);
+    --color-main-950: var(--color-sky-950);
 }
 
 :root {
@@ -513,7 +511,7 @@ body.body-project {
   will-change: opacity, transform;
 }
 
-/* Changement de langue (`lib/language-swap.ts`) : les pixels au-dessus de toute la page, et les
+/* Changement de langue (`lib/language-swap.ts`) : le skeleton au-dessus de toute la page, et les
    textes masqués le temps de passer d'un document à l'autre. `text-fill` ne touche que les
    textes : les icônes, en `currentColor`, restent. */
 .language-swap {
@@ -546,12 +544,27 @@ html[data-language-fade][data-language-swap="wait"]::view-transition-old(root) {
   }
 }
 /* La barre d'action ne retrouve son contenu (nav ou projet) qu'avec React. */
-html[data-language-swap] [data-action-bar] > * {
+html:is([data-language-swap="wait"], [data-language-swap="ready"]) [data-action-bar] > * {
   opacity: 0;
 }
-html[data-language-swap] body * {
+/* Pas de nouvelle entrée des éléments : la page est déjà là, seule sa langue change. */
+html[data-language-swap] [data-animated-item] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+html[data-language-swap]:not([data-language-swap="show"]) body * {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
+}
+/* Le menu de langue disparaît avec la page : il garde ses textes. */
+html[data-language-swap="cover"] body [data-slot="popover-content"] * {
+  -webkit-text-fill-color: currentcolor !important;
+}
+html[data-language-swap="cover"] body * {
+  transition: -webkit-text-fill-color 180ms ease-out !important;
+}
+html[data-language-swap="show"] body * {
+  transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
 /* Pastille « play » de la navigation : un champ de carrés (--da-cell de côté), à peine

@@ -42,8 +42,9 @@ src/
   la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
 - Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
   de langue recharge la page.
-- Au changement de langue, des pixels recouvrent les textes puis se dissolvent sur la traduction
-  (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en ligne qui les redessinent avant React).
+- Au changement de langue, les textes passent en skeleton, dont les barres se remplissent le temps du
+  chargement, puis reviennent traduits (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en
+  ligne qui redessinent le skeleton avant React).
   L'endroit de lecture est gardé. Sans animation : `/work`, `/play` et `prefers-reduced-motion`. Un écran de
   chargement porte `data-loading`, pour que l'animation attende le vrai contenu.
 - `/` redirige vers la langue choisie avec le sélecteur (cookie `locale`), sinon celle du navigateur ; les autres
