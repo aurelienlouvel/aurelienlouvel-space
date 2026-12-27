@@ -5,10 +5,7 @@ import { RoundButton } from "@/components/project/RoundButton";
 import { useMessages } from "@/i18n/LocaleContext";
 import { useCloseProject } from "@/lib/use-close-project";
 
-/**
- * Croix en haut à droite de la page projet. Elle défile avec la page : plus bas,
- * la flèche de l'ActionBar prend le relais.
- */
+/** Croix en haut à droite de la page projet, qui ramène à la grille. */
 export function CloseProjectButton() {
   const close = useCloseProject();
   const t = useMessages().project;

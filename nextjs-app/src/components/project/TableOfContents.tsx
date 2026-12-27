@@ -117,7 +117,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
                   }}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-stone-50 focus-visible:bg-stone-50",
-                    id === activeId ? "text-main-600" : "text-stone-500 hover:text-stone-800",
+                    id === activeId ? "text-stone-900" : "text-stone-500 hover:text-stone-900",
                   )}
                 >
                   {/* Place gardée sans icône : les titres restent alignés. */}

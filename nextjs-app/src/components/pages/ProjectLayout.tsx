@@ -29,11 +29,11 @@ export default function ProjectLayout({
       default="none"
     >
       <PageShell restore="top">
-        <div className="absolute top-5 right-5 z-10 flex gap-2 sm:top-10 sm:right-10">
+        <div className="fixed top-5 right-5 z-10 flex gap-2 sm:top-10 sm:right-10">
           <CopyLinkButton />
           <CloseProjectButton />
         </div>
-        {/* Fixe, au contraire de la croix. En mobile, juste au-dessus de l'ActionBar. */}
+        {/* En mobile, juste au-dessus de l'ActionBar. */}
         <div className="fixed right-5 bottom-31 z-10 sm:right-10 sm:bottom-10">
           <LanguageMenu />
         </div>

@@ -17,22 +17,24 @@ const COLORS = [
 /** Arc où l'étiquette jaillit : 100° centrés sur le sud-ouest (axe y vers le bas). */
 const ARC_CENTER = 135;
 const ARC = 100;
-/** Distance du centre du bouton à celui de l'étiquette, plus large que haute (px). */
-const RADIUS = { x: 98, y: 58 };
+/** Distance du centre du bouton à celui de l'étiquette (px). */
+const RADIUS = 58;
 
 type Pop = { id: number; ok: boolean; x: number; y: number; rotate: number; color: string };
 
 /** Une étiquette au hasard sur l'arc, jamais deux fois de suite la même couleur. */
 function randomPop(ok: boolean, previous?: Pop): Pop {
-  const angle = ((ARC_CENTER + (Math.random() - 0.5) * ARC) * Math.PI) / 180;
-  const reach = 1 + Math.random() * 0.2;
+  const degrees = ARC_CENTER + (Math.random() - 0.5) * ARC;
+  const angle = (degrees * Math.PI) / 180;
+  const reach = RADIUS + Math.random() * 10;
   const colors = COLORS.filter((color) => color !== previous?.color);
   return {
     id: (previous?.id ?? 0) + 1,
     ok,
-    x: Math.cos(angle) * RADIUS.x * reach,
-    y: Math.sin(angle) * RADIUS.y * reach,
-    rotate: (Math.random() - 0.5) * 20,
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach,
+    // Tangente au bouton : le haut du texte fait toujours face à son centre.
+    rotate: degrees - 90,
     color: colors[Math.floor(Math.random() * colors.length)],
   };
 }
@@ -90,7 +92,7 @@ export function CopyLinkButton() {
               initial={{
                 opacity: 0,
                 scale: 0.4,
-                rotate: 0,
+                rotate: pop.rotate,
                 ...(reducedMotion && { x: pop.x, y: pop.y, scale: 1 }),
               }}
               animate={{ opacity: 1, scale: 1, x: pop.x, y: pop.y, rotate: pop.rotate }}

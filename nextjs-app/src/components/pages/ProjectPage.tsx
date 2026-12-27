@@ -66,7 +66,7 @@ export async function ProjectPage({
         title={project.title}
         redirectUrl={project.redirectUrl}
       />
-      <div className="fixed top-1/2 right-10 z-10 hidden -translate-y-1/2 sm:block">
+      <div className="fixed top-32 right-10 z-10 hidden sm:block">
         <TableOfContents
           entries={getTocEntries(project.content).map((entry) => ({
             ...entry,

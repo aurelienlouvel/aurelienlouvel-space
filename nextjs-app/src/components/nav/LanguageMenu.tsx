@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 /**
  * Choix de la langue des pages projet : une icône qui ouvre, au clic, une carte
  * au-dessus d'elle. La carte reprend l'ActionBar : même surface, et la langue
- * active dans la même pastille penchée que la page active.
+ * active dans la même pastille que la page active, sans l'inclinaison.
  */
 export function LanguageMenu() {
   const ref = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export function LanguageMenu() {
                   className={cn(
                     "flex h-11 items-center justify-center rounded-[14px] px-5 text-base outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/30",
                     l === locale
-                      ? "-rotate-3 bg-zinc-50 font-semibold text-zinc-950"
+                      ? "bg-zinc-50 font-semibold text-zinc-950"
                       : "text-zinc-600 hover:scale-[0.98] hover:text-zinc-950",
                   )}
                 >
