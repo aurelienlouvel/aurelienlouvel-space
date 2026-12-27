@@ -2,6 +2,7 @@
 
 import posthog from "posthog-js";
 
+/** Télécharge le CV, généré depuis le contenu de la page (`lib/resume`). */
 export function ResumeDownload() {
   return (
     <a
@@ -10,7 +11,7 @@ export function ResumeDownload() {
       onClick={() =>
         posthog.capture("resume_downloaded", { resume_language: "en" })
       }
-      className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-base text-stone-400 transition-all -rotate-1 hover:scale-[1.04] hover:-rotate-3 hover:bg-stone-50 hover:text-stone-800"
+      className="inline-flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 text-base text-stone-800 -rotate-1 transition-[scale] duration-200 ease-out hover:scale-[1.06] active:scale-[0.98] motion-reduce:transition-none"
     >
       <svg
         width="13"
