@@ -3,6 +3,7 @@
 import { useRef, useState, useLayoutEffect } from "react";
 import { Role } from "@/components/primitives/Role";
 import { MetaLabel } from "@/components/blocks/MetaLabel";
+import { useMessages } from "@/i18n/LocaleContext";
 import { CapIcon } from "@hugeicons/core-free-icons";
 
 const MAX_WIDTH = 320;
@@ -15,6 +16,7 @@ type RoleItem = {
 };
 
 export function RoleBlock({ roles }: { roles: RoleItem[] }) {
+  const t = useMessages().project;
   const chipsRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
 
@@ -49,7 +51,7 @@ export function RoleBlock({ roles }: { roles: RoleItem[] }) {
 
   return (
     <div style={width !== null ? { width } : undefined}>
-      <MetaLabel icon={CapIcon}>{roles.length > 1 ? "roles" : "role"}</MetaLabel>
+      <MetaLabel icon={CapIcon}>{roles.length > 1 ? t.roles : t.role}</MetaLabel>
       <div
         ref={chipsRef}
         className="flex flex-wrap gap-1"

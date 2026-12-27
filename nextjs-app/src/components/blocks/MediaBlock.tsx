@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/i18n/LocaleContext";
 import { useRef, useState, useEffect } from "react";
 import type { BlockMedia, MediaItem } from "@/sanity/queries";
 import { buildImageUrl, hotspotToObjectPosition } from "@/lib/sanity-image";
@@ -204,6 +205,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
 
 // ─── Embed item (Figma, YouTube, Vimeo, etc.) ─────────────────────────────
 function EmbedCell({ item }: { item: MediaItem }) {
+  const t = useMessages();
   const isFigma = item.embedProvider === "figma";
 
   // Slider de défilement : une iframe Figma est cross-origin, impossible de la
@@ -295,7 +297,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
                 max={100}
                 step={1}
                 largeStep={10}
-                aria-label="Faire défiler la maquette"
+                aria-label={t.scrollEmbed}
               />
             </div>
           )}

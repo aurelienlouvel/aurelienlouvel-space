@@ -144,7 +144,7 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
   );
 
   return (
-    <main className="p-4 pb-48 bg-white">
+    <main className="p-4 pt-18 pb-48 bg-white">
       {/* min-h-dvh : tant que les médias chargent, la grille est presque vide ;
           le mot de fin reste sous l'écran au lieu d'apparaître en haut. */}
       <div className="min-h-dvh">

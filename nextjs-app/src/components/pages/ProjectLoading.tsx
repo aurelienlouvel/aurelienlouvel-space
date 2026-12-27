@@ -14,7 +14,7 @@ const bar = "rounded-md bg-stone-100";
 
 export default function ProjectLoading() {
   return (
-    <div aria-hidden className="animate-pulse">
+    <div data-loading aria-hidden className="animate-pulse">
       <div className="px-4 sm:px-16 py-8 sm:py-12">
         {/* h1 — text-4xl sm:text-6xl, deux lignes */}
         <div className="mb-8 max-w-[820px] px-1 sm:px-0 space-y-2">

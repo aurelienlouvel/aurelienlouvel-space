@@ -28,6 +28,7 @@ export function AnimatedItem({
   return (
     <motion.div
       className={className}
+      data-animated-item
       initial={{ opacity: 0, scale: 0.92, y: 10, rotate: -1.5 }}
       animate={controls}
     >
