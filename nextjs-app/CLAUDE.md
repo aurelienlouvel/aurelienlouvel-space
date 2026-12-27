@@ -90,6 +90,17 @@ const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
 const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
 ```
 
+### CV en PDF
+- `/aurelien-louvel-resume-en.pdf` (bouton de /info) est une route, pas un fichier de `public/` : elle génère le CV
+  avec `@react-pdf/renderer` depuis le contenu Sanity de /info, sans les stories (`revalidate` = 60).
+  `lib/resume/data.ts` choisit le contenu, `ResumeDocument.tsx` la mise en page A4 (1 page aujourd'hui, la suite
+  passe sur une 2ᵉ), `render.tsx` charge polices, logos et photo (`portrait.png`).
+- Une section ajoutée à /info s'ajoute aussi dans `data.ts`. Ville, langues et skills ne sont pas dans Sanity : ils
+  sont en haut de `data.ts`.
+- Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces.
+- Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
+  Sanity en PNG. Tout autre fichier lu sur le disque doit être listé dans `outputFileTracingIncludes`.
+
 ### /play — DA « Pixels » et scène persistante
 - DA commune (loader, nav, side panel, curseur, éclats) : `src/lib/da.ts` — des carrés unis et rien d'autre :
   une couleur par pixel, ni flou, ni verre translucide, ni bord fondu ; un pixel éteint est blanc. Coins à
