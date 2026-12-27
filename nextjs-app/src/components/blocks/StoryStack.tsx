@@ -30,8 +30,8 @@ let savedStep = 0;
 // Remembers each story's last-resolved slide content, keyed by its index in
 // the stories array. InfoPage hands StoryStack a brand new promise per story
 // on every visit — including a client-side nav back from e.g. /work — so
-// without this, landing back on a slide whose story does real work (BGG,
-// Strava, GitHub, a Maps lookup...) means re-suspending on that fetch and
+// without this, landing back on a slide whose story does real work (Strava,
+// GitHub, a Maps lookup...) means re-suspending on that fetch and
 // staring at PlaceholderSlide's gray box again, sometimes for several
 // seconds. Slide 0 never showed this (a photo slide resolves with nothing to
 // await), which is why it only became visible once savedStep above started
@@ -86,14 +86,17 @@ function CountdownRing({ progress }: { progress: number }) {
   const circumference = 2 * Math.PI * r;
   const offset = circumference * (1 - Math.min(progress, 1));
   return (
-    <div className="pointer-events-none absolute right-4 top-4 z-30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+    // Blanc sur les cartes foncées ; foncé sur une pastille blanche quand la carte
+    // porte `data-story-tone="light"` (LocationCard).
+    <div className="pointer-events-none absolute right-2.5 top-2.5 z-30 flex size-7 items-center justify-center rounded-full text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:bg-white/95 group-has-data-[story-tone=light]/story:text-zinc-900 group-has-data-[story-tone=light]/story:shadow-sm group-has-data-[story-tone=light]/story:drop-shadow-none">
       <svg width="16" height="16" viewBox="0 0 16 16" className="-rotate-90">
         <circle
           cx="8"
           cy="8"
           r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.4)"
+          stroke="currentColor"
+          strokeOpacity="0.4"
           strokeWidth="2"
         />
         <circle
@@ -101,7 +104,7 @@ function CountdownRing({ progress }: { progress: number }) {
           cy="8"
           r={r}
           fill="none"
-          stroke="white"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -280,7 +283,7 @@ export function StoryStack({
               aria-label={t.next}
               onClick={advance}
               onKeyDown={handleKeyDown}
-              className="absolute inset-0 cursor-pointer overflow-hidden rounded-3xl shadow-md outline-none"
+              className="group/story absolute inset-0 cursor-pointer overflow-hidden rounded-3xl shadow-md outline-none"
             >
               <Suspense fallback={<PlaceholderSlide />}>
                 <ResolvedSlide

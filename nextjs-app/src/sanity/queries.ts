@@ -29,6 +29,7 @@ const contentBlockFields = `
   _type,
   _key,
   body,
+  layout,
   "items": items[] {
     _key,
     mediaType,
@@ -123,6 +124,8 @@ export type MediaItem = {
 export type BlockMedia = {
   _type: "blockMedia";
   _key: string;
+  /** "row" : tous les médias sur une ligne, même hauteur. Sinon, mise en page auto. */
+  layout?: "auto" | "row" | "carousel" | null;
   items: MediaItem[] | null;
 };
 
@@ -201,7 +204,7 @@ export type Block =
 
 export type ContentSection = {
   _key: string;
-  title: string;
+  title: string | null;
   icon: string | null;
   blocks: Block[] | null;
 };
@@ -546,7 +549,7 @@ export type ProfileStory =
     }
   | {
       _key: string;
-      // Legacy item: rendered as the video games card with its defaults.
+      // Legacy item: rendered as the Valorant trailer video.
       _type: "storyValorant";
       cardTitle: string | null;
       icon: string | null;
