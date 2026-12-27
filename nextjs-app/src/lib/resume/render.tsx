@@ -17,6 +17,11 @@ Font.register({
     { src: path.join(FONTS, "PPNeueMontreal-Bold.ttf"), fontWeight: 700 },
   ],
 });
+Font.register({
+  family: "Instrument Serif",
+  src: path.join(FONTS, "InstrumentSerif-Italic.ttf"),
+  fontStyle: "italic",
+});
 // Jamais de mot coupé.
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -41,9 +46,11 @@ export async function renderResume(data: ResumeData): Promise<Buffer> {
       [...urls].map(async (url) => [url, await loadLogo(url)] as const),
     ),
   );
-  const signature = await readFile(path.join(process.cwd(), "public/logo.png"));
+  const portrait = await readFile(
+    path.join(process.cwd(), "src/lib/resume/portrait.png"),
+  );
 
   return renderToBuffer(
-    <ResumeDocument data={data} logos={logos} signature={signature} />,
+    <ResumeDocument data={data} logos={logos} portrait={portrait} />,
   );
 }

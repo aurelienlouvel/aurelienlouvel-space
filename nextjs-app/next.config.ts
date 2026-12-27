@@ -7,9 +7,9 @@ const nextConfig = {
   experimental: {
     viewTransition: true,
   },
-  // Les polices du CV sont lues sur le disque à la génération du PDF (`lib/resume/render.tsx`).
+  // Les polices et la photo du CV sont lues sur le disque à la génération du PDF (`lib/resume/render.tsx`).
   outputFileTracingIncludes: {
-    "/aurelien-louvel-resume-en.pdf": ["./src/lib/resume/fonts/*.ttf", "./public/logo.png"],
+    "/aurelien-louvel-resume-en.pdf": ["./src/lib/resume/fonts/*.ttf", "./src/lib/resume/portrait.png"],
   },
   images: {
     remotePatterns: [

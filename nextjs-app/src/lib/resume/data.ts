@@ -26,11 +26,25 @@ import {
 const EMAIL = "hey@aurelienlouvel.space";
 const WEBSITE = "https://aurelienlouvel.space";
 
-const SOCIAL_LABELS: Record<SocialPlatform, string> = {
-  linkedin: "LinkedIn",
-  github: "GitHub",
-  figma: "Figma",
-};
+// Ce que le CV dit et que /info ne dit pas : à modifier ici.
+const LOCATION = "Paris, France";
+const LANGUAGES = ["French", "English"];
+const SKILLS = [
+  "Product Discovery",
+  "User Research",
+  "Usability Testing",
+  "Data Analysis",
+  "Benchmarking",
+  "Double Diamond",
+  "UX & UI Design",
+  "Interaction Design",
+  "Mobile & SaaS Design",
+  "Prototyping",
+  "Design Systems",
+  "Design Sprints",
+  "Front-end",
+  "3D",
+];
 
 export type ResumeLink = { label: string; url: string };
 
@@ -59,10 +73,23 @@ export type ResumeData = {
   name: string;
   jobTitle: string | null;
   bio: string | null;
-  city: string | null;
-  links: ResumeLink[];
-  sections: { title: string; entries: ResumeEntry[] }[];
-  tools: { name: string | null; tools: string[] }[];
+  /** Le pseudo, sans ses signes décoratifs. */
+  alias: string | null;
+  email: string;
+  website: ResumeLink;
+  location: string;
+  languages: string[];
+  socials: { platform: SocialPlatform; url: string }[];
+  /** `work` : avant les compétences et les outils ; les autres sections suivent. */
+  sections: {
+    title: string;
+    work?: boolean;
+    /** Deux entrées par ligne. */
+    compact?: boolean;
+    entries: ResumeEntry[];
+  }[];
+  skills: string[];
+  tools: string[];
 };
 
 type Organisation = {
@@ -96,16 +123,6 @@ function pngLogo(url: string | null | undefined): string | null {
 
 function range(start: string | null, end: string | null, ongoing: boolean) {
   return start ? formatDateRange(start, end, ongoing) : null;
-}
-
-/** La ville seule, tirée de l'adresse de la carte « my place » : jamais la rue. */
-function cityOf(profile: Profile): string | null {
-  for (const story of profile.stories ?? []) {
-    if (story._type !== "storyAppleMaps") continue;
-    const city = story.address?.match(/\b\d{5}\s+([^,]+)/)?.[1];
-    if (city) return city.trim();
-  }
-  return null;
 }
 
 type Job = {
@@ -169,28 +186,31 @@ export async function getResumeData(): Promise<ResumeData | null> {
 
   const socials = SOCIAL_PLATFORMS.flatMap((platform) => {
     const social = profile.socials?.find((s) => s.platform === platform);
-    return social ? [{ label: SOCIAL_LABELS[platform], url: social.url }] : [];
+    return social ? [{ platform, url: social.url }] : [];
   });
 
-  const grouped = new Set(
-    toolGroups.flatMap((group) => (group.tools ?? []).map((tool) => tool._id)),
+  // Dans l'ordre des groupes de /info, puis les outils sans groupe.
+  const toolNames = new Set(
+    [...toolGroups.flatMap((group) => group.tools ?? []), ...tools].map(
+      (tool) => tool.name,
+    ),
   );
-  const loose = tools.filter((tool) => !grouped.has(tool._id));
 
   return {
     name: `${profile.firstName} ${profile.lastName}`,
     jobTitle: profile.jobTitle,
     bio: profile.bio,
-    city: cityOf(profile),
-    links: [
-      { label: EMAIL, url: `mailto:${EMAIL}` },
-      { label: displayUrl(WEBSITE), url: WEBSITE },
-      ...socials,
-    ],
+    alias: profile.pseudo ? plainName(profile.pseudo) : null,
+    email: EMAIL,
+    website: { label: displayUrl(WEBSITE), url: WEBSITE },
+    location: LOCATION,
+    languages: LANGUAGES,
+    socials,
     sections: [
-      { title: "Experience", entries: groupedEntries(experiences, true) },
+      { title: "Experience", work: true, entries: groupedEntries(experiences, true) },
       {
         title: "Side projects",
+        work: true,
         entries: sideProjects.map((project) => ({
           id: project._id,
           name: plainName(project.title),
@@ -224,23 +244,28 @@ export async function getResumeData(): Promise<ResumeData | null> {
       },
       {
         title: "Awards",
+        compact: true,
+        // Sans les descriptions, qui présentent le concours : le CV tient sur une page.
         entries: awards.map((award) => ({
           id: award._id,
           name: plainName(award.title),
           logoUrl: pngLogo(award.organisation?.logoUrl),
           link: null,
-          dates: award.date ? formatMonth(award.date) : null,
-          roles: [],
-          description: award.description,
+          dates: null,
+          roles: [
+            {
+              id: award._id,
+              title: plainName(award.organisation?.name ?? ""),
+              detail: award.date ? formatMonth(award.date) : null,
+              dates: null,
+              description: null,
+            },
+          ],
+          description: null,
         })),
       },
     ].filter((section) => section.entries.length > 0),
-    tools: [
-      ...toolGroups.map((group) => ({
-        name: group.name as string | null,
-        tools: (group.tools ?? []).map((tool) => tool.name),
-      })),
-      { name: null, tools: loose.map((tool) => tool.name) },
-    ].filter((group) => group.tools.length > 0),
+    skills: SKILLS,
+    tools: [...toolNames],
   };
 }

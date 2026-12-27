@@ -1,19 +1,31 @@
+import type { ReactNode } from "react";
 import {
+  ArrowUpRight01Icon,
+  Globe02Icon,
+  Location01Icon,
+  Mail01Icon,
+  TranslateIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  Circle,
   Document,
   Image,
   Link,
   Page,
+  Path,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
+import { SOCIAL_LOGOS } from "@/lib/social-logos";
 import type { ResumeData, ResumeEntry } from "./data";
 
 export type LogoImages = Map<string, Buffer | null>;
 
 // Les gris `stone` du site.
 const STONE = {
-  50: "#fafaf9",
+  100: "#f5f5f4",
   200: "#e7e5e4",
   500: "#79716b",
   600: "#57534d",
@@ -25,46 +37,70 @@ const LOGO = 22;
 
 const s = StyleSheet.create({
   page: {
-    paddingVertical: 32,
+    paddingVertical: 26,
     paddingHorizontal: 40,
     fontFamily: "Neue Montreal",
-    fontSize: 9,
-    lineHeight: 1.35,
+    fontSize: 8.5,
+    lineHeight: 1.3,
     color: STONE[600],
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
   },
+  identity: { flexDirection: "row", alignItems: "center", columnGap: 12 },
+  portrait: { width: 48, height: 48, borderRadius: 14 },
   name: {
-    fontSize: 24,
-    lineHeight: 1.1,
-    fontWeight: 700,
-    letterSpacing: -0.6,
+    fontSize: 15,
+    lineHeight: 1.2,
+    fontWeight: 500,
+    letterSpacing: -0.3,
     color: STONE[900],
   },
-  jobTitle: { marginTop: 3, fontSize: 12, color: STONE[500] },
-  signature: { height: 20, width: 20 * (640 / 240) },
-  intro: {
-    marginTop: 12,
-    paddingTop: 11,
-    paddingBottom: 9,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: STONE[50],
+  jobTitle: {
+    fontFamily: "Instrument Serif",
+    fontStyle: "italic",
+    fontSize: 16,
+    lineHeight: 1.2,
+    color: STONE[500],
   },
-  contacts: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 2 },
-  contact: { fontWeight: 500, color: STONE[900], textDecoration: "none" },
-  section: { flexDirection: "row", marginTop: 13 },
+  contacts: { alignItems: "flex-end", rowGap: 6 },
+  contactRow: { flexDirection: "row", columnGap: 6 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    columnGap: 4,
+    height: 20,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: STONE[100],
+    color: STONE[900],
+    fontSize: 8,
+    lineHeight: 1,
+    textDecoration: "none",
+  },
+  social: {
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: STONE[100],
+  },
+  bio: { marginTop: 12, fontSize: 9 },
+  section: { flexDirection: "row", marginTop: 11 },
   label: {
     width: LABEL_WIDTH,
     paddingTop: 0.5,
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: 700,
     color: STONE[900],
   },
-  entries: { flex: 1, rowGap: 6.5 },
+  entries: { flex: 1, rowGap: 6 },
+  // Deux entrées par ligne (`compact`).
+  grid: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 6 },
+  half: { width: "50%", paddingRight: 8 },
   entry: { flexDirection: "row", columnGap: 9 },
   logo: { width: LOGO, height: LOGO, borderRadius: 7, objectFit: "contain" },
   initial: {
@@ -84,13 +120,73 @@ const s = StyleSheet.create({
     alignItems: "baseline",
     columnGap: 12,
   },
-  entryName: { fontSize: 10, fontWeight: 700, color: STONE[900] },
+  entryName: { fontSize: 9.5, fontWeight: 700, color: STONE[900] },
   muted: { color: STONE[500] },
-  link: { fontWeight: 400, fontSize: 9, color: STONE[500], textDecoration: "none" },
+  link: {
+    fontWeight: 400,
+    fontSize: 8.5,
+    color: STONE[500],
+    textDecoration: "none",
+  },
   dates: { flexShrink: 0, fontWeight: 500, color: STONE[500] },
+  bullet: { flexDirection: "row", columnGap: 5, paddingLeft: 3 },
   strong: { fontWeight: 700 },
   inlineLink: { color: STONE[600], textDecoration: "underline" },
 });
+
+type IconData = typeof Globe02Icon;
+
+/** Une icône HugeIcons, redessinée avec les formes du PDF. */
+function Icon({ icon, size = 9 }: { icon: IconData; size?: number }) {
+  return (
+    <Svg viewBox="0 0 24 24" width={size} height={size}>
+      {icon.map(([tag, attrs], i) => {
+        const stroke = {
+          stroke: STONE[500],
+          strokeWidth: 1.8,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          fill: "none",
+        } as const;
+        return tag === "circle" ? (
+          <Circle
+            key={i}
+            cx={Number(attrs.cx)}
+            cy={Number(attrs.cy)}
+            r={Number(attrs.r)}
+            {...stroke}
+          />
+        ) : (
+          <Path key={i} d={String(attrs.d)} {...stroke} />
+        );
+      })}
+    </Svg>
+  );
+}
+
+function Pill({
+  icon,
+  href,
+  children,
+}: {
+  icon: IconData;
+  href?: string;
+  children: ReactNode;
+}) {
+  const content = (
+    <>
+      <Icon icon={icon} />
+      {children}
+    </>
+  );
+  return href ? (
+    <Link src={href} style={s.pill}>
+      {content}
+    </Link>
+  ) : (
+    <View style={s.pill}>{content}</View>
+  );
+}
 
 type Span = { text?: string; marks?: string[] };
 type Block = {
@@ -107,26 +203,48 @@ function RichText({ value }: { value: unknown[] | null }) {
     (block) =>
       block._type === "block" && block.children?.some((c) => c.text?.trim()),
   );
-  return blocks.map((block, i) => (
-    <Text key={block._key ?? i} style={{ marginTop: 2 }}>
-      {block.listItem ? "•  " : ""}
-      {block.children?.map((span, j) => {
-        const style = span.marks?.includes("strong") ? s.strong : {};
-        const href = block.markDefs?.find((def) =>
-          span.marks?.includes(def._key),
-        )?.href;
-        return href ? (
-          <Link key={j} src={href} style={[s.inlineLink, style]}>
-            {span.text}
-          </Link>
-        ) : (
-          <Text key={j} style={style}>
-            {span.text}
-          </Text>
-        );
-      })}
-    </Text>
-  ));
+  return blocks.flatMap((block, i) => {
+    // Le schéma n'a pas de listes : les puces sont des lignes « • … » dans un
+    // paragraphe. Chacune garde son retrait quand elle passe à la ligne.
+    const lines = block.children
+      ?.map((span) => span.text)
+      .join("")
+      .split("\n");
+    if (
+      block.children?.length === 1 &&
+      lines?.every((line) => line.startsWith("• "))
+    ) {
+      return lines.map((line, j) => (
+        <View
+          key={`${block._key ?? i}-${j}`}
+          style={[s.bullet, { marginTop: j === 0 ? 2 : 0 }]}
+        >
+          <Text>•</Text>
+          <Text style={{ flex: 1 }}>{line.slice(2)}</Text>
+        </View>
+      ));
+    }
+    return (
+      <Text key={block._key ?? i} style={{ marginTop: 2 }}>
+        {block.listItem ? "•  " : ""}
+        {block.children?.map((span, j) => {
+          const style = span.marks?.includes("strong") ? s.strong : {};
+          const href = block.markDefs?.find((def) =>
+            span.marks?.includes(def._key),
+          )?.href;
+          return href ? (
+            <Link key={j} src={href} style={[s.inlineLink, style]}>
+              {span.text}
+            </Link>
+          ) : (
+            <Text key={j} style={style}>
+              {span.text}
+            </Text>
+          );
+        })}
+      </Text>
+    );
+  });
 }
 
 function Entry({ entry, logos }: { entry: ResumeEntry; logos: LogoImages }) {
@@ -155,7 +273,7 @@ function Entry({ entry, logos }: { entry: ResumeEntry; logos: LogoImages }) {
           {entry.dates && <Text style={s.dates}>{entry.dates}</Text>}
         </View>
         {entry.roles.map((role, i) => (
-          <View key={role.id} style={i > 0 ? { marginTop: 3 } : {}}>
+          <View key={role.id} style={i > 0 ? { marginTop: 5 } : {}}>
             <View style={s.line}>
               <Text>
                 {role.title}
@@ -172,16 +290,49 @@ function Entry({ entry, logos }: { entry: ResumeEntry; logos: LogoImages }) {
   );
 }
 
-/** Le CV en A4 : l'en-tête, puis les sections de /info dans le même ordre. */
+function Section({
+  title,
+  compact = false,
+  children,
+}: {
+  title: string;
+  compact?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <View style={s.section}>
+      <Text style={s.label}>{title}</Text>
+      <View style={compact ? s.grid : s.entries}>{children}</View>
+    </View>
+  );
+}
+
+/** Le CV en A4 : l'en-tête, les sections de /info, avec les compétences et outils avant les études. */
 export function ResumeDocument({
   data,
   logos,
-  signature,
+  portrait,
 }: {
   data: ResumeData;
   logos: LogoImages;
-  signature: Buffer;
+  portrait: Buffer;
 }) {
+  const work = data.sections.filter((section) => section.work);
+  const others = data.sections.filter((section) => !section.work);
+  const renderSection = (section: ResumeData["sections"][number]) => (
+    <Section
+      key={section.title}
+      title={section.title}
+      compact={section.compact}
+    >
+      {section.entries.map((entry) => (
+        <View key={entry.id} style={section.compact ? s.half : {}}>
+          <Entry entry={entry} logos={logos} />
+        </View>
+      ))}
+    </Section>
+  );
+
   return (
     <Document
       title={`${data.name} · Resume`}
@@ -191,59 +342,65 @@ export function ResumeDocument({
     >
       <Page size="A4" style={s.page}>
         <View style={s.header}>
-          <View>
-            <Text style={s.name}>{data.name}</Text>
-            {data.jobTitle && (
-              <Text style={s.jobTitle}>
-                {data.jobTitle}
-                {data.city && <Text style={s.muted}> · {data.city}</Text>}
+          <View style={s.identity}>
+            {/* eslint-disable-next-line jsx-a11y/alt-text -- image de PDF, pas une balise <img> */}
+            <Image src={portrait} style={s.portrait} />
+            <View>
+              <Text style={s.name}>
+                {data.name.toLowerCase()}
+                {data.alias && <Text style={s.muted}> — {data.alias}</Text>}
               </Text>
-            )}
+              {data.jobTitle && (
+                <Text style={s.jobTitle}>{data.jobTitle.toLowerCase()}</Text>
+              )}
+            </View>
           </View>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- image de PDF, pas une balise <img> */}
-          <Image src={signature} style={s.signature} />
-        </View>
-
-        <View style={s.intro}>
-          {data.bio && <Text style={{ marginBottom: 6 }}>{data.bio}</Text>}
           <View style={s.contacts}>
-            {data.links.map((link) => (
-              <Link key={link.url} src={link.url} style={s.contact}>
-                {link.label}
-              </Link>
-            ))}
+            <View style={s.contactRow}>
+              <Pill icon={Globe02Icon} href={data.website.url}>
+                <Text>{data.website.label}</Text>
+                <Icon icon={ArrowUpRight01Icon} size={8} />
+              </Pill>
+              <Pill icon={Mail01Icon} href={`mailto:${data.email}`}>
+                <Text>{data.email}</Text>
+              </Pill>
+            </View>
+            <View style={s.contactRow}>
+              <Pill icon={Location01Icon}>
+                <Text>{data.location}</Text>
+              </Pill>
+              <Pill icon={TranslateIcon}>
+                <Text>{data.languages.join(", ")}</Text>
+              </Pill>
+              {data.socials.map(({ platform, url }) => (
+                <Link key={platform} src={url} style={s.social}>
+                  <Svg
+                    viewBox={SOCIAL_LOGOS[platform].viewBox}
+                    width={10}
+                    height={10}
+                  >
+                    {SOCIAL_LOGOS[platform].paths.map((path) => (
+                      <Path key={path.d} {...path} />
+                    ))}
+                  </Svg>
+                </Link>
+              ))}
+            </View>
           </View>
         </View>
 
-        {data.sections.map((section) => (
-          <View key={section.title} style={s.section}>
-            <Text style={s.label}>{section.title}</Text>
-            <View style={s.entries}>
-              {section.entries.map((entry) => (
-                <Entry key={entry.id} entry={entry} logos={logos} />
-              ))}
-            </View>
-          </View>
-        ))}
+        {data.bio && <Text style={s.bio}>{data.bio}</Text>}
 
+        {work.map(renderSection)}
+        <Section title="Skills">
+          <Text>{data.skills.join(", ")}</Text>
+        </Section>
         {data.tools.length > 0 && (
-          <View style={s.section} wrap={false}>
-            <Text style={s.label}>Tools</Text>
-            <View style={{ flex: 1, rowGap: 1 }}>
-              {data.tools.map((group) => (
-                <View
-                  key={group.name ?? "others"}
-                  style={{ flexDirection: "row", columnGap: 9 }}
-                >
-                  {group.name && (
-                    <Text style={[s.muted, { width: 66 }]}>{group.name}</Text>
-                  )}
-                  <Text style={{ flex: 1 }}>{group.tools.join(", ")}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          <Section title="Tools">
+            <Text>{data.tools.join(", ")}</Text>
+          </Section>
         )}
+        {others.map(renderSection)}
       </Page>
     </Document>
   );
