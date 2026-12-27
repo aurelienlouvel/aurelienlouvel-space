@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 
 // ─── Gap (px) ─────────────────────────────────────────────────────────────────
 const GAP = 16;
+/** En dessous de cette largeur de conteneur, les galeries s'empilent. */
+const STACK_BELOW = 560;
 
 // ─── Hook : largeur du container ──────────────────────────────────────────────
 function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
@@ -453,6 +455,13 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
+      ) : W < STACK_BELOW ? (
+        // Petit écran : les médias s'empilent, pleine largeur, ratio natif
+        <div className="flex flex-col" style={{ gap: GAP }}>
+          {items.map((item) => (
+            <SingleLayout key={item._key} item={item} />
+          ))}
+        </div>
       ) : block.layout === "row" ? (
         <RowLayout items={items} W={W} />
       ) : items.length === 2 ? (
