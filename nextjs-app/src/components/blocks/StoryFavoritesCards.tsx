@@ -206,7 +206,7 @@ export function FavoritesCard({ slide, isFront = true }: { slide: FavoritesSlide
     return (
       <div className={cn("relative h-full w-full overflow-hidden", card)}>
         <CardHeader icon={slide.icon} fallback={icon} label={slide.cardTitle || t.brands} />
-        <BrandStickers isFront={isFront} />
+        <BrandStickers />
       </div>
     );
   }
