@@ -15,7 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { StoryIcon } from "./StoryIcon";
-import { StoryVignette } from "./StoryVignette";
+import { StoryVignette, StoryVignetteBlur, drawVignetteBlur } from "./StoryVignette";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -386,6 +386,7 @@ function MapboxBackground({
   onPinPosition?: (pos: { x: number; y: number }) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const blurRef = useRef<HTMLDivElement>(null);
   // Kept fresh every render so the map-init effect below can stay scoped to
   // [lat, lon] (an inline onPinPosition from the parent must not re-init the map).
   const onPinPositionRef = useRef(onPinPosition);
@@ -418,6 +419,10 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
+      // Recopiée à chaque rendu : hors de cet événement, le canvas WebGL est vide.
+      map.on("render", () => {
+        if (map && blurRef.current) drawVignetteBlur(blurRef.current, map.getCanvas());
+      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
@@ -447,10 +452,13 @@ function MapboxBackground({
   // mesure alors un canvas trop petit ou trop grand de quelques %, qui laissait
   // une bande grise à droite et en bas. On l'étire donc au cadre.
   return (
-    <div
-      ref={ref}
-      className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
-    />
+    <>
+      <div
+        ref={ref}
+        className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
+      />
+      <StoryVignetteBlur ref={blurRef} />
+    </>
   );
 }
 
