@@ -1,14 +1,13 @@
 import {
   LANGUAGE_SWAP_KEY,
   drawBars,
-  loadingProgress,
   type LanguageSwap,
   type SwapBar,
 } from "@/lib/language-swap-boot";
 
 /**
- * Changement de langue : les textes à l'écran redeviennent un skeleton, dont les barres
- * se remplissent le temps du chargement, puis reviennent traduits. Chaque langue a son
+ * Changement de langue : les textes à l'écran redeviennent un skeleton, qu'un reflet
+ * traverse le temps du chargement, puis reviennent traduits. Chaque langue a son
  * document (voir `RootShell`), donc l'animation est en deux temps : `swapLanguage` couvre
  * et navigue, `revealLanguage` finit de l'autre côté. Entre les deux,
  * `language-swap-boot.ts` tient l'image avant que React ne démarre.
@@ -22,8 +21,8 @@ const COVER_MS = 600;
 /** Durées des fondus : à garder en phase avec `globals.css`. */
 const FADE_IN_MS = 180;
 const SHOW_MS = 280;
-/** Le remplissage des barres jusqu'au bout, une fois la page arrivée. */
-const FINISH_MS = 360;
+/** Le passage des anciennes lignes aux nouvelles, une fois la page arrivée. */
+const MORPH_MS = 240;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -170,12 +169,12 @@ export async function swapLanguage(href: string) {
   if (ctx) {
     root.append(canvas);
     root.dataset.languageSwap = "cover";
-    // Les barres avancent jusqu'à ce que la page traduite prenne la place.
+    // Le reflet passe jusqu'à ce que la page traduite prenne la place.
     const tick = () => {
       if (!canvas.isConnected) return;
       const ms = Date.now() - at;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      drawBars(ctx, bars, loadingProgress(ms), Math.min(1, ms / FADE_IN_MS));
+      drawBars(ctx, bars, ms, Math.min(1, ms / FADE_IN_MS));
       requestAnimationFrame(tick);
     };
     tick();
@@ -199,7 +198,7 @@ export async function swapLanguage(href: string) {
   window.location.assign(href);
 }
 
-/** Sur la page traduite : le skeleton prend la forme des nouveaux textes, se remplit, et s'efface. */
+/** Sur la page traduite : le skeleton prend la forme des nouveaux textes, puis s'efface. */
 export async function revealLanguage() {
   const root = document.documentElement;
   if (root.dataset.languageSwap === undefined) return;
@@ -224,19 +223,16 @@ export async function revealLanguage() {
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     paint(ctx);
   };
-  const from = loadingProgress(Date.now() - at);
   root.append(canvas);
   boot?.remove();
-  await play(FINISH_MS, (t) =>
+  await play(MORPH_MS, (t) =>
     draw((ctx) => {
-      const progress = from + (1 - from) * t * (2 - t);
-      const blend = Math.min(1, t * 2);
-      drawBars(ctx, before, progress, 1 - blend);
-      drawBars(ctx, bars, progress, blend);
+      drawBars(ctx, before, Date.now() - at, 1 - t);
+      drawBars(ctx, bars, Date.now() - at, t);
     }),
   );
   root.dataset.languageSwap = "show";
-  await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, 1, 1 - t)));
+  await play(SHOW_MS, (t) => draw((ctx) => drawBars(ctx, bars, Date.now() - at, 1 - t)));
   delete root.dataset.languageSwap;
   canvas.remove();
 }

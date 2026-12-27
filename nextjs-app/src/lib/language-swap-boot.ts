@@ -15,7 +15,7 @@ export type SwapBar = [x: number, y: number, width: number, height: number];
 export type LanguageSwap = {
   /** Page d'arrivée : ailleurs, l'animation est abandonnée. */
   path: string;
-  /** Début du chargement : les deux pages en déduisent le même avancement. */
+  /** Début du chargement : les deux pages en déduisent la place du reflet. */
   at: number;
   bars: SwapBar[];
   y: number;
@@ -24,36 +24,36 @@ export type LanguageSwap = {
   offset?: number;
 };
 
-/** Avancement (0..1) après `ms` : vif au départ, il ralentit sans jamais finir seul. */
-export function loadingProgress(ms: number) {
-  return 0.9 * (1 - Math.exp(-Math.max(0, ms) / 650));
-}
-
-/** Les barres du skeleton, remplies de gauche à droite jusqu'à `progress`. */
+/** Les barres du skeleton, et le reflet qui les traverse ensemble, de gauche à droite. */
 export function drawBars(
   ctx: CanvasRenderingContext2D,
   bars: SwapBar[],
-  progress: number,
+  /** Temps écoulé depuis le début de l'animation, qui place le reflet. */
+  ms: number,
   opacity: number,
 ) {
-  // Le bleu, le vert et le rose du site, à tour de rôle.
-  const fills = ["rgb(0 166 244 / 0.16)", "rgb(0 188 125 / 0.16)", "rgb(246 51 154 / 0.13)"];
-  // Translucide : une barre se voit autant sur un tag ou une carte que sur le blanc.
-  bars.forEach(([x, y, width, height], i) => {
-    ctx.save();
-    ctx.globalAlpha = opacity;
-    ctx.beginPath();
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.beginPath();
+  for (const [x, y, width, height] of bars)
     ctx.roundRect(x, y, width, height, Math.min(10, height * 0.3));
-    ctx.clip();
-    ctx.fillStyle = "rgb(28 25 23 / 0.06)";
-    ctx.fillRect(x, y, width, height);
-    ctx.fillStyle = fills[i % fills.length];
-    ctx.fillRect(x, y, width * progress, height);
-    ctx.restore();
-  });
+  ctx.clip();
+  // Translucide : une barre se voit autant sur un tag ou une carte que sur le blanc.
+  ctx.fillStyle = "rgb(28 25 23 / 0.09)";
+  ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+  const half = Math.max(140, window.innerWidth * 0.16);
+  const x = -half + ((ms % 1000) / 1000) * (window.innerWidth + half * 2);
+  // Un peu penché, comme un reflet.
+  const shine = ctx.createLinearGradient(x - half, 0, x + half, half * 0.5);
+  shine.addColorStop(0, "rgb(255 255 255 / 0)");
+  shine.addColorStop(0.5, "rgb(255 255 255 / 0.8)");
+  shine.addColorStop(1, "rgb(255 255 255 / 0)");
+  ctx.fillStyle = shine;
+  ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+  ctx.restore();
 }
 
-function cover(key: string, draw: typeof drawBars, progress: typeof loadingProgress) {
+function cover(key: string, draw: typeof drawBars) {
   try {
     const swap = JSON.parse(sessionStorage.getItem(key) ?? "null") as LanguageSwap | null;
     if (!swap) return;
@@ -77,7 +77,7 @@ function cover(key: string, draw: typeof drawBars, progress: typeof loadingProgr
     const tick = () => {
       if (!canvas.isConnected) return;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      draw(ctx, swap.bars, progress(Date.now() - swap.at), 1);
+      draw(ctx, swap.bars, Date.now() - swap.at, 1);
       requestAnimationFrame(tick);
     };
     tick();
@@ -124,7 +124,7 @@ function restore(key: string) {
 
 /** À placer au début de `<body>`. */
 export const coverScript = () =>
-  `(${cover.toString()})(${JSON.stringify(LANGUAGE_SWAP_KEY)},${drawBars.toString()},${loadingProgress.toString()})`;
+  `(${cover.toString()})(${JSON.stringify(LANGUAGE_SWAP_KEY)},${drawBars.toString()})`;
 
 /** À placer à la fin de `<body>`. */
 export const restoreScript = () =>

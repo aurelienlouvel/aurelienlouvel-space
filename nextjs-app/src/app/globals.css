@@ -530,6 +530,17 @@ body.body-project {
 html[data-language-swap] * {
   view-transition-name: none !important;
 }
+/* Le skeleton de la nouvelle page passe devant l'ancienne : son reflet ne s'arrête pas. */
+html[data-language-swap] canvas.language-swap {
+  view-transition-name: language-swap !important;
+}
+::view-transition-group(language-swap),
+::view-transition-new(language-swap) {
+  animation: none;
+}
+::view-transition-old(language-swap) {
+  display: none;
+}
 html[data-language-fade]::view-transition-old(root) {
   z-index: 1;
   mix-blend-mode: normal;

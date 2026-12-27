@@ -57,7 +57,6 @@ function useActiveSection(
  */
 export function TableOfContents({ entries }: { entries: Entry[] }) {
   const ref = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
   const activeId = useActiveSection(ref, entries);
   const label = useMessages().project.contents;
 
@@ -65,7 +64,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
 
   return (
     <nav ref={ref} aria-label={label}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover>
         <PopoverTrigger
           openOnHover
           delay={0}
@@ -112,7 +111,6 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
                     event.preventDefault();
                     const target = document.getElementById(id);
                     if (target) scrollToElement(target);
-                    setOpen(false);
                   }}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-stone-50 focus-visible:bg-stone-50",
