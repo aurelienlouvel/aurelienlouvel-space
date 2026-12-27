@@ -633,155 +633,33 @@ export async function getLetterboxdEntries(
   }
 }
 
-const bggParser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-});
-
-type BggTopItem = {
-  "@_rank"?: string;
-  "@_id"?: string;
-  "@_name"?: string;
-};
-
-type BggCollectionItem = {
-  "@_objectid"?: string;
-  name?: string | { "#text"?: string };
-  yearpublished?: string | number;
-  image?: string;
-  thumbnail?: string;
-  stats?: { rating?: { "@_value"?: string } };
-};
-
-// In-process cache for the user's full collection XML, keyed by username.
-// The collection endpoint queues a fresh export the first time it's asked
-// for a given user (body is a <message> instead of <items> while it's
-// processing), so this is fetched — and retried — once per hour, shared
-// across every random top-10 pick, rather than re-risking that queue on
-// every single pick's own id filter.
-const bggCollectionCache = new Map<string, { xml: string; expires: number }>();
-
-async function fetchBggCollection(username: string, token: string) {
-  const cached = bggCollectionCache.get(username);
-  if (cached && cached.expires > Date.now()) return cached.xml;
-
-  const url = `https://boardgamegeek.com/xmlapi2/collection?username=${encodeURIComponent(username)}&stats=1&excludesubtype=boardgameexpansion`;
-  // `cache: "no-store"` is deliberate: a 200 response carrying the "still
-  // processing" message is otherwise indistinguishable from a real one to
-  // Next's fetch cache, which would then keep replaying that stale body
-  // for the rest of the revalidate window. Retry once after a short delay
-  // instead — this endpoint is consistently ready well within it.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(url, {
-      cache: "no-store",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return null;
-    const xml = await res.text();
-    if (!xml.includes("<message>")) {
-      bggCollectionCache.set(username, { xml, expires: Date.now() + 3_600_000 });
-      return xml;
-    }
-    if (attempt === 0) await new Promise((r) => setTimeout(r, 2000));
-  }
-  return null;
-}
-
-export type BggEntry = {
-  gameName: string | null;
-  yearPublished: string | null;
-  rating: number | null;
-  imageUrl: string | null;
-  gameUrl: string | null;
-};
-
-// BGG's XML API requires a registered app token as of Oct 2025 — see
-// boardgamegeek.com/applications. Without BGG_API_TOKEN set, degrade to []
-// (same fallback behaviour as an unset Mapbox token elsewhere in this app).
-//
-// Takes the user's actual top `count` games (ranked #1..#count, sorted by
-// BGG's own rank rather than trusting response order) from their curated
-// "Top 10" list (a native BGG profile feature — boardgamegeek.com/user/<name>
-// — not their full owned collection), then cross-references each against
-// their rated collection for its cover art/year (favourites aren't
-// necessarily marked "owned", so this intentionally doesn't filter on own=1).
-export async function getBggEntries(
-  username: string | null,
-  count = 3,
-): Promise<BggEntry[]> {
-  if (!username) return [];
-  const token = process.env.BGG_API_TOKEN;
-  if (!token) return [];
-  try {
-    const topRes = await fetch(
-      `https://boardgamegeek.com/xmlapi2/user?name=${encodeURIComponent(username)}&top=1`,
-      {
-        next: { revalidate: 3600 },
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    );
-    if (!topRes.ok) return [];
-
-    const topXml = await topRes.text();
-    const topData = bggParser.parse(topXml) as Record<string, unknown>;
-    const user = topData.user as Record<string, unknown> | undefined;
-    const top = user?.top as Record<string, unknown> | undefined;
-    const rawTop = top?.item;
-    const topList = (
-      Array.isArray(rawTop) ? rawTop : rawTop ? [rawTop] : []
-    ) as BggTopItem[];
-    if (topList.length === 0) return [];
-
-    const picks = [...topList]
-      .sort((a, b) => Number(a["@_rank"] ?? Infinity) - Number(b["@_rank"] ?? Infinity))
-      .slice(0, count);
-
-    // Best-effort enrichment — if the collection lookup fails or is still
-    // queued, every pick just falls back to its top-list name below rather
-    // than being discarded.
-    const collXml = await fetchBggCollection(username, token);
-    const collData = collXml
-      ? (bggParser.parse(collXml) as Record<string, unknown>)
-      : null;
-    const items = collData?.items as Record<string, unknown> | undefined;
-    const rawItems = items?.item;
-    const list = (
-      Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : []
-    ) as BggCollectionItem[];
-
-    return picks.map((pick) => {
-      const id = pick["@_id"];
-      const fallbackName =
-        pick["@_name"] != null ? String(pick["@_name"]) : null;
-      const gameUrl = id ? `https://boardgamegeek.com/boardgame/${id}` : null;
-      const fallback = {
-        gameName: fallbackName,
-        yearPublished: null,
-        rating: null,
-        imageUrl: null,
-        gameUrl,
-      };
-      const item = id ? list.find((i) => i["@_objectid"] === id) : undefined;
-      if (!item) return fallback;
-
-      const rawName =
-        typeof item.name === "string" ? item.name : item.name?.["#text"];
-      const gameName = rawName != null ? String(rawName) : fallbackName;
-      const yearPublished =
-        item.yearpublished != null ? String(item.yearpublished) : null;
-      const ratingRaw = item.stats?.rating?.["@_value"];
-      const rating =
-        ratingRaw != null && ratingRaw !== "N/A" ? Number(ratingRaw) : null;
-      const imageUrl = item.image ?? item.thumbnail ?? null;
-
-      return { gameName, yearPublished, rating, imageUrl, gameUrl };
-    });
-  } catch {
-    return [];
-  }
-}
-
 // ─── Favoris (apps, fonderies) ───────────────────────────────────────────────
+
+/**
+ * Icônes App Store de plusieurs apps en un seul appel (API iTunes Lookup, sans
+ * clé), par id d'app. Sur le store français : certaines apps n'existent pas sur
+ * le store américain, celui par défaut. Une app absente de la réponse n'est pas
+ * dans la Map : la carte affiche alors son initiale.
+ */
+export async function getAppIcons(appIds: number[]): Promise<Map<number, string>> {
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/lookup?country=fr&id=${appIds.join(",")}`,
+      { next: { revalidate: 86400 } },
+    );
+    if (!res.ok) return new Map();
+    const json = (await res.json()) as {
+      results?: { trackId?: number; artworkUrl512?: string }[];
+    };
+    return new Map(
+      (json.results ?? []).flatMap((app) =>
+        app.trackId && app.artworkUrl512 ? [[app.trackId, app.artworkUrl512] as const] : [],
+      ),
+    );
+  } catch {
+    return new Map();
+  }
+}
 
 /**
  * Logo d'un favori à partir de son lien : l'icône de l'app pour un lien App Store

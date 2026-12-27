@@ -571,10 +571,12 @@ html[data-language-swap]:not([data-language-swap="show"]) body * {
 html[data-language-swap="cover"] body [data-slot="popover-content"] * {
   -webkit-text-fill-color: currentcolor !important;
 }
-html[data-language-swap="cover"] body * {
+/* Le fondu ne porte que sur les textes à l'écran : la couleur s'hérite, et une transition sur
+   chaque élément de la page la bloquait plusieurs centaines de millisecondes. */
+html[data-language-swap="cover"] body [data-swap-text] {
   transition: -webkit-text-fill-color 180ms ease-out !important;
 }
-html[data-language-swap="show"] body * {
+html[data-language-swap="show"] body [data-swap-text] {
   transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
