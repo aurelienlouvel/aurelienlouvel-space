@@ -104,7 +104,7 @@ function MediaCell({
             loop
             playsInline
             preload="metadata"
-            className="w-full rounded-2xl"
+            className="w-full rounded-2xl object-cover"
             style={containerStyle}
           />
           </MaybeLink>
