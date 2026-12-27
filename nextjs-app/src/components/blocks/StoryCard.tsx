@@ -77,6 +77,10 @@ export type StorySlide =
       type: "video";
       videoUrl: string | null;
       posterUrl?: string | null;
+      // Wordmark shown at the bottom instead of the caption, which becomes its
+      // alt text. The video's edges are blurred in the file itself (cheaper than a
+      // backdrop blur over a playing video); the card darkens them.
+      logoUrl?: string | null;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -1683,14 +1687,30 @@ export function SlideContent({
             loop
             playsInline
           />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          {slide.logoUrl ? (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(farthest-corner,transparent_45%,rgb(0_0_0/0.6))]" />
+              <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/50 to-transparent" />
+            </>
+          ) : (
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          )}
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
             <StoryIcon name={slide.icon} fallback={Video01Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
               {slide.cardTitle || t.video}
             </span>
           </div>
-          {slide.caption && (
+          {slide.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={slide.logoUrl}
+              alt={slide.caption ?? ""}
+              className="absolute bottom-5 left-4 h-7 w-auto drop-shadow"
+            />
+          )}
+          {!slide.logoUrl && slide.caption && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-5 pt-10">
               <p className="text-sm font-medium text-white drop-shadow">
                 {slide.caption}
