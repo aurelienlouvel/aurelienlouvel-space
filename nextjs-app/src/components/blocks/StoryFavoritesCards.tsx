@@ -74,16 +74,30 @@ function trackFavoriteClick(item: FavoriteItem, kind: FavoritesSlide["kind"]) {
   });
 }
 
+const APPS_COLUMNS = 4;
+const APPS_ROWS = 4;
+
 // Les icônes rangées comme sur l'écran d'accueil d'un téléphone : quatre par
-// ligne, à plat. Ni nom, ni survol, ni lien, ni animation d'apparition : un clic
+// ligne, à plat. La grille est calée en bas à droite de la carte ; les places
+// libres, en haut à gauche, restent visibles au trait. Ni nom, ni survol, ni lien, ni animation d'apparition : un clic
 // passe à la story suivante, comme sur la carte des marques.
 function AppsGrid({ items }: { items: FavoriteItem[] }) {
+  const apps = items.slice(0, APPS_COLUMNS * APPS_ROWS);
+  const emptySlots = APPS_COLUMNS * APPS_ROWS - apps.length;
+
   return (
     // Écart en `cqw` : un `gap` en % ne donne pas le même espace entre les lignes
     // qu'entre les colonnes.
-    <div className="@container pointer-events-none mx-4 select-none">
+    <div className="@container pointer-events-none absolute inset-x-4 bottom-4 select-none">
       <div className="grid grid-cols-4 gap-[6cqw]">
-        {items.map((item) => (
+        {Array.from({ length: emptySlots }, (_, i) => (
+          <div
+            key={`empty-${i}`}
+            aria-hidden
+            className="aspect-square rounded-[22%] border border-white/20"
+          />
+        ))}
+        {apps.map((item) => (
           <div
             key={item._key}
             className={cn(
