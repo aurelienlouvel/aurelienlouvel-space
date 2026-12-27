@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 const COLORS = [TOAST_COLORS.sky, TOAST_COLORS.emerald, TOAST_COLORS.pink];
 
-/** Arc où l'étiquette jaillit : 100° autour de 200°, en degrés d'horloge (0 = au-dessus). */
+/** Arc où l'étiquette jaillit : 60° autour de 200°, en degrés d'horloge (0 = au-dessus). */
 const ARC_CENTER = 200;
-const ARC = 100;
+const ARC = 60;
 /** Distance du centre du bouton à celui de l'étiquette (px). */
 const RADIUS = 58;
 
