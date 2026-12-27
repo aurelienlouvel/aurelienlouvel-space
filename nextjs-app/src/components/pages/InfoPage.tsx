@@ -24,6 +24,7 @@ import {
 import {
   getAppleMusicPlaylistTracks,
   getBggEntries,
+  getAppIcons,
   getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
@@ -96,10 +97,23 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-const FAVORITES_KIND = {
-  storyFavoriteApps: "apps",
-  storyFavoriteFoundries: "foundries",
-} as const;
+// Apps oré enjoys using, in grid order, with their App Store id (the icon comes
+// from there). Like the brands, the list lives here and not in Sanity.
+const FAVORITE_APPS = [
+  { name: "Amie", appId: 1548277133 },
+  { name: "Bump", appId: 6471519217 },
+  { name: "Joko", appId: 1378996692 },
+  { name: "Luma", appId: 1546150895 },
+  { name: "Trade Republic", appId: 1410703839 },
+  { name: "Retro", appId: 6443709020 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Shop", appId: 1223471316 },
+  { name: "Luminar", appId: 6476109261 },
+  { name: "BlaBlaCar", appId: 341329033 },
+  { name: "DICE", appId: 898358948 },
+  { name: "Pinterest", appId: 429047995 },
+  { name: "Too Good To Go", appId: 1060683933 },
+];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
 // « me, myself & i ». Une image ajoutée sur cette story dans Sanity la remplace.
@@ -274,7 +288,24 @@ async function resolveStorySlide(
         })),
       };
     }
-    case "storyFavoriteApps":
+    // Seuls le titre et l'icône de la carte viennent de Sanity.
+    case "storyFavoriteApps": {
+      const icons = await getAppIcons(FAVORITE_APPS.map((app) => app.appId));
+      return {
+        type: "favorites",
+        kind: "apps",
+        cardTitle: story.cardTitle,
+        icon: story.icon,
+        items: FAVORITE_APPS.map(({ name, appId }) => ({
+          _key: String(appId),
+          name,
+          note: null,
+          url: null,
+          affiliateUrl: null,
+          logoUrl: icons.get(appId) ?? null,
+        })),
+      };
+    }
     case "storyFavoriteFoundries": {
       const items = await Promise.all(
         (story.items ?? []).map(async (item) => ({
@@ -288,7 +319,7 @@ async function resolveStorySlide(
       );
       return {
         type: "favorites",
-        kind: FAVORITES_KIND[story._type],
+        kind: "foundries",
         cardTitle: story.cardTitle,
         icon: story.icon,
         items,

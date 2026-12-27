@@ -784,6 +784,32 @@ export async function getBggEntries(
 // ─── Favoris (apps, fonderies) ───────────────────────────────────────────────
 
 /**
+ * Icônes App Store de plusieurs apps en un seul appel (API iTunes Lookup, sans
+ * clé), par id d'app. Sur le store français : certaines apps n'existent pas sur
+ * le store américain, celui par défaut. Une app absente de la réponse n'est pas
+ * dans la Map : la carte affiche alors son initiale.
+ */
+export async function getAppIcons(appIds: number[]): Promise<Map<number, string>> {
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/lookup?country=fr&id=${appIds.join(",")}`,
+      { next: { revalidate: 86400 } },
+    );
+    if (!res.ok) return new Map();
+    const json = (await res.json()) as {
+      results?: { trackId?: number; artworkUrl512?: string }[];
+    };
+    return new Map(
+      (json.results ?? []).flatMap((app) =>
+        app.trackId && app.artworkUrl512 ? [[app.trackId, app.artworkUrl512] as const] : [],
+      ),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/**
  * Logo d'un favori à partir de son lien : l'icône de l'app pour un lien App Store
  * (`apps.apple.com/…/id123`, via l'API iTunes Lookup, sans clé), sinon le favicon
  * du site (service de favicons de Google, 128 px). `null` sans lien exploitable :
