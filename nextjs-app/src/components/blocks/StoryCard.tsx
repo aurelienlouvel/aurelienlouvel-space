@@ -60,6 +60,7 @@ export type StorySlide =
   | {
       type: "video";
       videoUrl: string | null;
+      posterUrl?: string | null;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -1702,6 +1703,7 @@ export function SlideContent({
         <div className="relative h-full w-full">
           <video
             src={slide.videoUrl}
+            poster={slide.posterUrl ?? undefined}
             className="h-full w-full object-cover"
             autoPlay
             muted

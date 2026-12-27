@@ -65,22 +65,29 @@ function groupByOrganisation<T extends { organisation: { _id: string } | null }>
   return groups;
 }
 
-// Video games card defaults, favorite first. The app icons were picked by
-// oré and live in public/games (256 px WebP).
+// Default app icons of the video games card, picked by oré (256 px WebP).
 const VALORANT_ICON = { imageUrl: "/games/valorant.webp", iconBg: null };
 const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
 
 // Valorant artwork picked by oré, shown blurred behind the icons.
 const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
 
-const DEFAULT_VIDEO_GAMES = [
-  { name: "Valorant", url: "https://playvalorant.com", ...VALORANT_ICON },
-  {
-    name: "TFT",
-    url: "https://teamfighttactics.leagueoflegends.com",
-    ...TFT_ICON,
-  },
-];
+// oré's favorite game: an extract of an official Valorant trailer, cropped to
+// the card's 6:7 and muted.
+function favoriteGameSlide(
+  cardTitle: string | null,
+  icon: string | null,
+  locale: Locale,
+): StorySlide {
+  return {
+    type: "video",
+    cardTitle: cardTitle ?? getMessages(locale).stories.videoGame,
+    icon: icon ?? "GameController03Icon",
+    videoUrl: "/games/valorant.mp4",
+    posterUrl: "/games/valorant-poster.webp",
+    caption: "Valorant",
+  };
+}
 
 function defaultVideoGameIcon(name: string | null) {
   const key = name?.trim().toLowerCase() ?? "";
@@ -192,14 +199,8 @@ async function resolveStorySlide(
     }
     case "storyValorant":
       // Legacy item (the old live "last match" card): its label was about
-      // Valorant alone, so it gets the video games card's defaults instead.
-      return {
-        type: "videoGames",
-        cardTitle: null,
-        icon: story.icon,
-        backgroundUrl: DEFAULT_VIDEO_GAMES_BACKGROUND,
-        games: DEFAULT_VIDEO_GAMES,
-      };
+      // the last match, so the favorite game keeps its own.
+      return favoriteGameSlide(null, story.icon, locale);
     case "storyVideoGames": {
       const games = (story.games ?? [])
         .filter((game) => game.name)
@@ -215,12 +216,15 @@ async function resolveStorySlide(
                 iconBg: null,
               })),
         }));
+      if (games.length === 0) {
+        return favoriteGameSlide(story.cardTitle, story.icon, locale);
+      }
       return {
         type: "videoGames",
         cardTitle: story.cardTitle,
         icon: story.icon,
         backgroundUrl: story.backgroundUrl ?? DEFAULT_VIDEO_GAMES_BACKGROUND,
-        games: games.length > 0 ? games : DEFAULT_VIDEO_GAMES,
+        games,
       };
     }
     case "storyLetterboxd": {
