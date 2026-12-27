@@ -12,11 +12,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/primitives/Icon";
 import { cn } from "@/lib/utils";
+import { BrandStickers } from "./BrandStickers";
 import type { StorySlide } from "./StoryCard";
 
 // Cartes « favoris » des stories de la page Info : apps, marques, fonderies.
 // Même en-tête que les autres cartes (icône 16 px + libellé en capitales).
-// Apps et marques : logos posés en vrac sur la carte, comme des stickers.
+// Apps : logos posés en vrac sur la carte. Marques : de vrais stickers
+// (BrandStickers).
 // Fonderies : une liste courte en bas de la carte.
 
 type FavoritesSlide = Extract<StorySlide, { type: "favorites" }>;
@@ -52,11 +54,8 @@ const FAVORITES_STYLE = {
   brands: {
     label: "Brands",
     icon: ShoppingBag02Icon,
-    card: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300 text-stone-900",
-    // Logo de marque : posé au centre d'une case blanche, avec de l'air autour.
-    tile: "rounded-[22%] bg-white shadow-lg ring-1 ring-black/5",
-    logo: "h-full w-full object-contain p-[22%]",
-    initial: "text-stone-400",
+    // Gris graphite : le liseré blanc des stickers ressort, sans virer au noir.
+    card: "bg-[#3A3B40] text-white",
   },
   foundries: {
     label: "Favorite foundries",
@@ -118,7 +117,7 @@ const StickersCard = memo(function StickersCard({
   slide: FavoritesSlide;
   isFront: boolean;
 }) {
-  const style = FAVORITES_STYLE[slide.kind];
+  const style = FAVORITES_STYLE.apps;
   const items = slide.items.slice(0, SLOTS_MANY.length);
   const slots =
     items.length === 3 ? SLOTS_THREE : items.length <= SLOTS_FEW.length ? SLOTS_FEW : SLOTS_MANY;
@@ -201,7 +200,16 @@ const StickersCard = memo(function StickersCard({
 });
 
 export function FavoritesCard({ slide, isFront = true }: { slide: FavoritesSlide; isFront?: boolean }) {
-  if (slide.kind !== "foundries") return <StickersCard slide={slide} isFront={isFront} />;
+  if (slide.kind === "apps") return <StickersCard slide={slide} isFront={isFront} />;
+  if (slide.kind === "brands") {
+    const { card, icon, label } = FAVORITES_STYLE.brands;
+    return (
+      <div className={cn("relative h-full w-full overflow-hidden", card)}>
+        <CardHeader icon={slide.icon} fallback={icon} label={slide.cardTitle || label} />
+        <BrandStickers isFront={isFront} />
+      </div>
+    );
+  }
 
   const style = FAVORITES_STYLE.foundries;
   const items = slide.items.slice(0, 4);
