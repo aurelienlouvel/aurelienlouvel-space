@@ -37,9 +37,10 @@ async function loadLogo(url: string): Promise<Buffer | null> {
 
 export async function renderResume(data: ResumeData): Promise<Buffer> {
   const urls = new Set(
-    data.sections
-      .flatMap((section) => section.entries)
-      .flatMap((entry) => (entry.logoUrl ? [entry.logoUrl] : [])),
+    [
+      ...data.sections.flatMap((section) => section.entries),
+      ...data.awards,
+    ].flatMap((entry) => (entry.logoUrl ? [entry.logoUrl] : [])),
   );
   const logos: LogoImages = new Map(
     await Promise.all(

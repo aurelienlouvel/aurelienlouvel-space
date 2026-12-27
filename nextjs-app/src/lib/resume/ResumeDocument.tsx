@@ -32,16 +32,19 @@ const STONE = {
   900: "#1c1917",
 };
 
-const LABEL_WIDTH = 92;
-const LOGO = 22;
+// La grille : le parcours à gauche, une colonne étroite à droite. Un texte n'est
+// jamais plus large que `MEASURE`.
+const ASIDE_WIDTH = 114;
+const MEASURE = 326;
+const LOGO = 20;
 
 const s = StyleSheet.create({
   page: {
-    paddingVertical: 26,
+    paddingVertical: 32,
     paddingHorizontal: 40,
     fontFamily: "Neue Montreal",
-    fontSize: 8.5,
-    lineHeight: 1.3,
+    fontSize: 7.5,
+    lineHeight: 1.38,
     color: STONE[600],
   },
   header: {
@@ -88,25 +91,30 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: STONE[100],
   },
-  bio: { marginTop: 12, fontSize: 9 },
-  section: { flexDirection: "row", marginTop: 11 },
-  label: {
-    width: LABEL_WIDTH,
-    paddingTop: 0.5,
-    fontSize: 9.5,
-    fontWeight: 700,
-    color: STONE[900],
+  bio: { marginTop: 16, maxWidth: 400, fontSize: 8.5 },
+  columns: { flexGrow: 1, flexDirection: "row", columnGap: 34, marginTop: 20 },
+  // Une page pleine : les sections se partagent l'espace libre.
+  main: { flex: 1, justifyContent: "space-between" },
+  aside: {
+    width: ASIDE_WIDTH,
+    justifyContent: "space-between",
+    fontSize: 7,
   },
-  entries: { flex: 1, rowGap: 6 },
-  // Deux entrées par ligne (`compact`).
-  grid: { flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 6 },
-  half: { width: "50%", paddingRight: 8 },
-  entry: { flexDirection: "row", columnGap: 9 },
-  logo: { width: LOGO, height: LOGO, borderRadius: 7, objectFit: "contain" },
+  title: {
+    marginBottom: 7,
+    fontFamily: "Neue Montreal",
+    fontSize: 7.5,
+    fontWeight: 500,
+    color: STONE[500],
+  },
+  entries: { rowGap: 10.5 },
+  list: { rowGap: 0.8 },
+  entry: { flexDirection: "row", columnGap: 10 },
+  logo: { width: LOGO, height: LOGO, borderRadius: 6.5, objectFit: "contain" },
   initial: {
     width: LOGO,
     height: LOGO,
-    borderRadius: 7,
+    borderRadius: 6.5,
     paddingTop: 4,
     textAlign: "center",
     fontWeight: 700,
@@ -120,16 +128,17 @@ const s = StyleSheet.create({
     alignItems: "baseline",
     columnGap: 12,
   },
-  entryName: { fontSize: 9.5, fontWeight: 700, color: STONE[900] },
+  entryName: { fontSize: 8.5, fontWeight: 700, color: STONE[900] },
   muted: { color: STONE[500] },
   link: {
     fontWeight: 400,
-    fontSize: 8.5,
+    fontSize: 7.5,
     color: STONE[500],
     textDecoration: "none",
   },
   dates: { flexShrink: 0, fontWeight: 500, color: STONE[500] },
-  bullet: { flexDirection: "row", columnGap: 5, paddingLeft: 3 },
+  bullet: { flexDirection: "row", columnGap: 5, maxWidth: MEASURE },
+  paragraph: { marginTop: 3, maxWidth: MEASURE },
   strong: { fontWeight: 700 },
   inlineLink: { color: STONE[600], textDecoration: "underline" },
 });
@@ -217,7 +226,7 @@ function RichText({ value }: { value: unknown[] | null }) {
       return lines.map((line, j) => (
         <View
           key={`${block._key ?? i}-${j}`}
-          style={[s.bullet, { marginTop: j === 0 ? 2 : 0 }]}
+          style={[s.bullet, { marginTop: j === 0 ? 3 : 0.5 }]}
         >
           <Text>•</Text>
           <Text style={{ flex: 1 }}>{line.slice(2)}</Text>
@@ -225,7 +234,7 @@ function RichText({ value }: { value: unknown[] | null }) {
       ));
     }
     return (
-      <Text key={block._key ?? i} style={{ marginTop: 2 }}>
+      <Text key={block._key ?? i} style={s.paragraph}>
         {block.listItem ? "•  " : ""}
         {block.children?.map((span, j) => {
           const style = span.marks?.includes("strong") ? s.strong : {};
@@ -273,7 +282,7 @@ function Entry({ entry, logos }: { entry: ResumeEntry; logos: LogoImages }) {
           {entry.dates && <Text style={s.dates}>{entry.dates}</Text>}
         </View>
         {entry.roles.map((role, i) => (
-          <View key={role.id} style={i > 0 ? { marginTop: 5 } : {}}>
+          <View key={role.id} style={i > 0 ? { marginTop: 6 } : {}}>
             <View style={s.line}>
               <Text>
                 {role.title}
@@ -290,24 +299,29 @@ function Entry({ entry, logos }: { entry: ResumeEntry; logos: LogoImages }) {
   );
 }
 
-function Section({
-  title,
-  compact = false,
-  children,
-}: {
-  title: string;
-  compact?: boolean;
-  children: ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View style={s.section}>
-      <Text style={s.label}>{title}</Text>
-      <View style={compact ? s.grid : s.entries}>{children}</View>
+    <View>
+      <Text style={s.title}>{title}</Text>
+      {children}
     </View>
   );
 }
 
-/** Le CV en A4 : l'en-tête, les sections de /info, avec les compétences et outils avant les études. */
+function List({ items }: { items: string[] }) {
+  return (
+    <View style={s.list}>
+      {items.map((item) => (
+        <Text key={item}>{item}</Text>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Le CV en A4 : l'en-tête, le parcours à gauche, et à droite une colonne
+ * étroite avec les compétences, les outils et les prix.
+ */
 export function ResumeDocument({
   data,
   logos,
@@ -317,22 +331,6 @@ export function ResumeDocument({
   logos: LogoImages;
   portrait: Buffer;
 }) {
-  const work = data.sections.filter((section) => section.work);
-  const others = data.sections.filter((section) => !section.work);
-  const renderSection = (section: ResumeData["sections"][number]) => (
-    <Section
-      key={section.title}
-      title={section.title}
-      compact={section.compact}
-    >
-      {section.entries.map((entry) => (
-        <View key={entry.id} style={section.compact ? s.half : {}}>
-          <Entry entry={entry} logos={logos} />
-        </View>
-      ))}
-    </Section>
-  );
-
   return (
     <Document
       title={`${data.name} · Resume`}
@@ -391,16 +389,38 @@ export function ResumeDocument({
 
         {data.bio && <Text style={s.bio}>{data.bio}</Text>}
 
-        {work.map(renderSection)}
-        <Section title="Skills">
-          <Text>{data.skills.join(", ")}</Text>
-        </Section>
-        {data.tools.length > 0 && (
-          <Section title="Tools">
-            <Text>{data.tools.join(", ")}</Text>
-          </Section>
-        )}
-        {others.map(renderSection)}
+        <View style={s.columns}>
+          <View style={s.main}>
+            {data.sections.map((section) => (
+              <Section key={section.title} title={section.title}>
+                <View style={s.entries}>
+                  {section.entries.map((entry) => (
+                    <Entry key={entry.id} entry={entry} logos={logos} />
+                  ))}
+                </View>
+              </Section>
+            ))}
+          </View>
+          <View style={s.aside}>
+            <Section title="Skills">
+              <List items={data.skills} />
+            </Section>
+            {data.tools.length > 0 && (
+              <Section title="Tools">
+                <List items={data.tools} />
+              </Section>
+            )}
+            {data.awards.length > 0 && (
+              <Section title="Awards">
+                <View style={s.entries}>
+                  {data.awards.map((award) => (
+                    <Entry key={award.id} entry={award} logos={logos} />
+                  ))}
+                </View>
+              </Section>
+            )}
+          </View>
+        </View>
       </Page>
     </Document>
   );

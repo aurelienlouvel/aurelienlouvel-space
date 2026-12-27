@@ -80,23 +80,14 @@ export type ResumeData = {
   location: string;
   languages: string[];
   socials: { platform: SocialPlatform; url: string }[];
-  /** `work` : avant les compétences et les outils ; les autres sections suivent. */
   sections: {
     title: string;
-    work?: boolean;
-    /** Deux entrées par ligne. */
-    compact?: boolean;
     entries: ResumeEntry[];
   }[];
   skills: string[];
+  awards: ResumeEntry[];
   tools: string[];
 };
-
-type Organisation = {
-  name: string;
-  websiteUrl: string | null;
-  logoUrl: string | null;
-} | null;
 
 /**
  * Un nom sans ses signes décoratifs, que la police n'a pas :
@@ -125,18 +116,11 @@ function range(start: string | null, end: string | null, ongoing: boolean) {
   return start ? formatDateRange(start, end, ongoing) : null;
 }
 
-type Job = {
-  _id: string;
-  title: string;
-  organisation: ({ _id: string } & NonNullable<Organisation>) | null;
-  contractType?: { name: string } | null;
-  startDate: string | null;
-  endDate: string | null;
-  description: unknown[] | null;
-};
-
 /** Expériences et formations : une organisation, un ou plusieurs postes. */
-function groupedEntries(items: Job[], ongoing: boolean): ResumeEntry[] {
+function groupedEntries(
+  items: (EducationItem & Partial<ExperienceItem>)[],
+  ongoing: boolean,
+): ResumeEntry[] {
   return groupByOrganisation(items).map((group) => {
     const [first] = group;
     const org = first.organisation;
@@ -207,10 +191,9 @@ export async function getResumeData(): Promise<ResumeData | null> {
     languages: LANGUAGES,
     socials,
     sections: [
-      { title: "Experience", work: true, entries: groupedEntries(experiences, true) },
+      { title: "Experience", entries: groupedEntries(experiences, true) },
       {
         title: "Side projects",
-        work: true,
         entries: sideProjects.map((project) => ({
           id: project._id,
           name: plainName(project.title),
@@ -242,30 +225,26 @@ export async function getResumeData(): Promise<ResumeData | null> {
           description: null,
         })),
       },
-      {
-        title: "Awards",
-        compact: true,
-        // Sans les descriptions, qui présentent le concours : le CV tient sur une page.
-        entries: awards.map((award) => ({
-          id: award._id,
-          name: plainName(award.title),
-          logoUrl: pngLogo(award.organisation?.logoUrl),
-          link: null,
-          dates: null,
-          roles: [
-            {
-              id: award._id,
-              title: plainName(award.organisation?.name ?? ""),
-              detail: award.date ? formatMonth(award.date) : null,
-              dates: null,
-              description: null,
-            },
-          ],
-          description: null,
-        })),
-      },
     ].filter((section) => section.entries.length > 0),
     skills: SKILLS,
+    // Sans les descriptions, qui présentent le concours.
+    awards: awards.map((award) => ({
+      id: award._id,
+      name: plainName(award.title),
+      logoUrl: pngLogo(award.organisation?.logoUrl),
+      link: null,
+      dates: null,
+      roles: [
+        {
+          id: award._id,
+          title: plainName(award.organisation?.name ?? ""),
+          detail: award.date ? formatMonth(award.date) : null,
+          dates: null,
+          description: null,
+        },
+      ],
+      description: null,
+    })),
     tools: [...toolNames],
   };
 }
