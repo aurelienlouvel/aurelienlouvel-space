@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { StoryIcon } from "./StoryIcon";
+import { StoryVignette } from "./StoryVignette";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -208,17 +209,8 @@ const MAPBOX_STYLE =
   process.env.NEXT_PUBLIC_MAPBOX_STYLE ??
   "mapbox://styles/aurelien-louvel/cmquvfo9v001v01qqgqp8685a";
 const MAP_ZOOM = 10;
-// Centre fixe sur Paris, légèrement décalé à droite, et vers le sud pour que la
-// ville reste au milieu de la zone visible, au-dessus du bandeau d'infos.
-const PARIS_CENTER: [number, number] = [2.37, 48.85];
-// Retouches du style Mapbox pour une carte lue à 250 px de large : un sol assez
-// soutenu pour que les rues blanches s'y détachent, une Seine et des parcs francs.
-const MAP_COLORS = {
-  land: "#e9e7e1",
-  road: "#ffffff",
-  water: "#8cc4f2",
-  green: "#b5dfa3",
-};
+// Centre fixe sur Paris, légèrement décalé à droite
+const PARIS_CENTER: [number, number] = [2.37, 48.859];
 
 function formatPace(speedKmh: number): string {
   const pace = 60 / speedKmh;
@@ -326,18 +318,15 @@ function LocationCard({
   }).format(now);
 
   return (
-    // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
-    <div
-      data-story-tone="light"
-      className="relative h-full w-full overflow-hidden text-zinc-900"
-      style={{ backgroundColor: MAP_COLORS.land }}
-    >
+    <div className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-white">
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
         lat={slide.lat}
         lon={slide.lon}
         onPinPosition={setPinPos}
       />
+
+      <StoryVignette />
 
       {/* Pin exactement à l'adresse selon map.project() */}
       {pinPos && (
@@ -351,7 +340,7 @@ function LocationCard({
       )}
 
       {/* Top bar */}
-      <div className="absolute left-2.5 top-2.5 flex h-7 items-center gap-1.5 rounded-full bg-white/95 px-2.5 shadow-sm">
+      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 drop-shadow">
         <StoryIcon name={slide.icon} fallback={MapPinpoint01Icon} />
         <span className="text-xs font-medium uppercase tracking-wide">
           {slide.cardTitle || t.location}
@@ -359,25 +348,25 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute inset-x-2.5 bottom-2.5 rounded-[20px] bg-white/95 px-4 py-3 shadow-sm">
-        {slide.label && (
-          <p className="text-lg font-semibold leading-tight">{slide.label}</p>
-        )}
+      <div className="absolute bottom-0 left-0 p-4 pb-5 drop-shadow">
         <div
-          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600"
+          className="flex items-center gap-1 text-xs text-white/90"
           suppressHydrationWarning
         >
           <HugeiconsIcon
             icon={getWeatherIcon(slide.weatherCode)}
-            size={14}
+            size={12}
             strokeWidth={2}
           />
           {slide.temperature != null && (
             <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-zinc-400">·</span>
+          <span className="px-0.5 text-white/60">·</span>
           <span>{timeStr}</span>
         </div>
+        {slide.label && (
+          <p className="mt-0.5 text-lg font-semibold leading-tight">{slide.label}</p>
+        )}
       </div>
     </div>
   );
@@ -429,20 +418,6 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
-      map.on("style.load", () => {
-        if (!map || cancelled) return;
-        for (const { id, type } of map.getStyle().layers) {
-          // Pas de noms de villes : « Paris » double le bandeau, les autres
-          // sont coupés par le bord.
-          if (type === "symbol") map.setLayoutProperty(id, "visibility", "none");
-          else if (id === "land") map.setPaintProperty(id, "background-color", MAP_COLORS.land);
-          else if (id === "road-simple") map.setPaintProperty(id, "line-color", MAP_COLORS.road);
-          else if (id === "water") map.setPaintProperty(id, "fill-color", MAP_COLORS.water);
-          else if (id === "waterway") map.setPaintProperty(id, "line-color", MAP_COLORS.water);
-          else if (id === "landuse" || id === "national-park")
-            map.setPaintProperty(id, "fill-color", MAP_COLORS.green);
-        }
-      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
