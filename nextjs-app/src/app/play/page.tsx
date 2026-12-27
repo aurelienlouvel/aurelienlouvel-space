@@ -15,7 +15,7 @@ export default async function PlayPage() {
   if (PLAY_HIDDEN) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-        <p className="text-muted-foreground">Build in Progress</p>
+        <p className="text-muted-foreground">build in progress</p>
         <BuildProgress />
       </main>
     );
