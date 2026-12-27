@@ -42,6 +42,7 @@ const en = {
     education: "Education",
     volunteer: "Volunteer",
     awards: "Awards",
+    skills: "Skills",
     tools: "Tools",
     resume: "download my resume",
     newTab: "(opens in a new tab)",
@@ -116,8 +117,9 @@ const fr: Messages = {
     education: "Formation",
     volunteer: "Bénévolat",
     awards: "Prix",
+    skills: "Compétences",
     tools: "Outils",
-    resume: "télécharger mon CV (en anglais)",
+    resume: "télécharger mon CV",
     newTab: "(s’ouvre dans un nouvel onglet)",
   },
   stories: {

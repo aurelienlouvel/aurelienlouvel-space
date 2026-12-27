@@ -18,6 +18,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { getMessages } from "@/i18n/messages";
 import { SOCIAL_LOGOS } from "@/lib/social-logos";
 import type { ResumeData, ResumeEntry } from "./data";
 
@@ -331,12 +332,13 @@ export function ResumeDocument({
   logos: LogoImages;
   portrait: Buffer;
 }) {
+  const t = getMessages(data.locale).info;
   return (
     <Document
-      title={`${data.name} · Resume`}
+      title={`${data.name} · ${data.locale === "fr" ? "CV" : "Resume"}`}
       author={data.name}
       subject={data.jobTitle ?? undefined}
-      language="en"
+      language={data.locale}
     >
       <Page size="A4" style={s.page}>
         <View style={s.header}>
@@ -402,16 +404,16 @@ export function ResumeDocument({
             ))}
           </View>
           <View style={s.aside}>
-            <Section title="Skills">
+            <Section title={t.skills}>
               <List items={data.skills} />
             </Section>
             {data.tools.length > 0 && (
-              <Section title="Tools">
+              <Section title={t.tools}>
                 <List items={data.tools} />
               </Section>
             )}
             {data.awards.length > 0 && (
-              <Section title="Awards">
+              <Section title={t.awards}>
                 <View style={s.entries}>
                   {data.awards.map((award) => (
                     <Entry key={award.id} entry={award} logos={logos} />
