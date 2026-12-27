@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { stripLocale } from "@/i18n/locale";
 
 /**
  * Anime la background-color du body selon la page active.
@@ -10,7 +11,7 @@ import { useEffect } from "react";
  * La transition CSS sur body synchronise l'animation avec le drawer.
  */
 export function BodyTheme() {
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
   const isProject = /^\/work\/.+/.test(pathname);
 
   useEffect(() => {

@@ -24,7 +24,6 @@ import { useEffect } from "react";
  */
 
 const ROLE = "product designer";
-const ALT = "available for work";
 const CARET = "_";
 
 // Rythme (ms).
@@ -35,7 +34,7 @@ const T_BLINK = 500;
 
 type Frame = { text: string; ms: number };
 
-function buildFrames(): Frame[] {
+function buildFrames(available: string): Frame[] {
   const frames: Frame[] = [];
   const push = (text: string, ms: number) => frames.push({ text, ms });
   const blink = (text: string, ms: number) => {
@@ -56,18 +55,18 @@ function buildFrames(): Frame[] {
   blink(ROLE, 1000);
   erase(ROLE);
   push(CARET, 400);
-  type(ALT);
-  blink(ALT, 3000);
-  erase(ALT);
+  type(available);
+  blink(available, 3000);
+  erase(available);
   push(CARET, 400);
   type(ROLE);
   blink(ROLE, 1000);
   return frames;
 }
 
-export function AnimatedTitle() {
+export function AnimatedTitle({ available }: { available: string }) {
   useEffect(() => {
-    const frames = buildFrames();
+    const frames = buildFrames(available);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let prefix: string | null = null; // null : le titre n'est pas le nôtre, on n'y touche pas
@@ -129,7 +128,7 @@ export function AnimatedTitle() {
       motion.removeEventListener("change", onMotion);
       rest();
     };
-  }, []);
+  }, [available]);
 
   return null;
 }
