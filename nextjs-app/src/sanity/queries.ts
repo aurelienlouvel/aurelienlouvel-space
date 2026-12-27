@@ -549,7 +549,7 @@ export type ProfileStory =
     }
   | {
       _key: string;
-      // Legacy item: rendered as the video games card with its defaults.
+      // Legacy item: rendered as the Valorant trailer video.
       _type: "storyValorant";
       cardTitle: string | null;
       icon: string | null;
