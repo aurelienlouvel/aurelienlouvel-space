@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDateRange } from "@/lib/date-utils";
+import { useLocale } from "@/i18n/LocaleContext";
 import { DateAgo } from "@/components/blocks/DateAgo";
 import { TimelineEntry, WebsiteLink } from "@/components/blocks/TimelineEntry";
 
@@ -16,7 +17,12 @@ export function TimelineDates({
   ongoingFallback?: boolean;
   placement: "aside" | "below";
 }) {
-  const label = formatDateRange(startDate, endDate, ongoingFallback);
+  const label = formatDateRange(
+    startDate,
+    endDate,
+    ongoingFallback,
+    useLocale(),
+  );
 
   if (placement === "aside") {
     return (
