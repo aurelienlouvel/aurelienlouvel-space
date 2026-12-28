@@ -1081,12 +1081,9 @@ const BOARD_GAME_SLOTS = [
   { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
-// A deep night blue under a few faint fireworks in Hanabi's five colors, placed
-// where the boxes leave room. The SVG has the card's 6:7 ratio.
-const BOARD_GAMES_BACKGROUND = [
-  "url(/stories/hanabi-fireworks.svg) center / cover no-repeat",
-  "linear-gradient(170deg, #040817 0%, #081537 55%, #10275a 100%)",
-].join(", ");
+// Blue-black, slightly lit behind the boxes.
+const BOARD_GAMES_BACKGROUND =
+  "radial-gradient(110% 90% at 60% 35%, #13203f 0%, #0a1122 55%, #05080f 100%)";
 
 // The favorite games' boxes as stickers, no names printed and no entrance
 // animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
