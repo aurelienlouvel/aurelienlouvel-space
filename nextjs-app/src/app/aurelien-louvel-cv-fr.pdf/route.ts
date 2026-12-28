@@ -5,5 +5,5 @@ export const dynamic = "force-static";
 export const revalidate = 60;
 
 export function GET() {
-  return resumeResponse("fr");
+  return resumeResponse("fr", "pdf");
 }

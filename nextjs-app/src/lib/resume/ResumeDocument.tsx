@@ -21,8 +21,8 @@ import {
 import { getMessages } from "@/i18n/messages";
 import { SOCIAL_LOGOS } from "@/lib/social-logos";
 import type { ResumeData, ResumeEntry } from "./data";
-
-export type LogoImages = Map<string, Buffer | null>;
+import type { LogoImages } from "./images";
+import { richLines } from "./rich-text";
 
 // Les gris `stone` du site.
 const STONE = {
@@ -198,60 +198,30 @@ function Pill({
   );
 }
 
-type Span = { text?: string; marks?: string[] };
-type Block = {
-  _type?: string;
-  _key?: string;
-  listItem?: string;
-  children?: Span[];
-  markDefs?: { _key: string; href?: string }[];
-};
-
 /** Portable Text : paragraphes, puces, gras et liens. */
 function RichText({ value }: { value: unknown[] | null }) {
-  const blocks = ((value ?? []) as Block[]).filter(
-    (block) =>
-      block._type === "block" && block.children?.some((c) => c.text?.trim()),
-  );
-  return blocks.flatMap((block, i) => {
-    // Le schéma n'a pas de listes : les puces sont des lignes « • … » dans un
-    // paragraphe. Chacune garde son retrait quand elle passe à la ligne.
-    const lines = block.children
-      ?.map((span) => span.text)
-      .join("")
-      .split("\n");
-    if (
-      block.children?.length === 1 &&
-      lines?.every((line) => line.startsWith("• "))
-    ) {
-      return lines.map((line, j) => (
-        <View
-          key={`${block._key ?? i}-${j}`}
-          style={[s.bullet, { marginTop: j === 0 ? 3 : 0.5 }]}
-        >
-          <Text>•</Text>
-          <Text style={{ flex: 1 }}>{line.slice(2)}</Text>
-        </View>
-      ));
-    }
-    return (
-      <Text key={block._key ?? i} style={s.paragraph}>
-        {block.listItem ? "•  " : ""}
-        {block.children?.map((span, j) => {
-          const style = span.marks?.includes("strong") ? s.strong : {};
-          const href = block.markDefs?.find((def) =>
-            span.marks?.includes(def._key),
-          )?.href;
-          return href ? (
-            <Link key={j} src={href} style={[s.inlineLink, style]}>
-              {span.text}
-            </Link>
-          ) : (
-            <Text key={j} style={style}>
-              {span.text}
-            </Text>
-          );
-        })}
+  return richLines(value).map((line, i) => {
+    const content = line.spans.map((span, j) => {
+      const style = span.bold ? s.strong : {};
+      return span.href ? (
+        <Link key={j} src={span.href} style={[s.inlineLink, style]}>
+          {span.text}
+        </Link>
+      ) : (
+        <Text key={j} style={style}>
+          {span.text}
+        </Text>
+      );
+    });
+    // Une puce garde son retrait quand elle passe à la ligne.
+    return line.bullet ? (
+      <View key={i} style={[s.bullet, { marginTop: line.first ? 3 : 0.5 }]}>
+        <Text>•</Text>
+        <Text style={{ flex: 1 }}>{content}</Text>
+      </View>
+    ) : (
+      <Text key={i} style={s.paragraph}>
+        {content}
       </Text>
     );
   });

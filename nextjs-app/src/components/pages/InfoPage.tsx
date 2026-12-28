@@ -42,7 +42,7 @@ import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
 import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
-import { ResumeDownload } from "@/components/ResumeDownload";
+import { ResumeDownload } from "@/components/resume/ResumeDownload";
 import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
