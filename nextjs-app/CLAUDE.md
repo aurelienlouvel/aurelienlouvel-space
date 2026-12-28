@@ -82,7 +82,7 @@ partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`C
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
 La langue y est repliée derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte
-au clic. Les autres pages gardent `nav/LanguageSwitch`.
+au clic. C'est le seul sélecteur de langue du site : les autres pages n'en ont pas (choix d'oré).
 
 ### Fetches Sanity typés
 ```ts
