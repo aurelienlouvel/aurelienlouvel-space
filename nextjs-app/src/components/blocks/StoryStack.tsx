@@ -88,7 +88,7 @@ function CountdownRing({ progress }: { progress: number }) {
   return (
     // Blanc sur les cartes foncées, foncé quand la carte porte
     // `data-story-tone="light"` (LocationCard).
-    <div className="pointer-events-none absolute right-4 top-4 z-30 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:text-zinc-900 group-has-data-[story-tone=light]/story:drop-shadow-none">
+    <div className="pointer-events-none absolute right-4 top-4 z-30 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:text-zinc-700 group-has-data-[story-tone=light]/story:drop-shadow-none">
       <svg width="16" height="16" viewBox="0 0 16 16" className="-rotate-90">
         <circle
           cx="8"

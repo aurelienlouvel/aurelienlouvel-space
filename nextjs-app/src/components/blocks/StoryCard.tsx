@@ -15,7 +15,6 @@ import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { StoryIcon } from "./StoryIcon";
-import { StoryVignette, drawVignetteBlur } from "./StoryVignette";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -214,9 +213,10 @@ const MAPBOX_IS_PUBLIC = MAPBOX_TOKEN.startsWith("pk.");
 const MAPBOX_STYLE =
   process.env.NEXT_PUBLIC_MAPBOX_STYLE ??
   "mapbox://styles/aurelien-louvel/cmquvfo9v001v01qqgqp8685a";
-const MAP_ZOOM = 10;
+// Sous 11, le style Mapbox éclaircit le sol et les rues blanches s'y perdent.
+const MAP_ZOOM = 11;
 // Centre fixe sur Paris, légèrement décalé à droite
-const PARIS_CENTER: [number, number] = [2.37, 48.859];
+const PARIS_CENTER: [number, number] = [2.378, 48.8585];
 
 function formatPace(speedKmh: number): string {
   const pace = 60 / speedKmh;
@@ -327,7 +327,7 @@ function LocationCard({
     // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
     <div
       data-story-tone="light"
-      className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-zinc-900"
+      className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-zinc-700"
     >
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
@@ -356,9 +356,12 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-0 left-0 p-4 pb-5">
+      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
+        {slide.label && (
+          <p className="text-sm font-semibold leading-tight">{slide.label}</p>
+        )}
         <div
-          className="flex items-center gap-1 text-xs text-zinc-700"
+          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500"
           suppressHydrationWarning
         >
           <HugeiconsIcon
@@ -369,12 +372,9 @@ function LocationCard({
           {slide.temperature != null && (
             <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-zinc-500">·</span>
+          <span className="px-0.5">·</span>
           <span>{timeStr}</span>
         </div>
-        {slide.label && (
-          <p className="mt-0.5 text-lg font-semibold leading-tight">{slide.label}</p>
-        )}
       </div>
     </div>
   );
@@ -394,7 +394,6 @@ function MapboxBackground({
   onPinPosition?: (pos: { x: number; y: number }) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const blurRef = useRef<HTMLDivElement>(null);
   // Kept fresh every render so the map-init effect below can stay scoped to
   // [lat, lon] (an inline onPinPosition from the parent must not re-init the map).
   const onPinPositionRef = useRef(onPinPosition);
@@ -427,10 +426,6 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
-      // Recopiée à chaque rendu : hors de cet événement, le canvas WebGL est vide.
-      map.on("render", () => {
-        if (map && blurRef.current) drawVignetteBlur(blurRef.current, map.getCanvas());
-      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
@@ -460,13 +455,10 @@ function MapboxBackground({
   // mesure alors un canvas trop petit ou trop grand de quelques %, qui laissait
   // une bande grise à droite et en bas. On l'étire donc au cadre.
   return (
-    <>
-      <div
-        ref={ref}
-        className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
-      />
-      <StoryVignette ref={blurRef} />
-    </>
+    <div
+      ref={ref}
+      className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
+    />
   );
 }
 
