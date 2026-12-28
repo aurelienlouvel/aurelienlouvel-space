@@ -9,7 +9,7 @@ import {
 /**
  * Changement de langue : les textes à l'écran redeviennent un skeleton, qu'un reflet
  * traverse le temps du chargement, puis reviennent traduits. Chaque langue a son
- * document (voir `RootShell`), donc l'animation est en deux temps : `swapLanguage` couvre
+ * document, donc l'animation est en deux temps : `swapLanguage` couvre
  * et navigue, `revealLanguage` finit de l'autre côté. Entre les deux,
  * `language-swap-boot.ts` tient l'image avant que React ne démarre.
  *
@@ -158,10 +158,8 @@ export const isLanguageSwapping = () =>
   document.documentElement.dataset.languageSwap !== undefined;
 
 /** Vrai si l'animation peut jouer ; sinon, le lien navigue normalement. */
-export function canSwapLanguage(path: string) {
-  // /play est une scène 3D, avec son propre loader.
+export function canSwapLanguage() {
   return (
-    !path.startsWith("/play") &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     "checkVisibility" in Element.prototype &&
     "roundRect" in CanvasRenderingContext2D.prototype

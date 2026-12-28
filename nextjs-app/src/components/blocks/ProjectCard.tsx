@@ -6,8 +6,6 @@ import Image from "next/image";
 import posthog from "posthog-js";
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 import type { ProjectListItem } from "@/sanity/queries";
-import { useLocale } from "@/i18n/LocaleContext";
-import { localizePath } from "@/i18n/locale";
 import { getScrollY, WORK_SCROLL_KEY } from "@/lib/scroll";
 
 interface ProjectCardProps {
@@ -15,7 +13,6 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project }: ProjectCardProps) {
-  const locale = useLocale();
   const mediaUrl = fileRefToUrl(project.thumbnailRef);
   const isVideo = isVideoRef(project.thumbnailRef);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -49,7 +46,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <Link
-      href={localizePath(`/work/${project.slug}`, locale)}
+      href={`/work/${project.slug}`}
       className="group relative block transition-transform duration-300 hover:scale-[0.97]"
       transitionTypes={['nav-forward']}
       prefetch={intent}
