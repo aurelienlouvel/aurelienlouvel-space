@@ -576,7 +576,7 @@ export const profileType = defineType({
               const names = (games ?? []).map((game) => game.name).filter(Boolean)
               return {
                 title: cardTitle || 'fav video games',
-                subtitle: names.length ? names.join(' · ') : 'Valorant · TFT (default)',
+                subtitle: names.length ? names.join(' · ') : 'Valorant, trailer video (default)',
                 media: pickedIconMedia(icon),
               }
             },
@@ -606,7 +606,7 @@ export const profileType = defineType({
               title: 'Games',
               type: 'array',
               description:
-                'In order, favorite first (up to 4 are shown). Leave empty to show Valorant and TFT. Valorant and TFT get their app icon automatically when none is set.',
+                'In order, favorite first (up to 4 are shown). Leave empty to show the Valorant trailer video. Valorant and TFT get their app icon automatically when none is set.',
               validation: (Rule) => Rule.max(4),
               of: [
                 {
@@ -637,7 +637,7 @@ export const profileType = defineType({
         {
           // Legacy: the old live "last Valorant match" card. Kept only so the
           // existing item still opens in the Studio; the site now renders it
-          // as the Video Games card (Valorant + TFT). Replace it with a
+          // as the Valorant trailer video. Replace it with a
           // "Video Games" item, then this type can go.
           type: 'object',
           name: 'storyValorant',
@@ -648,7 +648,7 @@ export const profileType = defineType({
             prepare({cardTitle, icon}: {cardTitle?: string; icon?: string}) {
               return {
                 title: cardTitle || 'Valorant',
-                subtitle: 'Old card, shown as Video Games on the site',
+                subtitle: 'Old card, shown as the Valorant trailer on the site',
                 media: pickedIconMedia(icon),
               }
             },

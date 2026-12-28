@@ -104,6 +104,15 @@ function restore(key: string) {
   const root = document.documentElement;
   if (root.dataset.languageSwap === undefined) return;
   const start = Date.now();
+  // Une vidéo n'a ni hauteur ni image avant d'être chargée : la page sauterait.
+  const mediaPending = () =>
+    [...document.querySelectorAll<HTMLImageElement | HTMLVideoElement>("img, video")].some((el) => {
+      const loaded =
+        el instanceof HTMLVideoElement ? el.readyState >= 2 || el.error !== null : el.complete;
+      if (loaded || !el.checkVisibility()) return false;
+      const { top, bottom } = el.getBoundingClientRect();
+      return bottom >= 0 && top <= window.innerHeight;
+    });
   const place = () => {
     // Le contenu arrive dans le HTML après son squelette (`loading.tsx`), qu'il remplace.
     if (document.querySelector("[data-loading]") && Date.now() - start < 1500) {
@@ -120,6 +129,10 @@ function restore(key: string) {
           : swap.y;
       }
     } catch {}
+    if (mediaPending() && Date.now() - start < 1500) {
+      setTimeout(place, 30);
+      return;
+    }
     if (root.dataset.languageSwap !== undefined) root.dataset.languageSwap = "ready";
   };
   place();
