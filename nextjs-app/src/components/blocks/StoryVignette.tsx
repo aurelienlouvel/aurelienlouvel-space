@@ -1,12 +1,21 @@
 import type { Ref } from "react";
 
 // Vignettage d'une story card : flou sur tout le tour, net au centre, sans aucun
-// assombrissement pour garder les couleurs du fond. Le flou monte en deux couches,
-// la plus forte au bord.
+// assombrissement pour garder les couleurs du fond. Le flou reste léger et monte
+// en trois couches qui se chevauchent, pour qu'on ne voie pas où il commence.
 const BLUR_LAYERS = [
-  { blur: 3, start: 50, end: 82 },
-  { blur: 8.5, start: 66, end: 97 },
+  { blur: 1, start: 38, end: 80 },
+  { blur: 2.25, start: 56, end: 100 },
+  { blur: 4, start: 74, end: 120 },
 ];
+
+/** Masque en ellipse, transparent au centre, avec une montée en douceur (smoothstep). */
+function edgeMask(start: number, end: number) {
+  const stops = [0, 0.25, 0.5, 0.75, 1].map(
+    (t) => `rgb(0 0 0 / ${t * t * (3 - 2 * t)}) ${start + (end - start) * t}%`,
+  );
+  return `radial-gradient(ellipse 55.5% 50% at center, ${stops.join(", ")})`;
+}
 
 // Débord des copies floutées, pour que le flou ne s'éclaircisse pas au bord.
 const BLEED = 24;
@@ -20,7 +29,7 @@ export function StoryVignette({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0">
       {BLUR_LAYERS.map(({ blur, start, end }) => {
-        const mask = `radial-gradient(ellipse 55.5% 50% at center, transparent ${start}%, rgb(0 0 0 / 0.5) ${(start + end) / 2}%, #000 ${end}%)`;
+        const mask = edgeMask(start, end);
         return (
           <div
             key={blur}
