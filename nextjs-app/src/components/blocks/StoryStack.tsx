@@ -127,12 +127,14 @@ function ResolvedSlide({
   storyIndex,
   round,
   onMusicPlaying,
+  onDuration,
   isFront = true,
 }: {
   promise: Promise<StorySlide>;
   storyIndex: number;
   round?: number;
   onMusicPlaying?: (playing: boolean) => void;
+  onDuration?: (seconds: number) => void;
   isFront?: boolean;
 }) {
   // A cached slide from earlier this session paints immediately, skipping
@@ -155,6 +157,12 @@ function ResolvedSlide({
     };
   }, [promise, storyIndex]);
 
+  // A video story can ask to stay up for its whole length.
+  const durationSec = (slide.type === "video" && slide.durationSec) || STORY_DURATION;
+  useEffect(() => {
+    onDuration?.(durationSec);
+  }, [onDuration, durationSec]);
+
   return (
     <SlideContent
       slide={slide}
@@ -174,6 +182,7 @@ export function StoryStack({
   const [step, setStep] = useState(savedStep);
   const [musicPaused, setMusicPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0); // ms
+  const [duration, setDuration] = useState(STORY_DURATION); // seconds, front card
   const [tabHidden, setTabHidden] = useState(false);
   // Slide count is known synchronously (it's just the promise array's
   // length) — unlike each slide's actual content, nothing here waits on any
@@ -186,6 +195,7 @@ export function StoryStack({
     setStep((s) => s + 1);
     setMusicPaused(false);
     setElapsed(0);
+    setDuration(STORY_DURATION);
   }, []);
 
   const handleKeyDown = useCallback(
@@ -232,15 +242,15 @@ export function StoryStack({
   // but this is a genuine reaction to the ticking timer crossing a threshold —
   // not a value derivable during render.
   useEffect(() => {
-    if (hasMultiple && elapsed >= STORY_DURATION * 1000) {
+    if (hasMultiple && elapsed >= duration * 1000) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       advance();
     }
-  }, [elapsed, hasMultiple, advance]);
+  }, [elapsed, duration, hasMultiple, advance]);
 
   if (total === 0) return null;
 
-  const progress = elapsed / (STORY_DURATION * 1000);
+  const progress = elapsed / (duration * 1000);
 
   if (!hasMultiple) {
     return (
@@ -291,6 +301,7 @@ export function StoryStack({
                   storyIndex={slotStep % total}
                   round={Math.floor(slotStep / total)}
                   onMusicPlaying={isFront ? setMusicPaused : undefined}
+                  onDuration={isFront ? setDuration : undefined}
                   isFront={isFront}
                 />
               </Suspense>

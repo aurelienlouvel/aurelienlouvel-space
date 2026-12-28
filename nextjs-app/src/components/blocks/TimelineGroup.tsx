@@ -1,3 +1,5 @@
+"use client";
+
 import { TimelineDates } from "@/components/blocks/TimelineRow";
 import {
   TimelineEntry,
@@ -17,9 +19,9 @@ export type TimelineGroupRole = {
  * Plusieurs postes consécutifs dans la même organisation : l'organisation une
  * seule fois (logo, nom), puis les postes empilés dessous, chacun avec son
  * titre et ses dates, reliés par un fil sous le logo. Tout le groupe est une
- * seule cible : au clic, les descriptions des postes se déplient dessous. Un
- * seul poste reste un `TimelineRow`. Doit
- * vivre dans une `TimelineSection`.
+ * seule cible : au clic, chaque description se déplie sous son poste et le fil
+ * s'allonge. Un seul poste reste un `TimelineRow`. Doit vivre dans une
+ * `TimelineSection`.
  */
 export function TimelineGroup({
   orgName,
@@ -53,41 +55,34 @@ export function TimelineGroup({
         <span aria-hidden="true" className="mt-2 w-px flex-1 bg-stone-200" />
       }
       className="-mx-2 px-4 py-4"
-      summary={
-        <span className="mt-1 flex flex-col gap-2">
-          {roles.map((role) => (
-            <span key={role._id} className="flex flex-col">
-              <span className="flex flex-wrap items-start justify-between gap-x-4">
-                <span className="min-w-0 text-base text-stone-500">
-                  {role.title}
-                  {role.contractType && (
-                    <span className="text-stone-400">
-                      {" "}
-                      · {role.contractType}
-                    </span>
-                  )}
-                </span>
-                {role.startDate && (
-                  <TimelineDates
-                    startDate={role.startDate}
-                    endDate={role.endDate}
-                    ongoingFallback={ongoingFallback}
-                    placement="aside"
-                  />
-                )}
-              </span>
-              {role.startDate && (
-                <TimelineDates
-                  startDate={role.startDate}
-                  endDate={role.endDate}
-                  ongoingFallback={ongoingFallback}
-                  placement="below"
-                />
+      renderRole={(role) => (
+        <>
+          <span className="flex flex-wrap items-start justify-between gap-x-4">
+            <span className="min-w-0 text-base text-stone-500">
+              {role.title}
+              {role.contractType && (
+                <span className="text-stone-400"> · {role.contractType}</span>
               )}
             </span>
-          ))}
-        </span>
-      }
+            {role.startDate && (
+              <TimelineDates
+                startDate={role.startDate}
+                endDate={role.endDate}
+                ongoingFallback={ongoingFallback}
+                placement="aside"
+              />
+            )}
+          </span>
+          {role.startDate && (
+            <TimelineDates
+              startDate={role.startDate}
+              endDate={role.endDate}
+              ongoingFallback={ongoingFallback}
+              placement="below"
+            />
+          )}
+        </>
+      )}
     />
   );
 }

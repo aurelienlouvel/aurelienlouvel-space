@@ -73,7 +73,6 @@ export async function POST(request: Request) {
   });
 
   revalidatePath("/play");
-  revalidatePath("/fr/play");
   revalidatePath("/play/edit");
   return Response.json({ ok: true, items: composition.items.length });
 }

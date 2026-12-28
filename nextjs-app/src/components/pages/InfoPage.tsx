@@ -54,7 +54,8 @@ const TFT_ICON = { imageUrl: "/games/tft.webp", iconBg: null };
 // Valorant artwork picked by oré, shown blurred behind the icons.
 const DEFAULT_VIDEO_GAMES_BACKGROUND = "/games/background.webp";
 
-// oré's favorite game: an extract of an official Valorant trailer, cropped to
+// oré's favorite game: an extract of an official Valorant trailer (see
+// scripts/vignette-video.py for its blurred edges), cropped to
 // the card's 6:7 and muted.
 function favoriteGameSlide(
   cardTitle: string | null,
@@ -67,6 +68,8 @@ function favoriteGameSlide(
     icon: icon ?? "GameController03Icon",
     videoUrl: "/games/valorant.mp4",
     posterUrl: "/games/valorant-poster.webp",
+    logoUrl: "/games/valorant-logo.webp",
+    durationSec: 19.8,
     caption: "Valorant",
   };
 }
@@ -407,7 +410,7 @@ export async function InfoPage({ locale }: { locale: Locale }) {
     <ViewTransition default="none">
       <PageShell restore="top">
         <main className="w-full rounded-t-2xl bg-white">
-          <div className="mx-auto max-w-3xl px-6 pt-20 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
+          <div className="mx-auto max-w-3xl px-6 pt-12 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
             {/* Hero: name + bio + socials  ↔  stories */}
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[3fr_2fr] md:gap-12">
               {/* Left column */}
