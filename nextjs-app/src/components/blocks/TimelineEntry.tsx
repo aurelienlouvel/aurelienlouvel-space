@@ -203,12 +203,72 @@ function useBrandTint(logoUrl: string | null) {
   return tint;
 }
 
+/** Un bloc qui se déplie en hauteur sous la ligne (ou sous le poste) qu'il complète. */
+function EntryPanel({
+  open,
+  id,
+  label,
+  onClosed,
+  className,
+  children,
+}: {
+  open: boolean;
+  id: string;
+  label: string;
+  onClosed: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const v = useReducedMotion() ? VARIANTS_INSTANT : VARIANTS;
+  return (
+    <AnimatePresence initial={false} onExitComplete={onClosed}>
+      {open && (
+        <motion.div
+          key="panel"
+          id={id}
+          role="region"
+          aria-label={label}
+          variants={v.panel}
+          initial="closed"
+          animate="open"
+          exit="closed"
+          onAnimationComplete={refreshScrollLimit}
+          className="relative overflow-hidden"
+        >
+          <motion.div variants={v.content} className={className}>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Un élément d'un `EntryPanel` : il apparaît en fondu, l'un après l'autre. */
+function PanelItem({ children }: { children: ReactNode }) {
+  const v = useReducedMotion() ? VARIANTS_INSTANT : VARIANTS;
+  return <motion.div variants={v.item}>{children}</motion.div>;
+}
+
+function RoleDescription({ value }: { value: unknown[] }) {
+  return (
+    <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
+      <PortableText
+        value={value as Parameters<typeof PortableText>[0]["value"]}
+        components={portableComponents}
+      />
+    </div>
+  );
+}
+
 /**
  * Une entrée de la timeline (une ligne, ou un groupe de postes dans la même
  * organisation). La ligne ne bouge pas à l'ouverture : seule la description se
  * déplie dessous, et le fond prend une teinte très claire de la couleur
  * dominante du logo (gris neutre pour un logo noir, blanc ou sans couleur).
- * Le site de l'organisation, s'il y en a un, suit la description.
+ * Le site de l'organisation, s'il y en a un, suit la description. Dans un groupe
+ * (`renderRole`), chaque description se déplie sous son propre poste, et le fil
+ * sous le logo s'allonge avec elles.
  *
  * Un bouton disclosure (`aria-expanded`, `aria-controls`) couvre l'en-tête ;
  * Échap ou un clic hors de l'entrée la referme. Une seule entrée ouverte par
@@ -222,6 +282,7 @@ export function TimelineEntry({
   primary,
   aside,
   summary,
+  renderRole,
   logoAside,
   className,
 }: {
@@ -234,8 +295,10 @@ export function TimelineEntry({
   primary?: string;
   /** À droite de la ligne en gras (les dates). */
   aside?: ReactNode;
-  /** Sous la ligne en gras (poste, dates en mobile, postes d'un groupe, lien). */
+  /** Sous la ligne en gras (poste, dates en mobile, lien). */
   summary?: ReactNode;
+  /** La ligne d'un poste dans un groupe ; sa description se déplie dessous. */
+  renderRole?: (role: TimelineCardRole) => ReactNode;
   /** Sous le logo (le fil d'un groupe). */
   logoAside?: ReactNode;
   /** Classes du cadre (marges, espacement). */
@@ -243,8 +306,6 @@ export function TimelineEntry({
 }) {
   const { section, openId, setOpenId } = useContext(SectionContext);
   const open = openId === id;
-  const reduceMotion = useReducedMotion();
-  const v = reduceMotion ? VARIANTS_INSTANT : VARIANTS;
   const panelId = useId();
   const tint = useBrandTint(org.logoUrl);
   // Le fond reste tant que le panneau n'a pas fini de se replier, quel
@@ -255,8 +316,14 @@ export function TimelineEntry({
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const described = roles.filter((role) => hasDescription(role.description));
-  // Dans un groupe, le titre du poste distingue les descriptions.
-  const labelled = described.length > 1;
+  // Dans un groupe, les descriptions sont sous leur poste, pas dans le panneau du bas.
+  const below = renderRole ? [] : described;
+  const hasBottomPanel = below.length > 0 || Boolean(org.websiteUrl);
+  const rolePanelId = (role: TimelineCardRole) => `${panelId}-${role.id}`;
+  const controls = [
+    ...(renderRole ? described.map(rolePanelId) : []),
+    ...(hasBottomPanel ? [panelId] : []),
+  ].join(" ");
   const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
   // Échap et clic hors de l'entrée la referment.
@@ -277,6 +344,11 @@ export function TimelineEntry({
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [open, setOpenId]);
+
+  function onClosed() {
+    setExpanded(false);
+    refreshScrollLimit();
+  }
 
   // Toute l'entrée est cliquable (ligne, description, marges) ; un clic sur un
   // lien s'arrête au lien, et une sélection de texte n'ouvre ni ne ferme rien.
@@ -311,7 +383,7 @@ export function TimelineEntry({
           type="button"
           disabled={!expandable}
           aria-expanded={open}
-          aria-controls={panelId}
+          aria-controls={controls || undefined}
           aria-label={trackTitle}
           className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-stone-300 disabled:cursor-default"
         />
@@ -336,62 +408,52 @@ export function TimelineEntry({
               {summary}
             </div>
           )}
+          {renderRole && (
+            <div className="col-span-2 col-start-2 row-start-2 mt-1 flex flex-col gap-2">
+              {roles.map((role) => (
+                <div key={role.id} className="flex flex-col">
+                  {renderRole(role)}
+                  {hasDescription(role.description) && (
+                    <EntryPanel
+                      open={open}
+                      id={rolePanelId(role)}
+                      label={role.title ?? org.name}
+                      onClosed={onClosed}
+                      className="pt-1 pb-3"
+                    >
+                      <PanelItem>
+                        <RoleDescription value={role.description ?? []} />
+                      </PanelItem>
+                    </EntryPanel>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <AnimatePresence
-        initial={false}
-        onExitComplete={() => {
-          setExpanded(false);
-          refreshScrollLimit();
-        }}
-      >
-        {open && (
-          <motion.div
-            key="panel"
-            id={panelId}
-            role="region"
-            aria-label={org.name}
-            variants={v.panel}
-            initial="closed"
-            animate="open"
-            exit="closed"
-            onAnimationComplete={refreshScrollLimit}
-            className="relative overflow-hidden"
-          >
-            {/* Aligné sur le texte de la ligne (logo 40px + gouttière 16px). */}
-            <motion.div
-              variants={v.content}
-              className="flex flex-col gap-4 pt-3 pb-1 pl-14"
-            >
-              {described.map((role) => (
-                <motion.div key={role.id} variants={v.item}>
-                  {labelled && role.title && (
-                    <h3 className="mb-1 text-sm font-semibold text-stone-800">
-                      {role.title}
-                    </h3>
-                  )}
-                  <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
-                    <PortableText
-                      value={
-                        role.description as Parameters<
-                          typeof PortableText
-                        >[0]["value"]
-                      }
-                      components={portableComponents}
-                    />
-                  </div>
-                </motion.div>
-              ))}
-              {org.websiteUrl && (
-                <motion.div variants={v.item}>
-                  <WebsiteLink url={org.websiteUrl} />
-                </motion.div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Aligné sur le texte de la ligne (logo 40px + gouttière 16px). */}
+      {hasBottomPanel && (
+        <EntryPanel
+          open={open}
+          id={panelId}
+          label={org.name}
+          onClosed={onClosed}
+          className="flex flex-col gap-4 pt-3 pb-1 pl-14"
+        >
+          {below.map((role) => (
+            <PanelItem key={role.id}>
+              <RoleDescription value={role.description ?? []} />
+            </PanelItem>
+          ))}
+          {org.websiteUrl && (
+            <PanelItem>
+              <WebsiteLink url={org.websiteUrl} />
+            </PanelItem>
+          )}
+        </EntryPanel>
+      )}
     </div>
   );
 }
