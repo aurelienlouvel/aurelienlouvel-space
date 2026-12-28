@@ -77,6 +77,12 @@ export type StorySlide =
       type: "video";
       videoUrl: string | null;
       posterUrl?: string | null;
+      // Wordmark shown at the bottom instead of the caption, which becomes its
+      // alt text. The video's edges are blurred in the file itself (cheaper than a
+      // backdrop blur over a playing video); the card darkens them.
+      logoUrl?: string | null;
+      // Seconds the card stays up, when it should last as long as its video.
+      durationSec?: number;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -1075,12 +1081,9 @@ const BOARD_GAME_SLOTS = [
   { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
-// Near-black, slightly lit behind the boxes, under a faint checkerboard. The
-// card is 6:7, so a 2 × 2 tile of 1/3 by 2/7 gives 6 × 7 whole squares.
-const BOARD_GAMES_BACKGROUND = [
-  "repeating-conic-gradient(rgb(255 255 255 / 0.045) 0 25%, transparent 0 50%) 0 0 / 33.333% 28.571%",
-  "radial-gradient(110% 90% at 60% 35%, color-mix(in srgb, var(--color-stone-700) 70%, var(--color-stone-900)) 0%, var(--color-stone-900) 55%, var(--color-stone-950) 100%)",
-].join(", ");
+// Blue-black, slightly lit behind the boxes.
+const BOARD_GAMES_BACKGROUND =
+  "radial-gradient(110% 90% at 60% 35%, #13203f 0%, #0a1122 55%, #05080f 100%)";
 
 // The favorite games' boxes as stickers, no names printed and no entrance
 // animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
@@ -1630,6 +1633,45 @@ function StravaCard({
 
 // ─── Slide content dispatcher ──────────────────────────────────────────────────
 
+// Muted looping video. When `playing` is false it waits on its first frame, so a
+// card timed on its video always starts it from the beginning once up front.
+function StoryVideo({
+  src,
+  poster,
+  playing,
+}: {
+  src: string;
+  poster?: string | null;
+  playing: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (playing) {
+      // Rejected when the browser blocks autoplay: the poster stays up.
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+      video.currentTime = 0;
+    }
+  }, [playing]);
+
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster ?? undefined}
+      className="h-full w-full object-cover"
+      autoPlay={playing}
+      preload="auto"
+      muted
+      loop
+      playsInline
+    />
+  );
+}
+
 export function SlideContent({
   slide,
   round,
@@ -1674,23 +1716,35 @@ export function SlideContent({
       if (!slide.videoUrl) return <PlaceholderSlide />;
       return (
         <div className="relative h-full w-full">
-          <video
+          <StoryVideo
             src={slide.videoUrl}
-            poster={slide.posterUrl ?? undefined}
-            className="h-full w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
+            poster={slide.posterUrl}
+            playing={isFront || !slide.durationSec}
           />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          {slide.logoUrl ? (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(farthest-corner,transparent_45%,rgb(0_0_0/0.6))]" />
+              <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/50 to-transparent" />
+            </>
+          ) : (
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          )}
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
             <StoryIcon name={slide.icon} fallback={Video01Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
               {slide.cardTitle || t.video}
             </span>
           </div>
-          {slide.caption && (
+          {slide.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={slide.logoUrl}
+              alt={slide.caption ?? ""}
+              className="absolute bottom-5 left-4 h-7 w-auto drop-shadow"
+            />
+          )}
+          {!slide.logoUrl && slide.caption && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-5 pt-10">
               <p className="text-sm font-medium text-white drop-shadow">
                 {slide.caption}
