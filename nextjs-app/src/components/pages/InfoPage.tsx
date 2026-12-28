@@ -69,7 +69,7 @@ function favoriteGameSlide(
     videoUrl: "/games/valorant.mp4",
     posterUrl: "/games/valorant-poster.webp",
     logoUrl: "/games/valorant-logo.webp",
-    durationSec: 20,
+    durationSec: 19.8,
     caption: "Valorant",
   };
 }
