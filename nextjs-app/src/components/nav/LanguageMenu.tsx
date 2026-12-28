@@ -10,7 +10,7 @@ import { LOCALE_NAMES, LOCALES } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 
 /**
- * Choix de la langue des pages projet : une icône qui ouvre, au clic, une carte
+ * Choix de la langue, sur les pages projet uniquement : une icône qui ouvre, au clic, une carte
  * au-dessus d'elle. La carte reprend l'ActionBar : même surface, et la langue
  * active dans la même pastille que la page active, sans l'inclinaison.
  */

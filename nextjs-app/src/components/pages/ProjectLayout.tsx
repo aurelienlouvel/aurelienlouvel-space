@@ -19,8 +19,11 @@ import { PageShell } from "@/components/layout/PageShell";
  */
 export default function ProjectLayout({
   children,
+  lang,
 }: {
   children: React.ReactNode;
+  /** Langue de l'article, quand ce n'est pas celle du site. */
+  lang?: string;
 }) {
   return (
     <ViewTransition
@@ -28,7 +31,7 @@ export default function ProjectLayout({
       exit={{ "nav-back": "view-transition-exit-back", default: "none" }}
       default="none"
     >
-      <PageShell restore="top">
+      <PageShell restore="top" lang={lang}>
         <div className="fixed top-5 right-5 z-10 flex gap-2 sm:top-10 sm:right-10">
           <CopyLinkButton />
           <CloseProjectButton />
