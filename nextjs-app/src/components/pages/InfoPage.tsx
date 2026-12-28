@@ -1,5 +1,4 @@
 import { ViewTransition } from "react";
-import { formatDate, formatDateTime } from "@/lib/date-utils";
 import { groupByOrganisation } from "@/lib/group-by-organisation";
 import { client } from "@/sanity/client";
 import {
@@ -30,7 +29,7 @@ import {
   getGitHubContributions,
   getLetterboxdEntries,
   getMapData,
-  getStravaActivities,
+  getLatestStravaActivity,
 } from "@/lib/info-fetchers";
 import { PageShell } from "@/components/layout/PageShell";
 import { SideProjectRow, TimelineRow } from "@/components/blocks/TimelineRow";
@@ -181,23 +180,11 @@ async function resolveStorySlide(
       };
     }
     case "storyStrava": {
-      const activities = await getStravaActivities(story.shareUrl);
       return {
         type: "strava",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: activities.map((activity) => ({
-          activityName: activity.activityName ?? null,
-          activityType: activity.activityType ?? null,
-          speedKmh: activity.speedKmh ?? null,
-          distanceKm: activity.distanceKm ?? null,
-          durationSec: activity.durationSec ?? null,
-          bpm: activity.bpm ?? null,
-          elevationM: activity.elevationM ?? null,
-          date: activity.date ? formatDateTime(activity.date, locale) : null,
-          path: activity.path ?? [],
-          city: activity.city ?? null,
-        })),
+        activity: await getLatestStravaActivity(story.shareUrl),
       };
     }
     case "storyAppleMaps": {
@@ -216,7 +203,7 @@ async function resolveStorySlide(
     }
     case "storyGithub": {
       const [commit, contributions] = await Promise.all([
-        getLatestCommit(story.username, locale),
+        getLatestCommit(story.username),
         getGitHubContributions(story.username),
       ]);
       return {
@@ -225,7 +212,6 @@ async function resolveStorySlide(
         icon: story.icon,
         repo: commit?.repo ?? null,
         message: commit?.message ?? null,
-        date: commit?.date ?? null,
         contributions: contributions?.days ?? null,
         totalContributions: contributions?.total ?? null,
         url: story.username ? `https://github.com/${story.username}` : null,
@@ -262,19 +248,11 @@ async function resolveStorySlide(
       };
     }
     case "storyLetterboxd": {
-      const entries = await getLetterboxdEntries(story.username);
       return {
         type: "letterboxd",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: entries.map((entry) => ({
-          filmTitle: entry.filmTitle ?? null,
-          filmYear: entry.filmYear ?? null,
-          date: entry.watchedDate ? formatDate(entry.watchedDate, locale) : null,
-          rating: entry.rating ?? null,
-          posterUrl: entry.posterUrl ?? null,
-          filmUrl: entry.filmUrl ?? null,
-        })),
+        films: await getLetterboxdEntries(story.username),
       };
     }
     case "storyBgg":
