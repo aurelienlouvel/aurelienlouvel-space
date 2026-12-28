@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import LocomotiveScroll from "locomotive-scroll";
+import { stripLocale } from "@/i18n/locale";
 import { registerScroll, unregisterScroll } from "@/lib/scroll";
 
 // /work et /work/* gèrent leur scroll via <PageShell> (container fixe).
@@ -14,7 +15,7 @@ const isShellRoute = (p: string) => p === "/work" || p.startsWith("/work/");
  * ici on ne fait rien (sinon deux Lenis en conflit).
  */
 export function ScrollInit() {
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
 
   useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";

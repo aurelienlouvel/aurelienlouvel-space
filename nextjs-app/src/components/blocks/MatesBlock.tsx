@@ -13,6 +13,9 @@ const SPRING = {
   damping: 26,
 } as const;
 
+// Au survol, la carte se redresse et grossit à peine : au-delà, l'effet fait cartoon.
+const HOVER_SCALE = 1.1;
+
 // Deterministic rotation from Sanity _key — same value across all pages/reloads
 function seededRotation(key: string): number {
   let h = 0;
@@ -24,11 +27,10 @@ function seededRotation(key: string): number {
 
 /**
  * `size` : « md » (page projet) ou « lg » (panneau de /play), des cartes plus grandes.
- * Au survol, la carte grossit jusqu'à la même taille dans les deux cas.
  */
 const SIZES = {
-  md: { avatar: "!h-12 rounded-lg after:rounded-lg", corner: "rounded-lg", hoverScale: 1.6 },
-  lg: { avatar: "!h-16 !w-11 rounded-xl after:rounded-xl", corner: "rounded-xl", hoverScale: 1.25 },
+  md: { avatar: "!h-12 rounded-lg after:rounded-lg", corner: "rounded-lg" },
+  lg: { avatar: "!h-16 !w-11 rounded-xl after:rounded-xl", corner: "rounded-xl" },
 } as const;
 
 export function MatesBlock({ mates, size = "md" }: { mates: Mate[]; size?: keyof typeof SIZES }) {
@@ -67,7 +69,7 @@ export function MatesBlock({ mates, size = "md" }: { mates: Mate[]; size?: keyof
             <motion.div
               animate={{
                 rotate: isHovered ? 0 : baseRotation,
-                scale: isHovered ? sz.hoverScale : 1,
+                scale: isHovered ? HOVER_SCALE : 1,
               }}
               transition={SPRING}
               className="cursor-pointer [filter:drop-shadow(0_1px_4px_rgb(0_0_0/0.08))]"
@@ -88,7 +90,7 @@ export function MatesBlock({ mates, size = "md" }: { mates: Mate[]; size?: keyof
             <AnimatePresence>
               {isHovered && (
                 <motion.div
-                  className="pointer-events-none absolute top-full left-1/2 mt-5 flex -translate-x-1/2 flex-col items-center gap-1.5"
+                  className="pointer-events-none absolute top-full left-1/2 mt-3 flex -translate-x-1/2 flex-col items-center gap-1.5"
                   style={{ transformOrigin: "50% calc(0% - 32px)" }}
                   initial={{
                     opacity: 0,

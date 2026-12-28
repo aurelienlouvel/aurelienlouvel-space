@@ -2,7 +2,7 @@
 
 import { useState, useRef, useLayoutEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   MessageMultiple02Icon,
@@ -11,15 +11,18 @@ import {
 } from "@hugeicons/core-free-icons";
 import { motion, AnimatePresence, useMotionValue, animate } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
-import { markWorkReturn } from "@/lib/scroll";
+import { useCloseProject } from "@/lib/use-close-project";
+import { useMessages } from "@/i18n/LocaleContext";
+import { stripLocale } from "@/i18n/locale";
+import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
 import posthog from "posthog-js";
 
 const NAV_LINKS = [
-  { href: "/work", label: "work" },
-  { href: "/play", label: "play" },
-  { href: "/info", label: "info" },
+  { path: "/work", label: "work" },
+  { path: "/play", label: "play" },
+  { path: "/info", label: "info" },
 ] as const;
 
 const NAV_PILL_LAYOUT_ID = "action-bar-nav-pill";
@@ -34,16 +37,6 @@ const sep = (
   <span className="mx-3 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
 );
 
-const TOAST_COLORS = [
-  { bg: "bg-sky-50", text: "text-sky-500" },
-  { bg: "bg-violet-50", text: "text-violet-500" },
-  { bg: "bg-rose-50", text: "text-rose-500" },
-  { bg: "bg-amber-50", text: "text-amber-500" },
-  { bg: "bg-emerald-50", text: "text-emerald-500" },
-  { bg: "bg-pink-50", text: "text-pink-500" },
-  { bg: "bg-indigo-50", text: "text-indigo-500" },
-] as const;
-
 type ToastState = {
   id: number;
   color: (typeof TOAST_COLORS)[number];
@@ -51,11 +44,11 @@ type ToastState = {
 };
 
 function NavLink({
-  href,
+  path,
   label,
   isActive,
 }: {
-  href: string;
+  path: string;
   label: string;
   isActive: boolean;
 }) {
@@ -66,10 +59,10 @@ function NavLink({
 
   return (
     <Link
-      href={href}
+      href={path}
       onMouseEnter={() => {
         setHovered(true);
-        if (href === "/play") setHoverKey((k) => k + 1);
+        if (path === "/play") setHoverKey((k) => k + 1);
       }}
       onMouseLeave={() => setHovered(false)}
       className={cn(
@@ -87,7 +80,7 @@ function NavLink({
           transition={NAV_PILL_TRANSITION}
         />
       )}
-      {href === "/play" && <PlayPillPixels active={isActive} hoverKey={hoverKey} />}
+      {path === "/play" && <PlayPillPixels active={isActive} hoverKey={hoverKey} />}
       <span className="relative z-10 inline-grid text-center">
         <span
           aria-hidden="true"
@@ -111,8 +104,9 @@ function NavLink({
 }
 
 export function ActionBar() {
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = stripLocale(usePathname());
+  const t = useMessages().nav;
+  const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
 
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -189,6 +183,7 @@ export function ActionBar() {
       <div className="pointer-events-auto">
         <motion.div
           ref={barRef}
+          data-action-bar
           style={{ width: widthMv }}
           className="relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl"
         >
@@ -226,13 +221,13 @@ export function ActionBar() {
 
               {sep}
 
-              <nav className="flex items-center" aria-label="Main">
-                {NAV_LINKS.map(({ href, label }) => (
+              <nav className="flex items-center" aria-label={t.label}>
+                {NAV_LINKS.map(({ path, label }) => (
                   <NavLink
-                    key={href}
-                    href={href}
-                    label={label}
-                    isActive={pathname.startsWith(href)}
+                    key={path}
+                    path={path}
+                    label={t[label]}
+                    isActive={pathname.startsWith(path)}
                   />
                 ))}
               </nav>
@@ -247,8 +242,7 @@ export function ActionBar() {
                         key={toast.id}
                         className={cn(
                           "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs",
-                          toast.color.bg,
-                          toast.color.text,
+                          toast.color,
                         )}
                         initial={{ opacity: 0, y: 40, rotate: toast.rotate }}
                         animate={{ opacity: 1, y: -8, rotate: toast.rotate }}
@@ -265,7 +259,7 @@ export function ActionBar() {
                           damping: 28,
                         }}
                       >
-                        email copied ;)
+                        {t.copied}
                       </motion.span>
                     )}
                   </AnimatePresence>
@@ -283,7 +277,7 @@ export function ActionBar() {
                       size={15}
                       strokeWidth={2}
                     />
-                    let&apos;s chat
+                    {t.contact}
                   </motion.button>
                 </div>
               </div>
@@ -296,13 +290,9 @@ export function ActionBar() {
                     projectData.onBack();
                     return;
                   }
-                  markWorkReturn();
-                  router.push("/work", {
-                    scroll: false,
-                    transitionTypes: ["nav-back"],
-                  });
+                  closeProject();
                 }}
-                aria-label="Go back"
+                aria-label={t.back}
                 className="flex h-10 w-12 shrink-0 items-center justify-center rounded-[14px] bg-zinc-50 text-zinc-600 cursor-pointer"
                 whileHover={{ scale: 0.93 }}
                 whileTap={{ scale: 0.87 }}
@@ -343,7 +333,7 @@ export function ActionBar() {
                       size={15}
                       strokeWidth={2}
                     />
-                    visit
+                    {t.visit}
                   </motion.a>
                 </>
               )}

@@ -9,10 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocale, useMessages } from "@/i18n/LocaleContext";
+import { INTL_LOCALES, type Locale } from "@/i18n/locale";
 import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Icon } from "@/components/primitives/Icon";
+import { StoryIcon } from "./StoryIcon";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -46,6 +48,22 @@ import {
   ZapIcon,
 } from "@hugeicons/core-free-icons";
 
+export type BoardGame = {
+  name: string;
+  imageUrl: string;
+  /** Width / height of the box itself, once cut out of its photo. */
+  aspect: number;
+  /** For a photo with a background: where the box sits in it. */
+  cutout?: {
+    /** Photo width and offsets, in % of the box's own width / height. */
+    width: number;
+    left: number;
+    top: number;
+    /** Outline of the box in the photo. */
+    clipPath: string;
+  };
+};
+
 export type StorySlide =
   | {
       type: "photo";
@@ -58,6 +76,13 @@ export type StorySlide =
   | {
       type: "video";
       videoUrl: string | null;
+      posterUrl?: string | null;
+      // Wordmark shown at the bottom instead of the caption, which becomes its
+      // alt text. The video's edges are blurred in the file itself (cheaper than a
+      // backdrop blur over a playing video); the card darkens them.
+      logoUrl?: string | null;
+      // Seconds the card stays up, when it should last as long as its video.
+      durationSec?: number;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -149,16 +174,10 @@ export type StorySlide =
       }[];
     }
   | {
-      type: "bgg";
+      type: "boardGames";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
-        gameName: string | null;
-        yearPublished: string | null;
-        rating: number | null;
-        imageUrl: string | null;
-        gameUrl: string | null;
-      }[];
+      games: BoardGame[];
     }
   | {
       type: "favorites";
@@ -195,8 +214,17 @@ const MAPBOX_STYLE =
   process.env.NEXT_PUBLIC_MAPBOX_STYLE ??
   "mapbox://styles/aurelien-louvel/cmquvfo9v001v01qqgqp8685a";
 const MAP_ZOOM = 10;
-// Centre fixe sur Paris, légèrement décalé à droite
-const PARIS_CENTER: [number, number] = [2.37, 48.859];
+// Centre fixe sur Paris, légèrement décalé à droite, et vers le sud pour que la
+// ville reste au milieu de la zone visible, au-dessus du bandeau d'infos.
+const PARIS_CENTER: [number, number] = [2.37, 48.85];
+// Retouches du style Mapbox pour une carte lue à 250 px de large : un sol assez
+// soutenu pour que les rues blanches s'y détachent, une Seine et des parcs francs.
+const MAP_COLORS = {
+  land: "#e9e7e1",
+  road: "#ffffff",
+  water: "#8cc4f2",
+  green: "#b5dfa3",
+};
 
 function formatPace(speedKmh: number): string {
   const pace = 60 / speedKmh;
@@ -214,6 +242,14 @@ function formatDuration(totalSec: number | null): string {
   const ss = s.toString().padStart(2, "0");
   if (h > 0) return `${h}h ${m}m ${ss}s`;
   return `${m}m ${ss}s`;
+}
+
+function formatKm(km: number, locale: Locale): string {
+  return km.toLocaleString(INTL_LOCALES[locale], {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
 }
 
 function getActivityIcon(type: string | null) {
@@ -276,6 +312,7 @@ function LocationCard({
 }: {
   slide: Extract<StorySlide, { type: "location" }>;
 }) {
+  const t = useMessages().stories;
   const [now, setNow] = useState(() => new Date());
   const [pinPos, setPinPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -295,7 +332,12 @@ function LocationCard({
   }).format(now);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#e8e8e8]">
+    // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
+    <div
+      data-story-tone="light"
+      className="relative h-full w-full overflow-hidden text-zinc-900"
+      style={{ backgroundColor: MAP_COLORS.land }}
+    >
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
         lat={slide.lat}
@@ -303,14 +345,11 @@ function LocationCard({
         onPinPosition={setPinPos}
       />
 
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/60 to-transparent" />
-
       {/* Pin exactement à l'adresse selon map.project() */}
       {pinPos && (
         <span
           className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-          style={{ left: pinPos.x, top: pinPos.y }}
+          style={{ left: `${pinPos.x}%`, top: `${pinPos.y}%` }}
         >
           <span className="absolute h-10 w-10 animate-slow-ping rounded-full bg-[#007AFF]/25" />
           <span className="relative block h-4 w-4 rounded-full bg-[#007AFF] shadow-lg ring-[3px] ring-white" />
@@ -318,35 +357,33 @@ function LocationCard({
       )}
 
       {/* Top bar */}
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-        <Icon name={slide.icon} fallback={MapPinpoint01Icon} size={15} strokeWidth={2} />
-        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Location"}
+      <div className="absolute left-2.5 top-2.5 flex h-7 items-center gap-1.5 rounded-full bg-white/95 px-2.5 shadow-sm">
+        <StoryIcon name={slide.icon} fallback={MapPinpoint01Icon} />
+        <span className="text-xs font-medium uppercase tracking-wide">
+          {slide.cardTitle || t.location}
         </span>
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-0 left-0 p-4 pb-5">
+      <div className="absolute inset-x-2.5 bottom-2.5 rounded-[20px] bg-white/95 px-4 py-3 shadow-sm">
+        {slide.label && (
+          <p className="text-lg font-semibold leading-tight">{slide.label}</p>
+        )}
         <div
-          className="flex items-center gap-1 text-white/75 drop-shadow"
+          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600"
           suppressHydrationWarning
         >
           <HugeiconsIcon
             icon={getWeatherIcon(slide.weatherCode)}
-            size={12}
+            size={14}
             strokeWidth={2}
           />
           {slide.temperature != null && (
-            <span className="text-xs">{Math.round(slide.temperature)}°</span>
+            <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-white/40">·</span>
-          <span className="text-xs">{timeStr}</span>
+          <span className="px-0.5 text-zinc-400">·</span>
+          <span>{timeStr}</span>
         </div>
-        {slide.label && (
-          <p className="mt-0.5 text-lg font-semibold leading-tight text-white drop-shadow">
-            {slide.label}
-          </p>
-        )}
       </div>
     </div>
   );
@@ -362,6 +399,7 @@ function MapboxBackground({
 }: {
   lat: number;
   lon: number;
+  /** Position du pin, en % de la carte. */
   onPinPosition?: (pos: { x: number; y: number }) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -397,11 +435,30 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
+      map.on("style.load", () => {
+        if (!map || cancelled) return;
+        for (const { id, type } of map.getStyle().layers) {
+          // Pas de noms de villes : « Paris » double le bandeau, les autres
+          // sont coupés par le bord.
+          if (type === "symbol") map.setLayoutProperty(id, "visibility", "none");
+          else if (id === "land") map.setPaintProperty(id, "background-color", MAP_COLORS.land);
+          else if (id === "road-simple") map.setPaintProperty(id, "line-color", MAP_COLORS.road);
+          else if (id === "water") map.setPaintProperty(id, "fill-color", MAP_COLORS.water);
+          else if (id === "waterway") map.setPaintProperty(id, "line-color", MAP_COLORS.water);
+          else if (id === "landuse" || id === "national-park")
+            map.setPaintProperty(id, "fill-color", MAP_COLORS.green);
+        }
+      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
+        // En % de la taille que Mapbox a mesurée, pas de celle de la carte.
+        const { width, height } = map.getCanvas().style;
         const point = map.project([lon, lat]);
-        onPinPositionRef.current?.({ x: point.x, y: point.y });
+        onPinPositionRef.current?.({
+          x: (point.x / parseFloat(width)) * 100,
+          y: (point.y / parseFloat(height)) * 100,
+        });
       });
     });
 
@@ -417,7 +474,15 @@ function MapboxBackground({
     );
   }
 
-  return <div ref={ref} className="absolute inset-0 h-full w-full" />;
+  // La carte se crée pendant que la story est inclinée derrière la pile : Mapbox
+  // mesure alors un canvas trop petit ou trop grand de quelques %, qui laissait
+  // une bande grise à droite et en bas. On l'étire donc au cadre.
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
+    />
+  );
 }
 
 // ─── Music card ──────────────────────────────────────────────────────────
@@ -518,6 +583,7 @@ function MusicCard({
   round?: number;
   onPlayingChange?: (playing: boolean) => void;
 }) {
+  const t = useMessages().stories;
   const [playing, setPlaying] = useState(false);
   const [audioProgress, setAudioProgress] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -764,9 +830,9 @@ function MusicCard({
       <div className="relative flex h-full flex-col text-white">
         {/* Top row */}
         <div className="flex items-center gap-1.5 p-4">
-          <Icon name={slide.icon} fallback={MusicNote01Icon} size={18} strokeWidth={2} />
+          <StoryIcon name={slide.icon} fallback={MusicNote01Icon} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || "Music"}
+            {slide.cardTitle || t.music}
           </span>
         </div>
 
@@ -803,8 +869,8 @@ function MusicCard({
                 {variant.trackName}
                 {variant.explicit && (
                   <span
-                    aria-label="Explicit"
-                    title="Explicit"
+                    aria-label={t.explicit}
+                    title={t.explicit}
                     className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
                   >
                     E
@@ -822,7 +888,7 @@ function MusicCard({
               <button
                 type="button"
                 onClick={goPrev}
-                aria-label="Previous track"
+                aria-label={t.previousTrack}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition-opacity hover:opacity-80"
               >
                 <HugeiconsIcon icon={Backward02Icon} size={14} strokeWidth={2} />
@@ -883,7 +949,7 @@ function MusicCard({
               <button
                 type="button"
                 onClick={goNext}
-                aria-label="Next track"
+                aria-label={t.nextTrack}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm transition-opacity hover:opacity-80"
               >
                 <HugeiconsIcon icon={Forward02Icon} size={14} strokeWidth={2} />
@@ -946,6 +1012,7 @@ function LetterboxdCard({
   slide: Extract<StorySlide, { type: "letterboxd" }>;
   round?: number;
 }) {
+  const t = useMessages().stories;
   // Last 3 watched films were picked once server-side; each full loop
   // through the story stack ("round") shows the next one.
   const variant =
@@ -971,9 +1038,9 @@ function LetterboxdCard({
 
       <div className="relative flex h-full flex-col text-white">
         <div className="flex items-center gap-1.5 p-4">
-          <Icon name={slide.icon} fallback={FilmIcon} size={16} strokeWidth={2} />
+          <StoryIcon name={slide.icon} fallback={FilmIcon} />
           <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || "Movies"}
+            {slide.cardTitle || t.movies}
           </span>
         </div>
 
@@ -1005,124 +1072,73 @@ function LetterboxdCard({
   );
 }
 
-// ─── BoardGameGeek card ─────────────────────────────────────────────────────
+// ─── Board games card ───────────────────────────────────────────────────────
 
-type BggSlot = {
-  left: number;
-  top: number;
-  size: number;
-  rotate: number;
-  zIndex: number;
-};
-
-// Fixed "pentagon-ish" layout for the top 5 games: #1 sits roughly center
-// (biggest), #2/#3 above it, #4/#5 below — each tile's rotation and offset
-// is hand-varied instead of neatly mirrored, so the stack reads more like a
-// loosely scattered pile of stickers than a rigid, symmetric grid.
-//   2   3
-//     1
-//   4   5
-// Still a fixed array, not Math.random() — same slots every render, so
-// there's no seeded-then-reroll dance needed to keep SSR and the first
-// client paint pixel-identical.
-const BGG_SLOTS: BggSlot[] = [
-  { left: 27, top: 37, size: 46, rotate: 3, zIndex: 3 }, // #1
-  { left: 10, top: 17, size: 28, rotate: 6, zIndex: 1 }, // #2
-  { left: 61, top: 23, size: 34, rotate: -2, zIndex: 1 }, // #3
-  { left: 12, top: 60, size: 28, rotate: -7, zIndex: 2 }, // #4
-  { left: 54, top: 64, size: 32, rotate: 5, zIndex: 2 }, // #5
+// Favorite up front, bottom right; the second one behind it, on its left.
+// Fixed, not Math.random(), so SSR and the first client paint agree.
+const BOARD_GAME_SLOTS = [
+  { left: 47, top: 33, width: 46, rotate: 5, zIndex: 2 },
+  { left: 8, top: 20, width: 44, rotate: -6, zIndex: 1 },
 ];
 
-// Same pop-in as the "play" tab's letters in the ActionBar (see
-// ScrambleText's ENTER_TRANSITION): scale up from nothing with a springy
-// "backOut" overshoot, staggered one after another. Held off by a beat
-// (BGG_BASE_DELAY) after the card lands up front, so the stagger reads as
-// its own follow-up flourish instead of fighting the card's own spring-in.
-const BGG_ENTER_TRANSITION = { duration: 0.3, ease: "backOut" } as const;
-const BGG_STAGGER = 0.08;
-const BGG_BASE_DELAY = 0.1;
+// Blue-black, slightly lit behind the boxes.
+const BOARD_GAMES_BACKGROUND =
+  "radial-gradient(110% 90% at 60% 35%, #13203f 0%, #0a1122 55%, #05080f 100%)";
 
-// Precomputed once, at module scope — not per render — so Framer Motion
-// always gets back the exact same `variants`/`transition` object for a given
-// slot instead of a fresh one every 100ms, which used to read as a retarget
-// mid-transition and stutter the stagger.
-const BGG_TILE_MOTION = BGG_SLOTS.map((slot, i) => ({
-  variants: {
-    hidden: { opacity: 0, scale: 0, rotate: 0 },
-    shown: { opacity: 1, scale: 1, rotate: slot.rotate },
-  },
-  transition: {
-    ...BGG_ENTER_TRANSITION,
-    delay: BGG_BASE_DELAY + i * BGG_STAGGER,
-  },
-}));
-
-// Podium collage of cover photos only (see StorySlide's "bgg" variant,
-// already rank-ordered by getBggEntries) — no names/ranks printed, just the
-// top 5 games' box art as stickers: each cover at its own natural aspect
-// ratio, borderless, with just a light shadow for a bit of lift (trying it
-// without the white sticker border — easy to bring back if it doesn't
-// work). The covers only pop in — staggered #1 → #5 — the moment this card
-// actually becomes the one on display; while it's waiting behind another
-// card they stay hidden, so the reveal is never missed off-screen.
-//
-// memo'd because `slide`/`isFront` are its only props and both stay
-// referentially stable for as long as this story is on screen (see
-// StoryStack's slideCache and its use() call) — without this, StoryStack's
-// 100ms countdown-ring tick re-renders this whole tile tree 10 times a
-// second for the entire ~12s the card is showing, not just during the ~1s
-// pop-in.
-const BggCard = memo(function BggCard({
+// The favorite games' boxes as stickers, no names printed and no entrance
+// animation. memo'd so StoryStack's 100ms countdown tick doesn't re-render it.
+const BoardGamesCard = memo(function BoardGamesCard({
   slide,
-  isFront = true,
 }: {
-  slide: Extract<StorySlide, { type: "bgg" }>;
-  isFront?: boolean;
+  slide: Extract<StorySlide, { type: "boardGames" }>;
 }) {
-  // slide.variants is already sorted #1..#N (see getBggEntries) — position i
-  // here IS rank i + 1, so it maps straight onto BGG_SLOTS below.
-  const images = slide.variants
-    .map((game) => game.imageUrl)
-    .filter((url): url is string => !!url)
-    .slice(0, BGG_SLOTS.length);
-
-  if (images.length === 0) {
-    return <PlaceholderSlide />;
-  }
-
+  const t = useMessages().stories;
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
-      {images.map((url, i) => {
-        const slot = BGG_SLOTS[i];
-        const motionProps = BGG_TILE_MOTION[i];
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ background: BOARD_GAMES_BACKGROUND }}
+    >
+      {slide.games.slice(0, BOARD_GAME_SLOTS.length).map((game, i) => {
+        const slot = BOARD_GAME_SLOTS[i];
+        const { cutout } = game;
         return (
-          <motion.div
-            key={url}
-            className="absolute overflow-hidden rounded-lg shadow-md"
+          <div
+            key={game.name}
+            className="absolute drop-shadow-xl"
             style={{
               left: `${slot.left}%`,
               top: `${slot.top}%`,
-              width: `${slot.size}%`,
+              width: `${slot.width}%`,
+              aspectRatio: game.aspect,
+              rotate: `${slot.rotate}deg`,
               zIndex: slot.zIndex,
             }}
-            initial="hidden"
-            animate={isFront ? "shown" : "hidden"}
-            variants={motionProps.variants}
-            transition={motionProps.transition}
           >
-            {/* No object-cover crop — height is left to `auto` so each
-                cover keeps its own natural aspect ratio instead of being
-                forced square. */}
-            <motion.img src={url} alt="" className="block h-auto w-full" />
-          </motion.div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={game.imageUrl}
+              alt={game.name}
+              referrerPolicy="no-referrer"
+              className="absolute h-auto max-w-none"
+              style={
+                cutout
+                  ? {
+                      width: `${cutout.width}%`,
+                      left: `${cutout.left}%`,
+                      top: `${cutout.top}%`,
+                      clipPath: cutout.clipPath,
+                    }
+                  : { width: "100%", left: 0, top: 0 }
+              }
+            />
+          </div>
         );
       })}
 
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-        <Icon name={slide.icon} fallback={Cards02Icon} size={16} strokeWidth={2} />
+      <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 text-white drop-shadow">
+        <StoryIcon name={slide.icon} fallback={Cards02Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Top Board Games"}
+          {slide.cardTitle || t.boardGames}
         </span>
       </div>
     </div>
@@ -1164,40 +1180,19 @@ const GAME_SLOTS: Record<number, GameSlot[]> = {
   ],
 };
 
-// Same springy, staggered pop-in as the board games card, landing on each
-// icon's tilt, and only once the card is up front, so the reveal never
-// plays off-screen.
-const GAME_ICON_MOTION = Object.fromEntries(
-  Object.entries(GAME_SLOTS).map(([count, slots]) => [
-    count,
-    slots.map((slot, i) => ({
-      variants: {
-        hidden: { opacity: 0, scale: 0, rotate: 0 },
-        shown: { opacity: 1, scale: 1, rotate: slot.rotate },
-      },
-      transition: {
-        ...BGG_ENTER_TRANSITION,
-        delay: BGG_BASE_DELAY + i * BGG_STAGGER,
-      },
-    })),
-  ]),
-);
-
-// memo'd for the same reason as BggCard: StoryStack's 100ms countdown tick
+// memo'd for the same reason as BoardGamesCard: StoryStack's 100ms countdown tick
 // would otherwise re-render the icons ten times a second.
 const VideoGamesCard = memo(function VideoGamesCard({
   slide,
-  isFront = true,
 }: {
   slide: Extract<StorySlide, { type: "videoGames" }>;
-  isFront?: boolean;
 }) {
+  const t = useMessages().stories;
   const games = slide.games.filter((game) => game.name).slice(0, 4);
   if (games.length === 0) {
     return <PlaceholderSlide />;
   }
   const slots = GAME_SLOTS[games.length];
-  const motions = GAME_ICON_MOTION[games.length];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-stone-900 text-white">
@@ -1215,7 +1210,7 @@ const VideoGamesCard = memo(function VideoGamesCard({
       {games.map((game, i) => {
         const slot = slots[i];
         return (
-          <motion.div
+          <div
             key={`${game.name}-${i}`}
             className="absolute flex flex-col items-center gap-2"
             style={{
@@ -1223,11 +1218,8 @@ const VideoGamesCard = memo(function VideoGamesCard({
               top: `${slot.top}%`,
               width: `${slot.width}%`,
               zIndex: slot.zIndex,
+              rotate: `${slot.rotate}deg`,
             }}
-            initial="hidden"
-            animate={isFront ? "shown" : "hidden"}
-            variants={motions[i].variants}
-            transition={motions[i].transition}
           >
             <div
               className="aspect-square w-full overflow-hidden rounded-[22%] shadow-xl ring-1 ring-white/10"
@@ -1249,14 +1241,14 @@ const VideoGamesCard = memo(function VideoGamesCard({
             <span className="text-center text-base font-semibold leading-tight drop-shadow">
               {game.name}
             </span>
-          </motion.div>
+          </div>
         );
       })}
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 drop-shadow">
-        <Icon name={slide.icon} fallback={GameController03Icon} size={16} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={GameController03Icon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "fav video games"}
+          {slide.cardTitle || t.videoGames}
         </span>
       </div>
     </div>
@@ -1286,15 +1278,16 @@ function FactCard({
 }: {
   slide: Extract<StorySlide, { type: "fact" }>;
 }) {
+  const t = useMessages().stories;
   if (!slide.value) {
     return <PlaceholderSlide />;
   }
 
   const topBar = (
     <>
-      {slide.icon && <Icon name={slide.icon} size={18} strokeWidth={2} />}
+      {slide.icon && <StoryIcon name={slide.icon} />}
       <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-        {slide.label ?? "Fact"}
+        {slide.label ?? t.fact}
       </span>
     </>
   );
@@ -1510,6 +1503,8 @@ function StravaCard({
   slide: Extract<StorySlide, { type: "strava" }>;
   round?: number;
 }) {
+  const t = useMessages().stories;
+  const locale = useLocale();
   // Last 3 activities were picked once server-side; each full loop through
   // the story stack ("round") shows the next one.
   const variant =
@@ -1556,9 +1551,9 @@ function StravaCard({
 
       {/* Top bar: label only */}
       <div className="relative flex items-center gap-1.5 p-4">
-        <Icon name={slide.icon} fallback={WorkoutRunIcon} size={16} strokeWidth={2} />
+        <StoryIcon name={slide.icon} fallback={WorkoutRunIcon} />
         <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-          {slide.cardTitle || "Activity"}
+          {slide.cardTitle || t.activity}
         </span>
       </div>
 
@@ -1574,7 +1569,7 @@ function StravaCard({
             />
             <p className="text-2xl font-bold leading-none">
               {variant?.distanceKm != null
-                ? `${variant.distanceKm.toFixed(1)} km`
+                ? `${formatKm(variant.distanceKm, locale)} km`
                 : "—"}
             </p>
           </div>
@@ -1618,7 +1613,7 @@ function StravaCard({
               className="shrink-0 text-white/60"
             />
             <p className="text-md font-bold leading-tight">
-              {variant?.activityName ?? "Latest activity"}
+              {variant?.activityName ?? t.latestActivity}
             </p>
           </div>
           {(variant?.date ?? variant?.city) && (
@@ -1638,6 +1633,45 @@ function StravaCard({
 
 // ─── Slide content dispatcher ──────────────────────────────────────────────────
 
+// Muted looping video. When `playing` is false it waits on its first frame, so a
+// card timed on its video always starts it from the beginning once up front.
+function StoryVideo({
+  src,
+  poster,
+  playing,
+}: {
+  src: string;
+  poster?: string | null;
+  playing: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (playing) {
+      // Rejected when the browser blocks autoplay: the poster stays up.
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+      video.currentTime = 0;
+    }
+  }, [playing]);
+
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster ?? undefined}
+      className="h-full w-full object-cover"
+      autoPlay={playing}
+      preload="auto"
+      muted
+      loop
+      playsInline
+    />
+  );
+}
+
 export function SlideContent({
   slide,
   round,
@@ -1649,6 +1683,7 @@ export function SlideContent({
   onMusicPlaying?: (playing: boolean) => void;
   isFront?: boolean;
 }) {
+  const t = useMessages().stories;
   switch (slide.type) {
     case "photo":
       if (!slide.imageUrl) return <PlaceholderSlide />;
@@ -1662,9 +1697,9 @@ export function SlideContent({
           />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-            <Icon name={slide.icon} fallback={Image02Icon} size={15} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={Image02Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Photo"}
+              {slide.cardTitle || t.photo}
             </span>
           </div>
           {slide.caption && (
@@ -1681,22 +1716,35 @@ export function SlideContent({
       if (!slide.videoUrl) return <PlaceholderSlide />;
       return (
         <div className="relative h-full w-full">
-          <video
+          <StoryVideo
             src={slide.videoUrl}
-            className="h-full w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
+            poster={slide.posterUrl}
+            playing={isFront || !slide.durationSec}
           />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          {slide.logoUrl ? (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(farthest-corner,transparent_45%,rgb(0_0_0/0.6))]" />
+              <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/50 to-transparent" />
+            </>
+          ) : (
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+          )}
           <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 text-white drop-shadow">
-            <Icon name={slide.icon} fallback={Video01Icon} size={15} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={Video01Icon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Video"}
+              {slide.cardTitle || t.video}
             </span>
           </div>
-          {slide.caption && (
+          {slide.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={slide.logoUrl}
+              alt={slide.caption ?? ""}
+              className="absolute bottom-5 left-4 h-4.5 w-auto drop-shadow"
+            />
+          )}
+          {!slide.logoUrl && slide.caption && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-5 pt-10">
               <p className="text-sm font-medium text-white drop-shadow">
                 {slide.caption}
@@ -1735,9 +1783,9 @@ export function SlideContent({
         <div className="relative flex h-full w-full flex-col bg-stone-900 text-white">
           {/* Top bar */}
           <div className="flex items-center gap-1.5 px-5 pt-5 pb-2">
-            <Icon name={slide.icon} fallback={GithubIcon} size={16} strokeWidth={2} />
+            <StoryIcon name={slide.icon} fallback={GithubIcon} />
             <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-              {slide.cardTitle || "Code"}
+              {slide.cardTitle || t.code}
             </span>
           </div>
 
@@ -1794,15 +1842,15 @@ export function SlideContent({
     }
 
     case "videoGames":
-      return <VideoGamesCard slide={slide} isFront={isFront} />;
+      return <VideoGamesCard slide={slide} />;
 
     case "letterboxd":
       return <LetterboxdCard slide={slide} round={round} />;
 
-    case "bgg":
-      return <BggCard slide={slide} isFront={isFront} />;
+    case "boardGames":
+      return <BoardGamesCard slide={slide} />;
 
     case "favorites":
-      return <FavoritesCard slide={slide} isFront={isFront} />;
+      return <FavoritesCard slide={slide} />;
   }
 }

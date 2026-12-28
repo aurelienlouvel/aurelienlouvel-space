@@ -33,9 +33,11 @@ const useIsoLayoutEffect =
 export function PageShell({
   children,
   restore,
+  lang,
 }: {
   children: React.ReactNode;
   restore?: "top" | "work";
+  lang?: string;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -62,7 +64,10 @@ export function PageShell({
     registerScroll(loco, wrapper);
 
     let raf = 0;
-    if (restore === "top") {
+    if (document.documentElement.dataset.languageSwap !== undefined) {
+      // Changement de langue : la lecture a déjà repris au même endroit.
+      jumpTo(wrapper.scrollTop);
+    } else if (restore === "top") {
       wrapper.scrollTop = 0;
       jumpToTop();
     } else if (restore === "work") {
@@ -100,6 +105,7 @@ export function PageShell({
   return (
     <div
       ref={wrapperRef}
+      lang={lang}
       className="page-shell fixed inset-0 overflow-y-auto overscroll-none bg-white"
     >
       <div ref={contentRef}>{children}</div>

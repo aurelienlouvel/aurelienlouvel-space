@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
+import { useMessages } from "@/i18n/LocaleContext";
 import { PlaceholderSlide, SlideContent, type StorySlide } from "./StoryCard";
 
 export type { StorySlide };
@@ -29,8 +30,8 @@ let savedStep = 0;
 // Remembers each story's last-resolved slide content, keyed by its index in
 // the stories array. InfoPage hands StoryStack a brand new promise per story
 // on every visit — including a client-side nav back from e.g. /work — so
-// without this, landing back on a slide whose story does real work (BGG,
-// Strava, GitHub, a Maps lookup...) means re-suspending on that fetch and
+// without this, landing back on a slide whose story does real work (Strava,
+// GitHub, a Maps lookup...) means re-suspending on that fetch and
 // staring at PlaceholderSlide's gray box again, sometimes for several
 // seconds. Slide 0 never showed this (a photo slide resolves with nothing to
 // await), which is why it only became visible once savedStep above started
@@ -85,14 +86,17 @@ function CountdownRing({ progress }: { progress: number }) {
   const circumference = 2 * Math.PI * r;
   const offset = circumference * (1 - Math.min(progress, 1));
   return (
-    <div className="pointer-events-none absolute right-4 top-4 z-30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">
+    // Blanc sur les cartes foncées ; foncé sur une pastille blanche quand la carte
+    // porte `data-story-tone="light"` (LocationCard).
+    <div className="pointer-events-none absolute right-2.5 top-2.5 z-30 flex size-7 items-center justify-center rounded-full text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:bg-white/95 group-has-data-[story-tone=light]/story:text-zinc-900 group-has-data-[story-tone=light]/story:shadow-sm group-has-data-[story-tone=light]/story:drop-shadow-none">
       <svg width="16" height="16" viewBox="0 0 16 16" className="-rotate-90">
         <circle
           cx="8"
           cy="8"
           r={r}
           fill="none"
-          stroke="rgba(255,255,255,0.4)"
+          stroke="currentColor"
+          strokeOpacity="0.4"
           strokeWidth="2"
         />
         <circle
@@ -100,7 +104,7 @@ function CountdownRing({ progress }: { progress: number }) {
           cy="8"
           r={r}
           fill="none"
-          stroke="white"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -123,12 +127,14 @@ function ResolvedSlide({
   storyIndex,
   round,
   onMusicPlaying,
+  onDuration,
   isFront = true,
 }: {
   promise: Promise<StorySlide>;
   storyIndex: number;
   round?: number;
   onMusicPlaying?: (playing: boolean) => void;
+  onDuration?: (seconds: number) => void;
   isFront?: boolean;
 }) {
   // A cached slide from earlier this session paints immediately, skipping
@@ -151,6 +157,12 @@ function ResolvedSlide({
     };
   }, [promise, storyIndex]);
 
+  // A video story can ask to stay up for its whole length.
+  const durationSec = (slide.type === "video" && slide.durationSec) || STORY_DURATION;
+  useEffect(() => {
+    onDuration?.(durationSec);
+  }, [onDuration, durationSec]);
+
   return (
     <SlideContent
       slide={slide}
@@ -166,9 +178,11 @@ export function StoryStack({
 }: {
   slidePromises: Promise<StorySlide>[];
 }) {
+  const t = useMessages().stories;
   const [step, setStep] = useState(savedStep);
   const [musicPaused, setMusicPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0); // ms
+  const [duration, setDuration] = useState(STORY_DURATION); // seconds, front card
   const [tabHidden, setTabHidden] = useState(false);
   // Slide count is known synchronously (it's just the promise array's
   // length) — unlike each slide's actual content, nothing here waits on any
@@ -181,6 +195,7 @@ export function StoryStack({
     setStep((s) => s + 1);
     setMusicPaused(false);
     setElapsed(0);
+    setDuration(STORY_DURATION);
   }, []);
 
   const handleKeyDown = useCallback(
@@ -227,15 +242,15 @@ export function StoryStack({
   // but this is a genuine reaction to the ticking timer crossing a threshold —
   // not a value derivable during render.
   useEffect(() => {
-    if (hasMultiple && elapsed >= STORY_DURATION * 1000) {
+    if (hasMultiple && elapsed >= duration * 1000) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       advance();
     }
-  }, [elapsed, hasMultiple, advance]);
+  }, [elapsed, duration, hasMultiple, advance]);
 
   if (total === 0) return null;
 
-  const progress = elapsed / (STORY_DURATION * 1000);
+  const progress = elapsed / (duration * 1000);
 
   if (!hasMultiple) {
     return (
@@ -275,10 +290,10 @@ export function StoryStack({
               exit="gone"
               role="button"
               tabIndex={0}
-              aria-label="Next story"
+              aria-label={t.next}
               onClick={advance}
               onKeyDown={handleKeyDown}
-              className="absolute inset-0 cursor-pointer overflow-hidden rounded-3xl shadow-md outline-none"
+              className="group/story absolute inset-0 cursor-pointer overflow-hidden rounded-3xl shadow-md outline-none"
             >
               <Suspense fallback={<PlaceholderSlide />}>
                 <ResolvedSlide
@@ -286,6 +301,7 @@ export function StoryStack({
                   storyIndex={slotStep % total}
                   round={Math.floor(slotStep / total)}
                   onMusicPlaying={isFront ? setMusicPaused : undefined}
+                  onDuration={isFront ? setDuration : undefined}
                   isFront={isFront}
                 />
               </Suspense>

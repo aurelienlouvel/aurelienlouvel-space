@@ -6,6 +6,7 @@ import type { ProjectListItem } from "@/sanity/queries";
 import { ProjectCard } from "./ProjectCard";
 import { WorkOutro } from "./WorkOutro";
 import { EASE_IN } from "@/lib/easings";
+import { isLanguageSwapping } from "@/lib/language-swap";
 import { peekWorkReturn, clearWorkReturn } from "@/lib/scroll";
 
 // ─── Layout helpers ───────────────────────────────────────────────────────────
@@ -32,6 +33,8 @@ type CardCustom = {
   col: number;
   row: number;
   numCols: number;
+  /** Déjà en place, sans intro (changement de langue). */
+  instant: boolean;
 };
 
 const norm = ({ i, n }: CardCustom) => (n > 1 ? i / (n - 1) : 0);
@@ -83,12 +86,14 @@ const cardVariants: Variants = {
     // Spring `bounce` : léger rebond CONSTANT quelle que soit la distance
     // (amplitude-indépendant) → robuste, settling propre, pas de lag de fin.
     // visualDuration = temps perçu pour atteindre la cible (un peu plus vif).
-    transition: {
-      type: "spring",
-      visualDuration: 0.4,
-      bounce: 0.32,
-      delay: delayIn(c),
-    },
+    transition: c.instant
+      ? { duration: 0 }
+      : {
+          type: "spring",
+          visualDuration: 0.4,
+          bounce: 0.32,
+          delay: delayIn(c),
+        },
   }),
   // Outro : vague qui descend vers le bas — inchangé.
   exit: (c: CardCustom) => ({
@@ -113,12 +118,19 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
   const [isReturning] = useState(() => peekWorkReturn());
 
   const [shown, setShown] = useState(isReturning);
+  // La page traduite prend la place de la même grille : pas d'intro non plus. Le
+  // serveur ne le sait pas, `data-animated-item` les montre en attendant.
+  const [instant, setInstant] = useState(false);
   useEffect(() => {
     if (isReturning) {
       clearWorkReturn();
       return;
     }
-    const id = requestAnimationFrame(() => setShown(true));
+    const swapping = isLanguageSwapping();
+    const id = requestAnimationFrame(() => {
+      setInstant(swapping);
+      setShown(true);
+    });
     return () => cancelAnimationFrame(id);
   }, [isReturning]);
   const animate = shown ? "visible" : "hidden";
@@ -134,7 +146,8 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
     <motion.div
       key={p._id}
       variants={cardVariants}
-      custom={{ i: globalIdx, n, col: colIdx, row: rowIdx, numCols }}
+      custom={{ i: globalIdx, n, col: colIdx, row: rowIdx, numCols, instant }}
+      data-animated-item
       initial={isReturning ? "visible" : "hidden"}
       animate={animate}
       exit="exit"

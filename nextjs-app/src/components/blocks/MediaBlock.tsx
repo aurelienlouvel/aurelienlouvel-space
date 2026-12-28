@@ -1,13 +1,17 @@
 "use client";
 
+import { useMessages } from "@/i18n/LocaleContext";
 import { useRef, useState, useEffect } from "react";
 import type { BlockMedia, MediaItem } from "@/sanity/queries";
 import { buildImageUrl, hotspotToObjectPosition } from "@/lib/sanity-image";
 import { Slider } from "@/components/ui/Slider";
 import { cn } from "@/lib/utils";
+import { MediaCarousel } from "@/components/blocks/MediaCarousel";
 
 // ─── Gap (px) ─────────────────────────────────────────────────────────────────
 const GAP = 16;
+/** En dessous de cette largeur de conteneur, les galeries s'empilent. */
+const STACK_BELOW = 560;
 
 // ─── Hook : largeur du container ──────────────────────────────────────────────
 function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
@@ -27,7 +31,7 @@ function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
 }
 
 // ─── Ratio natif (fallback 16/9 pour vidéos sans métadonnées) ─────────────────
-function nativeRatio(item: MediaItem): number {
+export function nativeRatio(item: MediaItem): number {
   if (item.imageWidth && item.imageHeight)
     return item.imageWidth / item.imageHeight;
   return 16 / 9;
@@ -66,7 +70,7 @@ function MaybeLink({
 }
 
 // ─── Rendu d'un item individuel (image ou vidéo) ──────────────────────────────
-function MediaCell({
+export function MediaCell({
   item,
   height,
 }: {
@@ -104,7 +108,7 @@ function MediaCell({
             loop
             playsInline
             preload="metadata"
-            className="w-full rounded-2xl"
+            className="w-full rounded-2xl object-cover"
             style={containerStyle}
           />
           </MaybeLink>
@@ -204,6 +208,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
 
 // ─── Embed item (Figma, YouTube, Vimeo, etc.) ─────────────────────────────
 function EmbedCell({ item }: { item: MediaItem }) {
+  const t = useMessages();
   const isFigma = item.embedProvider === "figma";
 
   // Slider de défilement : une iframe Figma est cross-origin, impossible de la
@@ -295,7 +300,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
                 max={100}
                 step={1}
                 largeStep={10}
-                aria-label="Faire défiler la maquette"
+                aria-label={t.scrollEmbed}
               />
             </div>
           )}
@@ -345,6 +350,26 @@ function DuoLayout({ items, W }: { items: [MediaItem, MediaItem]; W: number }) {
       <div style={{ width: w2, flexShrink: 0 }}>
         <MediaCell item={items[1]} height={h} />
       </div>
+    </div>
+  );
+}
+
+// ─── Layout ligne — N médias côte à côte, même hauteur ───────────────────────
+//
+//  Généralise DuoLayout : wi = ri × h, Σ wi + (n-1)·GAP = W
+//  donc h = (W - (n-1)·GAP) / Σ ri
+//
+function RowLayout({ items, W }: { items: MediaItem[]; W: number }) {
+  const ratios = items.map(nativeRatio);
+  const h = (W - (items.length - 1) * GAP) / ratios.reduce((a, b) => a + b, 0);
+
+  return (
+    <div className="flex" style={{ gap: GAP }}>
+      {items.map((item, i) => (
+        <div key={item._key} style={{ width: ratios[i] * h, flexShrink: 0 }}>
+          <MediaCell item={item} height={h} />
+        </div>
+      ))}
     </div>
   );
 }
@@ -430,9 +455,20 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
       ) : items.length === 1 ? (
         // 1 item — pas besoin de W, CSS pur
         <SingleLayout item={items[0]} />
+      ) : block.layout === "carousel" ? (
+        <MediaCarousel items={items} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
+      ) : W < STACK_BELOW ? (
+        // Petit écran : les médias s'empilent, pleine largeur, ratio natif
+        <div className="flex flex-col" style={{ gap: GAP }}>
+          {items.map((item) => (
+            <SingleLayout key={item._key} item={item} />
+          ))}
+        </div>
+      ) : block.layout === "row" ? (
+        <RowLayout items={items} W={W} />
       ) : items.length === 2 ? (
         <DuoLayout items={items as [MediaItem, MediaItem]} W={W} />
       ) : items.length === 3 ? (

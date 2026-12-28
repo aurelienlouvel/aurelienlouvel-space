@@ -7,14 +7,12 @@
 ```
 src/
 ├── app/
-│   ├── layout.tsx                  # Fonts, ActionBarProvider, ActionBar
-│   ├── page.tsx                    # Redirect → /work
-│   ├── work/page.tsx               # Grille projets (3 cols)
-│   ├── work/[slug]/page.tsx        # Page projet (server component)
-│   ├── work/[slug]/project-page-client.tsx  # Passe le projet à l'ActionBar
-│   ├── play/page.tsx
-│   └── info/page.tsx
+│   ├── work/ · play/ · info/       # Les pages, en anglais (+ /play/edit)
+│   ├── fr/work/[slug]/             # Les articles en français, seules pages traduites
+│   └── api/
+├── i18n/                           # Langues : URL, textes d'interface, traductions du contenu
 ├── components/
+│   ├── pages/                      # Le contenu des pages (celui d'un article sert aux deux langues)
 │   ├── ui/                         # shadcn — ne pas éditer manuellement
 │   ├── action-bar.tsx              # Barre de nav flottante (client)
 │   └── project-card.tsx            # Card grille work
@@ -39,6 +37,29 @@ src/
 
 ## Patterns clés
 
+### Langues (français / anglais)
+- **Seul un article (page projet) se traduit**, avec son sélecteur ; la home, /info, /play et l'ActionBar restent en
+  anglais, quelle que soit la langue du navigateur (choix d'oré, 28/12/2026). `/fr/work/[slug]` est la seule route
+  française ; `/fr`, `/fr/work`, `/fr/info` et `/fr/play` redirigent vers l'anglais (`next.config.ts`).
+- La page elle-même est dans `components/pages/` et reçoit `locale`. Le layout français pose le `LocaleProvider` et
+  l'attribut `lang` ; en dehors, `useLocale()` vaut `en`.
+- Au changement de langue, les textes passent en skeleton, qu'un reflet traverse le temps du
+  chargement, puis reviennent traduits (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en
+  ligne qui redessinent le skeleton avant React).
+  L'endroit de lecture est gardé. Sans animation avec `prefers-reduced-motion`. Un écran de
+  chargement porte `data-loading`, pour que l'animation attende le vrai contenu. Un élément qui entre en
+  animation au chargement porte `data-animated-item` et saute son entrée si `isLanguageSwapping()`, sinon
+  la page traduite se vide avant de réapparaître.
+- Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
+  jamais en dur dans un composant.
+- Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
+  chaque texte anglais exact à sa traduction. **Un texte d'article modifié dans Sanity repasse en anglais sur /fr** tant que
+  sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
+  rang dans le bloc (voir `i18n/content.ts`).
+- Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
+  « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
+- Comparer un chemin : `stripLocale(usePathname())`.
+
 ### Thumbnail Sanity
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
 ```ts
@@ -53,6 +74,14 @@ Pour passer en mode projet, placer dans la page :
 <ProjectPageClient title={project.title} redirectUrl={project.redirectUrl} />
 ```
 Le cleanup (retour en mode nav) se fait automatiquement au unmount.
+
+### Navigation d'une page projet
+`src/components/project/` : la croix (`CloseProjectButton`, dans le layout pour s'afficher avant le contenu ; elle
+partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
+section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
+calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
+La langue y est repliée derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte
+au clic. C'est le seul sélecteur de langue du site : les autres pages n'en ont pas (choix d'oré).
 
 ### Fetches Sanity typés
 ```ts
@@ -109,7 +138,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   pastille « play » de la nav (`PlayPillPixels`, **grise** : oré la veut en niveaux de gris), à la traînée du
   curseur et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
 - En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
-  « build in progress » à la place de la scène (`app/play/page.tsx`) ; le staging, les previews et le dev
+  « build in progress » à la place de la scène (`components/pages/PlayPage.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
   champ aéré de 18 × 5 cases, pixels arrondis à 30 %, dans une silhouette irrégulière tirée à chaque passage
   (pas un rectangle) (DA de la pastille play : 40 à 60 % des cases portent un pixel gris très peu

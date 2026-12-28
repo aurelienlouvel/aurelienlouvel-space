@@ -1,12 +1,7 @@
-"use client";
-
-import { motion } from "motion/react";
-import { EASE_OUT } from "@/lib/easings";
-
 // Marques favorites de /info, collées en vrac sur la carte comme des stickers.
 // La liste vit ici et pas dans Sanity : chaque sticker est une image préparée
 // (découpe blanche, vinyle mat) avec sa place réglée à la main.
-// Aucun survol ni lien : un clic passe à la story suivante, comme partout.
+// Ni animation d'apparition, ni survol, ni lien : un clic passe à la story suivante, comme partout.
 
 type BrandSticker = {
   name: string;
@@ -39,32 +34,26 @@ const BRAND_STICKERS: BrandSticker[] = [
   { name: "Gentle Mates", file: "gentle-mates", px: [575, 231], x: 47, y: 88, size: 44.2, rotate: 3 },
 ];
 
-export function BrandStickers({ isFront }: { isFront: boolean }) {
+export function BrandStickers() {
   return (
     // La planche garde le ratio de la carte, un peu réduite et descendue pour
     // laisser de l'air sous le libellé.
     <div className="pointer-events-none absolute left-[3.5%] top-[7.5%] h-[93%] w-[93%] select-none">
-      {BRAND_STICKERS.map((sticker, i) => (
+      {BRAND_STICKERS.map((sticker) => (
         <div
           key={sticker.file}
           className="absolute -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${sticker.x}%`, top: `${sticker.y}%`, width: `${sticker.size}%` }}
         >
-          <motion.img
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={`/stickers/${sticker.file}.webp`}
             alt={sticker.name}
             width={sticker.px[0]}
             height={sticker.px[1]}
             draggable={false}
             className="block h-auto w-full"
-            // Collé d'un geste : il arrive de près, un peu de travers, et se pose.
-            initial={{ opacity: 0, scale: 1.5, rotate: sticker.rotate + 10 }}
-            animate={
-              isFront
-                ? { opacity: 1, scale: 1, rotate: sticker.rotate }
-                : { opacity: 0, scale: 1.5, rotate: sticker.rotate + 10 }
-            }
-            transition={{ duration: 0.28, ease: EASE_OUT, delay: isFront ? 0.15 + i * 0.05 : 0 }}
+            style={{ rotate: `${sticker.rotate}deg` }}
           />
         </div>
       ))}

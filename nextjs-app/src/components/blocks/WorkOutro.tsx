@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useMessages } from "@/i18n/LocaleContext";
 
 /**
  * Mot de fin de la grille, entre les dernières cards et l'ActionBar.
@@ -9,6 +10,7 @@ import { motion } from "motion/react";
  * dans le snapshot de la View Transition (comme les cards).
  */
 export function WorkOutro({ instant }: { instant: boolean }) {
+  const t = useMessages().work;
   return (
     <motion.p
       className="pt-20 text-center text-base text-zinc-400"
@@ -18,7 +20,7 @@ export function WorkOutro({ instant }: { instant: boolean }) {
       viewport={{ once: true, amount: "all" }}
       transition={{ type: "spring", visualDuration: 0.4, bounce: 0.32 }}
     >
-      that&apos;s all for now, more soon ;)
+      {t.outro}
     </motion.p>
   );
 }

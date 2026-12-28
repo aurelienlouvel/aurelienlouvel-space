@@ -1,22 +1,8 @@
-import { ViewTransition } from "react";
-import { client } from "@/sanity/client";
-import { projectsListQuery, type ProjectListItem } from "@/sanity/queries";
-import { WorkGrid } from "@/components/blocks/WorkGrid";
-import { PageShell } from "@/components/layout/PageShell";
+import { WorkPage } from "@/components/pages/WorkPage";
 
 export const revalidate = 60;
+export const metadata = { alternates: { canonical: "/work" } };
 
-export default async function WorkPage() {
-  const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
-  return (
-    <ViewTransition
-      exit={{ "nav-forward": "view-transition-exit-fwd", default: "none" }}
-      enter={{ "nav-back": "view-transition-enter-back", default: "none" }}
-      default="none"
-    >
-      <PageShell restore="work">
-        <WorkGrid projects={projects} />
-      </PageShell>
-    </ViewTransition>
-  );
+export default function Page() {
+  return <WorkPage locale="en" />;
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useMessages } from "@/i18n/LocaleContext";
 import type { BlockCallout } from "@/sanity/queries";
 
 const STYLES = {
@@ -8,13 +11,14 @@ const STYLES = {
 } as const;
 
 export function CalloutBlock({ block }: { block: BlockCallout }) {
+  const labels = useMessages().callout;
   const variant = block.variant ?? "insight";
   const s = STYLES[variant];
 
   return (
     <div className={`rounded-xl border px-5 py-4 ${s.wrapper}`}>
       <p className={`text-xs font-semibold uppercase tracking-widest mb-2 ${s.label}`}>
-        {variant}
+        {labels[variant]}
       </p>
       {block.title && (
         <p className={`font-semibold mb-1 ${s.body}`}>{block.title}</p>
