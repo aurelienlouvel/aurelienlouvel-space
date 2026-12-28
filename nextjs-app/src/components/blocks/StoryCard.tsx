@@ -956,19 +956,29 @@ function MusicCard({
 
 // ─── Letterboxd card ───────────────────────────────────────────────────────
 
-function StarRating({ rating }: { rating: number | null }) {
+function StarRating({
+  rating,
+  size = 14,
+}: {
+  rating: number | null;
+  size?: number;
+}) {
   if (rating == null) return null;
 
   return (
-    <div className="mt-1.5 flex gap-0.5">
+    <div className="flex gap-0.5">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-3.5 shrink-0">
+          <div
+            key={i}
+            className="relative shrink-0"
+            style={{ width: size, height: size }}
+          >
             <HugeiconsIcon
               icon={StarIcon}
-              size={14}
+              size={size}
               strokeWidth={1.8}
               className="absolute inset-0 text-white/40"
             />
@@ -983,7 +993,7 @@ function StarRating({ rating }: { rating: number | null }) {
               >
                 <HugeiconsIcon
                   icon={StarIcon}
-                  size={14}
+                  size={size}
                   strokeWidth={1.8}
                   fill="currentColor"
                   className="text-amber-400"
@@ -997,15 +1007,15 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
-// Une ligne par film, le plus récent en haut ; son affiche, floutée, sert de fond.
-// Tailles en `cqw` : les trois lignes tiennent dans la carte à toutes ses largeurs.
+// Le dernier film vu en grand (son affiche, floutée, sert aussi de fond), puis les
+// précédents en petit. Son affiche se réduit si un titre long prend deux lignes.
 function LetterboxdCard({
   slide,
 }: {
   slide: Extract<StorySlide, { type: "letterboxd" }>;
 }) {
   const t = useMessages().stories;
-  const [latest] = slide.films;
+  const [latest, ...previous] = slide.films;
 
   if (!latest) {
     return <PlaceholderSlide />;
@@ -1031,34 +1041,59 @@ function LetterboxdCard({
           </span>
         </div>
 
-        <ul className="mt-auto flex flex-col gap-2.5 px-4 pb-4">
-          {slide.films.map((film, i) => (
-            <li key={film.filmUrl ?? i} className="flex items-center gap-3">
-              <div className="aspect-[2/3] w-[17cqw] shrink-0 overflow-hidden rounded-[8px] bg-white/10 shadow-lg">
-                {film.posterUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={film.posterUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="line-clamp-2 text-sm font-semibold leading-tight">
-                  {film.filmTitle}
-                  {film.filmYear && (
-                    <span className="font-normal text-white/60">
-                      {" "}
-                      ({film.filmYear})
-                    </span>
-                  )}
-                </p>
-                <StarRating rating={film.rating} />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="flex min-h-0 flex-1 flex-col justify-end px-4 pb-4">
+          {latest.posterUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={latest.posterUrl}
+              alt=""
+              className="mb-2 aspect-[2/3] h-[36cqw] min-h-0 shrink self-start rounded-[10px] object-cover shadow-lg"
+            />
+          )}
+          <p className="line-clamp-2 shrink-0 text-base font-semibold leading-tight">
+            {latest.filmTitle}
+          </p>
+          <div className="mt-0.5 flex shrink-0 items-center gap-2">
+            {latest.filmYear && (
+              <span className="text-sm leading-tight text-white/60">
+                {latest.filmYear}
+              </span>
+            )}
+            <StarRating rating={latest.rating} />
+          </div>
+
+          {previous.length > 0 && (
+            <ul className="mt-3.5 flex shrink-0 flex-col gap-2">
+              {previous.map((film, i) => (
+                <li key={film.filmUrl ?? i} className="flex items-center gap-2">
+                  <div className="aspect-[2/3] h-8 shrink-0 overflow-hidden rounded-[4px] bg-white/10">
+                    {film.posterUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={film.posterUrl}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="flex gap-1 text-xs leading-tight">
+                      <span className="truncate font-semibold">
+                        {film.filmTitle}
+                      </span>
+                      {film.filmYear && (
+                        <span className="shrink-0 text-white/60">
+                          {film.filmYear}
+                        </span>
+                      )}
+                    </p>
+                    <StarRating rating={film.rating} size={10} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );
