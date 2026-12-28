@@ -1,8 +1,8 @@
 import type { Ref } from "react";
 
-// Vignettage d'une story card à fond image, vidéo ou carte : flou et assombri sur
-// tout le tour, un peu plus en haut et en bas où se pose le texte blanc, net au
-// centre. Le flou monte en deux couches, la plus forte au bord.
+// Vignettage d'une story card : flou sur tout le tour, net au centre, sans aucun
+// assombrissement pour garder les couleurs du fond. Le flou monte en deux couches,
+// la plus forte au bord.
 const BLUR_LAYERS = [
   { blur: 3, start: 50, end: 82 },
   { blur: 8.5, start: 66, end: 97 },
@@ -11,23 +11,12 @@ const BLUR_LAYERS = [
 // Débord des copies floutées, pour que le flou ne s'éclaircisse pas au bord.
 const BLEED = 24;
 
-/** L'assombrissement seul, à poser sur le fond. */
-export function StoryVignette() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      <div className="absolute inset-0 bg-[radial-gradient(farthest-corner,transparent_45%,rgb(0_0_0/0.6))]" />
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black/45 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 to-transparent" />
-    </div>
-  );
-}
-
 /**
  * Le flou du tour : des copies du fond, floutées puis masquées, à remplir avec
  * `drawVignetteBlur`. Pas de `backdrop-filter` : Chrome y ignore le masque dans la
  * pile de stories, et toute la carte devient floue.
  */
-export function StoryVignetteBlur({ ref }: { ref: Ref<HTMLDivElement> }) {
+export function StoryVignette({ ref }: { ref: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0">
       {BLUR_LAYERS.map(({ blur, start, end }) => {
@@ -49,7 +38,7 @@ export function StoryVignetteBlur({ ref }: { ref: Ref<HTMLDivElement> }) {
   );
 }
 
-/** Copie `source` dans les couches de `StoryVignetteBlur`. */
+/** Copie `source` dans les couches de `StoryVignette`. */
 export function drawVignetteBlur(layers: HTMLDivElement, source: HTMLCanvasElement) {
   const width = layers.clientWidth;
   const height = layers.clientHeight;

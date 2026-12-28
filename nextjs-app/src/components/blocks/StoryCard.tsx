@@ -15,7 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { StoryIcon } from "./StoryIcon";
-import { StoryVignette, StoryVignetteBlur, drawVignetteBlur } from "./StoryVignette";
+import { StoryVignette, drawVignetteBlur } from "./StoryVignette";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/easings";
 import { FavoritesCard } from "./StoryFavoritesCards";
 import {
@@ -318,15 +318,17 @@ function LocationCard({
   }).format(now);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-white">
+    // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
+    <div
+      data-story-tone="light"
+      className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-zinc-900"
+    >
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
         lat={slide.lat}
         lon={slide.lon}
         onPinPosition={setPinPos}
       />
-
-      <StoryVignette />
 
       {/* Pin exactement à l'adresse selon map.project() */}
       {pinPos && (
@@ -340,7 +342,7 @@ function LocationCard({
       )}
 
       {/* Top bar */}
-      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4 drop-shadow">
+      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4">
         <StoryIcon name={slide.icon} fallback={MapPinpoint01Icon} />
         <span className="text-xs font-medium uppercase tracking-wide">
           {slide.cardTitle || t.location}
@@ -348,9 +350,9 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-0 left-0 p-4 pb-5 drop-shadow">
+      <div className="absolute bottom-0 left-0 p-4 pb-5">
         <div
-          className="flex items-center gap-1 text-xs text-white/90"
+          className="flex items-center gap-1 text-xs text-zinc-700"
           suppressHydrationWarning
         >
           <HugeiconsIcon
@@ -361,7 +363,7 @@ function LocationCard({
           {slide.temperature != null && (
             <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-white/60">·</span>
+          <span className="px-0.5 text-zinc-500">·</span>
           <span>{timeStr}</span>
         </div>
         {slide.label && (
@@ -457,7 +459,7 @@ function MapboxBackground({
         ref={ref}
         className="absolute inset-0 h-full w-full [&_.mapboxgl-canvas]:!h-full [&_.mapboxgl-canvas]:!w-full [&_.mapboxgl-canvas-container]:h-full"
       />
-      <StoryVignetteBlur ref={blurRef} />
+      <StoryVignette ref={blurRef} />
     </>
   );
 }
