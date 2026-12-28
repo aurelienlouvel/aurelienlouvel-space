@@ -51,8 +51,8 @@ const FAVORITES_STYLE = {
   },
   brands: {
     icon: ShoppingBag02Icon,
-    // Gris graphite : le liseré blanc des stickers ressort, sans virer au noir.
-    card: "bg-[#3A3B40] text-white",
+    // Couleur choisie par oré : le liseré blanc des stickers ressort dessus.
+    card: "bg-[#2E2C2E] text-white",
   },
   foundries: {
     icon: TextFontIcon,
