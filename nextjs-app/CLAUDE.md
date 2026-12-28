@@ -91,8 +91,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 ```
 
 ### CV en PDF
-- `/aurelien-louvel-resume-en.pdf` et `/aurelien-louvel-cv-fr.pdf` (bouton de /info, selon la langue :
-  `lib/resume/path.ts`) sont des routes, pas des fichiers de `public/` : elles génèrent le CV
+- `/aurelien-louvel-resume-en.pdf` et `/aurelien-louvel-cv-fr.pdf` (bouton de /info, qui propose
+  les deux langues : `ResumeDownload.tsx`, `lib/resume/path.ts`) sont des routes, pas des fichiers de `public/` : elles génèrent le CV
   avec `@react-pdf/renderer` depuis le contenu Sanity de /info, sans les stories (`revalidate` = 60).
   `lib/resume/data.ts` choisit le contenu, `ResumeDocument.tsx` la mise en page A4 (1 page aujourd'hui, la suite
   passe sur une 2ᵉ), `render.tsx` charge polices, logos et photo (`portrait.png`).
