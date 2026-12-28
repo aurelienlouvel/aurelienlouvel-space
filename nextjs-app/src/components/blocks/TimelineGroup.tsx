@@ -58,8 +58,7 @@ export function TimelineGroup({
       renderRole={(role) => (
         <>
           <span className="flex flex-wrap items-start justify-between gap-x-4">
-            {/* Plus foncé une fois ouvert, pour se détacher de sa description. */}
-            <span className="min-w-0 text-base text-stone-500 transition-colors duration-300 group-data-[open]/entry:text-stone-900 motion-reduce:transition-none">
+            <span className="min-w-0 text-base text-stone-500">
               {role.title}
               {role.contractType && (
                 <span className="text-stone-400"> · {role.contractType}</span>
