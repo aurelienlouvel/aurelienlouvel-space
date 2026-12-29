@@ -353,7 +353,7 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
+      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white py-2.5 pl-3.5 pr-5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
         {slide.label && (
           <p className="text-base font-semibold leading-tight">{slide.label}</p>
         )}
