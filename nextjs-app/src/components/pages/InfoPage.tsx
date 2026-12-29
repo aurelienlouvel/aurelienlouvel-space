@@ -80,22 +80,19 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-// Apps oré enjoys using, in grid order, with their App Store id (the icon comes
-// from there). Like the brands, the list lives here and not in Sanity.
-const FAVORITE_APPS = [
+// Apps oré enjoys using, in the order oré picked. Like the brands, the list
+// lives here and not in Sanity. Icons come from the App Store, so they follow
+// each app's seasonal themes; `logoUrl` replaces it (Arc in white, oré's pick).
+const FAVORITE_APPS: { name: string; appId: number; logoUrl?: string }[] = [
+  { name: "Arc", appId: 6472513080, logoUrl: "/apps/arc.webp" },
   { name: "Amie", appId: 1548277133 },
   { name: "Bump", appId: 6471519217 },
-  { name: "Joko", appId: 1378996692 },
-  { name: "Luma", appId: 1546150895 },
-  { name: "Trade Republic", appId: 1410703839 },
-  { name: "Retro", appId: 6443709020 },
-  { name: "Airbnb", appId: 401626263 },
-  { name: "Shop", appId: 1223471316 },
-  { name: "Luminar", appId: 6476109261 },
-  { name: "BlaBlaCar", appId: 341329033 },
   { name: "DICE", appId: 898358948 },
-  { name: "Pinterest", appId: 429047995 },
-  { name: "Too Good To Go", appId: 1060683933 },
+  { name: "Luma", appId: 1546150895 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Luminar", appId: 6476109261 },
+  { name: "Retro", appId: 6443709020 },
+  { name: "Shop", appId: 1223471316 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
@@ -275,13 +272,13 @@ async function resolveStorySlide(
         kind: "apps",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        items: FAVORITE_APPS.map(({ name, appId }) => ({
+        items: FAVORITE_APPS.map(({ name, appId, logoUrl }) => ({
           _key: String(appId),
           name,
           note: null,
           url: null,
           affiliateUrl: null,
-          logoUrl: icons.get(appId) ?? null,
+          logoUrl: logoUrl ?? icons.get(appId) ?? null,
         })),
       };
     }

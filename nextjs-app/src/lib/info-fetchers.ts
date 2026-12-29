@@ -475,7 +475,7 @@ type AppleMusicSection = {
 // (only genuinely new playlist additions cache-miss).
 export async function getAppleMusicPlaylistTracks(
   url: string | null,
-  cap = 64,
+  cap = 200,
 ): Promise<AppleMusicTrack[]> {
   if (!url) return [];
   try {
