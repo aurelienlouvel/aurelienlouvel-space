@@ -970,17 +970,16 @@ function StarRating({ rating }: { rating: number | null }) {
   if (rating == null) return null;
 
   return (
-    <div className="flex gap-0.5">
+    <div className="flex gap-[0.8cqw]">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-3 shrink-0">
+          <div key={i} className="relative size-[5.8cqw] shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
-              size={12}
               strokeWidth={1.8}
-              className="absolute inset-0 text-white/40"
+              className="absolute inset-0 size-full text-white/40"
             />
             {/* Clip a second, filled star to a width instead of using the
                 library's half-star glyph — its right lobe is an open path,
@@ -993,10 +992,9 @@ function StarRating({ rating }: { rating: number | null }) {
               >
                 <HugeiconsIcon
                   icon={StarIcon}
-                  size={12}
                   strokeWidth={1.8}
                   fill="currentColor"
-                  className="text-amber-400"
+                  className="size-[5.8cqw] max-w-none text-amber-400"
                 />
               </div>
             )}
@@ -1007,15 +1005,12 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
-// Salle de cinéma : un rideau rouge éclairé d'en haut, qui se perd dans le noir.
-const CINEMA_BACKGROUND = `
-  linear-gradient(to bottom, rgba(8,2,3,0) 0%, rgba(8,2,3,0.55) 45%, #080203 100%),
-  repeating-linear-gradient(90deg, rgba(0,0,0,0.42) 0, rgba(0,0,0,0) 4.5%, rgba(255,90,80,0.10) 6.5%, rgba(0,0,0,0) 8.5%, rgba(0,0,0,0.42) 12.5%),
-  radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
-`;
+// Ambiance salle de cinéma : un rouge vif dans l'angle, qui se perd dans le noir.
+const CINEMA_BACKGROUND =
+  "linear-gradient(200deg, #d01825 0%, #860d17 26%, #2b0509 56%, #080203 82%)";
 
 // Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
-// affiche, puis titre (année), note et réalisateur. Affiches en `cqw` : les trois
+// affiche, puis titre (année), réalisateur et note. Tailles en `cqw` : les trois
 // lignes tiennent dans la carte à toutes ses largeurs, même avec un titre sur deux lignes.
 function LetterboxdCard({
   slide,
@@ -1042,16 +1037,16 @@ function LetterboxdCard({
 
       <ul className="mt-auto flex flex-col gap-2.5 px-4 pb-4">
         {slide.films.map((film, i) => (
-          <li key={film.filmUrl ?? i} className="flex items-center gap-2.5">
-            <div className="w-6 shrink-0 text-center">
-              <p className="text-lg font-semibold leading-none">
+          <li key={film.filmUrl ?? i} className="flex items-center gap-[3.2cqw]">
+            <div className="w-[8.6cqw] shrink-0 text-center">
+              <p className="text-[7.4cqw] font-semibold leading-none">
                 {film.watchedDay}
               </p>
-              <p className="mt-1 text-[10px] font-medium uppercase leading-none text-white/60">
+              <p className="mt-1 text-[4.2cqw] font-medium uppercase leading-none text-white/60">
                 {film.watchedMonth}
               </p>
             </div>
-            <div className="aspect-[2/3] w-[17cqw] shrink-0 overflow-hidden rounded-[6px] bg-white/10 shadow-lg">
+            <div className="aspect-[2/3] w-[16cqw] shrink-0 overflow-hidden rounded-[6px] bg-white/10 shadow-lg">
               {film.posterUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -1061,8 +1056,8 @@ function LetterboxdCard({
                 />
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="line-clamp-2 text-[13px] font-semibold leading-[1.15]">
+            <div className="flex min-w-0 flex-col gap-[1.2cqw]">
+              <p className="line-clamp-2 text-[5.7cqw] font-semibold leading-[1.12]">
                 {film.filmTitle}
                 {film.filmYear && (
                   <span className="font-normal text-white/60">
@@ -1071,12 +1066,12 @@ function LetterboxdCard({
                   </span>
                 )}
               </p>
-              <StarRating rating={film.rating} />
               {film.director && (
-                <p className="truncate text-[11px] leading-tight text-white/60">
+                <p className="truncate text-[4.9cqw] leading-tight text-white/60">
                   {film.director}
                 </p>
               )}
+              <StarRating rating={film.rating} />
             </div>
           </li>
         ))}
