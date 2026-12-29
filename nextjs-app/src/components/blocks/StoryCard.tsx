@@ -83,6 +83,9 @@ export type StorySlide =
       logoUrl?: string | null;
       // Seconds the card stays up, when it should last as long as its video.
       durationSec?: number;
+      // Where the video was shot: cities in large, country in small below.
+      // Replaces the caption.
+      place?: { cities: string; country: string } | null;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -1704,7 +1707,17 @@ export function SlideContent({
               className="absolute bottom-6 left-6 h-4.5 w-auto drop-shadow"
             />
           )}
-          {!slide.logoUrl && slide.caption && (
+          {!slide.logoUrl && slide.place && (
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-6 pb-6 pt-16 text-white drop-shadow">
+              <p className="text-balance text-[22px] font-semibold leading-tight">
+                {slide.place.cities}
+              </p>
+              <p className="mt-1 text-sm font-medium text-white/80">
+                {slide.place.country}
+              </p>
+            </div>
+          )}
+          {!slide.logoUrl && !slide.place && slide.caption && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-5 pt-10">
               <p className="text-sm font-medium text-white drop-shadow">
                 {slide.caption}
