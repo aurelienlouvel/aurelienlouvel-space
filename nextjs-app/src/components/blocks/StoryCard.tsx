@@ -1556,10 +1556,10 @@ function StravaCard({
       }}
     >
       {/* Route backdrop: simplified line traced from the real GPS path,
-          sitting center-right — behind where the main stats print below —
+          sitting on the right — partly behind where the main stats print below —
           and clear of the top bar rather than pinned to a corner. */}
       {activity?.path && (
-        <div className="pointer-events-none absolute right-[12%] top-[16%] h-[54%] w-[68%]">
+        <div className="pointer-events-none absolute right-[1%] top-[16%] h-[54%] w-[68%]">
           <RoutePath path={activity.path} />
         </div>
       )}
@@ -1622,7 +1622,7 @@ function StravaCard({
             {activity?.bpm != null && (
               <div className="flex items-center gap-1 text-[12px]">
                 <HugeiconsIcon icon={FavouriteIcon} size={12} strokeWidth={2} />
-                <span className="font-semibold">{activity.bpm}</span>
+                <span className="font-semibold">{activity.bpm} bpm</span>
               </div>
             )}
           </div>
