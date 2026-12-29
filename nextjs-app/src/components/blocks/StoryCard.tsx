@@ -356,17 +356,17 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
+      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
         {slide.label && (
-          <p className="text-sm font-semibold leading-tight">{slide.label}</p>
+          <p className="text-base font-semibold leading-tight">{slide.label}</p>
         )}
         <div
-          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500"
+          className="mt-0.5 flex items-center gap-1 text-sm text-zinc-500"
           suppressHydrationWarning
         >
           <HugeiconsIcon
             icon={getWeatherIcon(slide.weatherCode)}
-            size={12}
+            size={14}
             strokeWidth={2}
           />
           {slide.temperature != null && (
