@@ -546,7 +546,7 @@ function fadeAudioVolume(
 // paused, cued up at the saved position, same "press play again" behavior
 // as returning from a hidden tab (see the visibility effect below).
 // Playlist position is never saved/restored — each visit generates a
-// fresh 64-track random shuffle, always starting from time 0.
+// fresh random shuffle, always starting from time 0.
 
 function MusicCard({
   slide,
@@ -813,14 +813,14 @@ function MusicCard({
         {/* Bottom section */}
         <div className="mt-auto p-6">
           {variant.artworkUrl && (
-            <div className="relative mb-3 h-16 w-16" style={{ perspective: 600 }}>
+            <div className="relative mb-3 size-24" style={{ perspective: 600 }}>
               {/* Cover art flips to reveal the new track */}
               <AnimatePresence initial={false}>
                 <motion.img
                   key={trackKey}
                   src={variant.artworkUrl}
                   alt={variant.trackName}
-                  className="absolute inset-0 h-16 w-16 rounded-xl object-cover shadow-lg"
+                  className="absolute inset-0 size-24 rounded-xl object-cover shadow-lg"
                   style={{ backfaceVisibility: "hidden" }}
                   initial={{ rotateY: 90, opacity: 0 }}
                   animate={{ rotateY: 0, opacity: 1 }}
