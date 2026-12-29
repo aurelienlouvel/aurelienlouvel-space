@@ -6,7 +6,7 @@ import { getMessages, type Messages } from "./messages";
 
 const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
 
-/** Posé une fois dans le layout racine de chaque langue (`RootShell`). */
+/** Posé autour d'un article traduit (`app/fr/work/[slug]/layout.tsx`) ; ailleurs, l'anglais. */
 export function LocaleProvider({
   locale,
   children,

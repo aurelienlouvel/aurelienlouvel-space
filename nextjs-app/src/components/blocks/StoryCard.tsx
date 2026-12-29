@@ -113,7 +113,7 @@ export type StorySlide =
       type: "strava";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
+      activity: {
         activityName: string | null;
         activityType: string | null;
         speedKmh: number | null;
@@ -121,10 +121,9 @@ export type StorySlide =
         durationSec: number | null;
         bpm: number | null;
         elevationM: number | null;
-        date: string | null;
         path: { lat: number; lng: number }[];
         city: string | null;
-      }[];
+      } | null;
     }
   | {
       type: "github";
@@ -132,7 +131,6 @@ export type StorySlide =
       icon: string | null;
       repo: string | null;
       message: string | null;
-      date: string | null;
       contributions: Array<{ level: number }> | null;
       totalContributions: number | null;
       url: string | null;
@@ -167,7 +165,6 @@ export type StorySlide =
       variants: {
         filmTitle: string | null;
         filmYear: string | null;
-        date: string | null;
         rating: number | null;
         posterUrl: string | null;
         filmUrl: string | null;
@@ -1062,9 +1059,6 @@ function LetterboxdCard({
               </span>
             )}
           </p>
-          {variant.date && (
-            <p className="mt-0.5 text-sm text-white/70">{variant.date}</p>
-          )}
           <StarRating rating={variant.rating} />
         </div>
       </div>
@@ -1449,7 +1443,7 @@ function projectPath(path: { lat: number; lng: number }[]): {
 }
 
 // Renders the activity's real GPS route — decoded and simplified from
-// StatsHunters' polyline endpoint server-side (see getStravaActivities) —
+// StatsHunters' polyline endpoint server-side (see getLatestStravaActivity) —
 // as a simplified line backdrop. `vectorEffect="non-scaling-stroke"` keeps
 // the line the same pixel width regardless of the route's real-world
 // extent, so a short local loop and a long point-to-point ride both get a
@@ -1498,25 +1492,18 @@ function RoutePath({ path }: { path: { lat: number; lng: number }[] }) {
 
 function StravaCard({
   slide,
-  round,
 }: {
   slide: Extract<StorySlide, { type: "strava" }>;
-  round?: number;
 }) {
   const t = useMessages().stories;
   const locale = useLocale();
-  // Last 3 activities were picked once server-side; each full loop through
-  // the story stack ("round") shows the next one.
-  const variant =
-    slide.variants.length > 0
-      ? slide.variants[(round ?? 0) % slide.variants.length]
-      : null;
+  const { activity } = slide;
 
   const pace =
-    variant?.speedKmh && variant.speedKmh > 0
-      ? formatPace(variant.speedKmh)
+    activity?.speedKmh && activity.speedKmh > 0
+      ? formatPace(activity.speedKmh)
       : null;
-  const actTypeIcon = getActivityIcon(variant?.activityType ?? null);
+  const actTypeIcon = getActivityIcon(activity?.activityType ?? null);
 
   return (
     <div
@@ -1533,9 +1520,9 @@ function StravaCard({
       {/* Route backdrop: simplified line traced from the real GPS path,
           sitting center-right — behind where the main stats print below —
           and clear of the top bar rather than pinned to a corner. */}
-      {variant?.path && (
+      {activity?.path && (
         <div className="pointer-events-none absolute right-[12%] top-[16%] h-[54%] w-[68%]">
-          <RoutePath path={variant.path} />
+          <RoutePath path={activity.path} />
         </div>
       )}
 
@@ -1568,8 +1555,8 @@ function StravaCard({
               className="text-white/60"
             />
             <p className="text-2xl font-bold leading-none">
-              {variant?.distanceKm != null
-                ? `${formatKm(variant.distanceKm, locale)} km`
+              {activity?.distanceKm != null
+                ? `${formatKm(activity.distanceKm, locale)} km`
                 : "—"}
             </p>
           </div>
@@ -1581,12 +1568,12 @@ function StravaCard({
               className="text-white/60"
             />
             <p className="text-2xl font-bold leading-none">
-              {formatDuration(variant?.durationSec ?? null)}
+              {formatDuration(activity?.durationSec ?? null)}
             </p>
           </div>
         </div>
 
-        {(pace ?? variant?.bpm) && (
+        {(pace ?? activity?.bpm) && (
           <div className="mt-4 flex gap-4 text-white/60">
             {pace && (
               <div className="flex items-center gap-1 text-[12px]">
@@ -1594,16 +1581,16 @@ function StravaCard({
                 <span className="font-semibold">{pace}</span>
               </div>
             )}
-            {variant?.bpm != null && (
+            {activity?.bpm != null && (
               <div className="flex items-center gap-1 text-[12px]">
                 <HugeiconsIcon icon={FavouriteIcon} size={12} strokeWidth={2} />
-                <span className="font-semibold">{variant.bpm}</span>
+                <span className="font-semibold">{activity.bpm}</span>
               </div>
             )}
           </div>
         )}
 
-        {/* Activity name + date */}
+        {/* Activity name + city */}
         <div className="mt-4 border-t border-white/10 pt-4">
           <div className="flex items-center gap-1.5">
             <HugeiconsIcon
@@ -1613,17 +1600,11 @@ function StravaCard({
               className="shrink-0 text-white/60"
             />
             <p className="text-md font-bold leading-tight">
-              {variant?.activityName ?? t.latestActivity}
+              {activity?.activityName ?? t.latestActivity}
             </p>
           </div>
-          {(variant?.date ?? variant?.city) && (
-            <p className="mt-0.5 text-xs text-white/60">
-              {variant?.date}
-              {variant?.date && variant?.city && (
-                <span className="px-1 text-white/40">·</span>
-              )}
-              {variant?.city}
-            </p>
+          {activity?.city && (
+            <p className="mt-0.5 text-xs text-white/60">{activity.city}</p>
           )}
         </div>
       </div>
@@ -1766,7 +1747,7 @@ export function SlideContent({
       return <LocationCard slide={slide} />;
 
     case "strava":
-      return <StravaCard slide={slide} round={round} />;
+      return <StravaCard slide={slide} />;
 
     case "github": {
       if (!slide.repo && !slide.contributions) return <PlaceholderSlide />;
@@ -1809,11 +1790,6 @@ export function SlideContent({
               <p className="line-clamp-2 text-sm font-medium leading-snug">
                 {slide.message}
               </p>
-            )}
-            {slide.date && (
-              <span className="mt-0.5 block text-[11px] text-white/40">
-                {slide.date}
-              </span>
             )}
           </div>
 

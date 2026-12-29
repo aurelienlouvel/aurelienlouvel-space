@@ -1,5 +1,3 @@
-import { formatDateTime } from "@/lib/date-utils";
-import type { Locale } from "@/i18n/locale";
 import { XMLParser } from "fast-xml-parser";
 
 type StatsHuntersActivity = {
@@ -32,7 +30,6 @@ export type StravaActivityEntry = {
   durationSec: number;
   bpm: number | null;
   elevationM: number;
-  date: string;
   // Real GPS route, decoded from StatsHunters' polyline endpoint and
   // simplified — used to draw a route-shaped line backdrop on the card.
   path: { lat: number; lng: number }[];
@@ -166,15 +163,14 @@ async function reverseGeocodeCity(
   }
 }
 
-export async function getStravaActivities(
+export async function getLatestStravaActivity(
   shareUrl: string | null,
-  count = 3,
-): Promise<StravaActivityEntry[]> {
-  if (!shareUrl) return [];
+): Promise<StravaActivityEntry | null> {
+  if (!shareUrl) return null;
   // Accept a full StatsHunters share link and extract the hash
   const match = shareUrl.match(/share\/([a-zA-Z0-9]+)/);
   const shareHash = match?.[1] ?? null;
-  if (!shareHash) return [];
+  if (!shareHash) return null;
   try {
     const sessionRes = await fetch(
       `https://www.statshunters.com/share/${shareHash}`,
@@ -215,52 +211,41 @@ export async function getStravaActivities(
         { cache: "no-store", headers },
       ),
     ]);
-    if (!apiRes.ok) return [];
+    if (!apiRes.ok) return null;
     const data = await apiRes.json();
     const activities: StatsHuntersActivity[] = data.activities ?? [];
-    if (activities.length === 0) return [];
-    // API returns oldest→newest — take the last `count` and reverse so the
-    // most recent activity shows first (round 0).
-    const latest = activities.slice(-count).reverse();
+    // API returns oldest→newest.
+    const latest = activities.at(-1);
+    if (!latest) return null;
 
-    // Real GPS polylines, keyed by activity id. Best-effort: if this
-    // endpoint fails, activities still render without a route backdrop.
-    // Only decode/simplify the ones we're actually going to show.
-    const pathById = new Map<number, { lat: number; lng: number }[]>();
+    // Real GPS polyline. Best-effort: if this endpoint fails, the activity
+    // still renders without a route backdrop.
+    let path: StravaActivityEntry["path"] = [];
     if (linesRes.ok) {
       const linesData = await linesRes.json();
       const lines: StatsHuntersLine[] = linesData.activities ?? [];
-      const latestIds = new Set(latest.map((a) => a.id));
-      for (const line of lines) {
-        if (!latestIds.has(line.id)) continue;
-        pathById.set(line.id, simplifyPath(decodePolyline(line.data), 0.00008));
-      }
+      const line = lines.find((l) => l.id === latest.id);
+      if (line) path = simplifyPath(decodePolyline(line.data), 0.00008);
     }
 
-    // City per activity, from the start lat/lng StatsHunters already
-    // returns (no need to touch the polyline for this). Sequential, not
-    // Promise.all'd — Nominatim's usage policy asks for max ~1 req/s, and
-    // this only runs on background ISR revalidation, not per page view.
-    const cityById = new Map<number, string | null>();
-    for (const a of latest) {
-      cityById.set(a.id, await reverseGeocodeCity(a.lat, a.lng));
-    }
-
-    return latest.map((a) => ({
-      activityName: a.name,
-      activityType: a.type,
-      speedKmh: Math.round(a.avg * 10) / 10,
-      distanceKm: Math.round(a.distance / 100) / 10,
-      durationSec: Math.round(a.moving_time),
-      bpm: a.average_heartrate > 0 ? Math.round(a.average_heartrate) : null,
-      elevationM: Math.round(a.total_elevation_gain),
-      // Full datetime (StatsHunters returns "YYYY-MM-DD HH:MM:SS")
-      date: a.date.replace(" ", "T"),
-      path: pathById.get(a.id) ?? [],
-      city: cityById.get(a.id) ?? null,
-    }));
+    return {
+      activityName: latest.name,
+      activityType: latest.type,
+      speedKmh: Math.round(latest.avg * 10) / 10,
+      distanceKm: Math.round(latest.distance / 100) / 10,
+      durationSec: Math.round(latest.moving_time),
+      bpm:
+        latest.average_heartrate > 0
+          ? Math.round(latest.average_heartrate)
+          : null,
+      elevationM: Math.round(latest.total_elevation_gain),
+      path,
+      // City from the start lat/lng StatsHunters already returns (no need to
+      // touch the polyline for this).
+      city: await reverseGeocodeCity(latest.lat, latest.lng),
+    };
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -274,7 +259,6 @@ type GitHubRepo = {
 type GitHubCommit = {
   commit: {
     message: string;
-    author: { date: string };
   };
 };
 
@@ -283,7 +267,7 @@ type ForecastResult = {
   timezone?: string;
 };
 
-export async function getLatestCommit(username: string | null, locale: Locale) {
+export async function getLatestCommit(username: string | null) {
   if (!username) return null;
   try {
     // Find the most recently pushed (non-fork) public repo
@@ -315,7 +299,6 @@ export async function getLatestCommit(username: string | null, locale: Locale) {
     return {
       repo: repo.name,
       message: latest.commit.message.split("\n")[0],
-      date: formatDateTime(latest.commit.author.date, locale),
     };
   } catch {
     return null;
@@ -553,7 +536,6 @@ function extractLetterboxdPoster(descriptionHtml: string): string | null {
 export type LetterboxdEntry = {
   filmTitle: string;
   filmYear: string | null;
-  watchedDate: string | null;
   rating: number | null;
   posterUrl: string | null;
   filmUrl: string | null;
@@ -613,10 +595,6 @@ export async function getLetterboxdEntries(
         entry["letterboxd:filmYear"] != null
           ? String(entry["letterboxd:filmYear"])
           : null;
-      const watchedDate =
-        entry["letterboxd:watchedDate"] != null
-          ? String(entry["letterboxd:watchedDate"])
-          : null;
       const rating =
         entry["letterboxd:memberRating"] != null
           ? Number(entry["letterboxd:memberRating"])
@@ -626,7 +604,7 @@ export async function getLetterboxdEntries(
       );
       const filmUrl = entry.link != null ? String(entry.link) : null;
 
-      return { filmTitle, filmYear, watchedDate, rating, posterUrl, filmUrl };
+      return { filmTitle, filmYear, rating, posterUrl, filmUrl };
     });
   } catch {
     return [];
