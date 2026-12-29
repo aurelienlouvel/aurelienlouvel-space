@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Geist_Mono } from "next/font/google";
+import { Geist_Mono, Newsreader } from "next/font/google";
 import "@/app/globals.css";
 import { ActionBar } from "@/components/nav/ActionBar";
 import { ActionBarProvider } from "@/contexts/ActionBarContext";
@@ -11,6 +11,7 @@ import { LanguageSwapReveal } from "@/components/layout/LanguageSwapReveal";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
+import { appearanceScript } from "@/lib/appearance-boot";
 import { coverScript, restoreScript } from "@/lib/language-swap-boot";
 import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
 
@@ -23,6 +24,14 @@ const neueMontreal = localFont({
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
+});
+
+// Les polices au choix (`lib/appearance.ts`) : chargées seulement si on les demande.
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-serif-face",
+  axes: ["opsz"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -63,10 +72,11 @@ export function RootShell({
   return (
     <html
       lang={locale}
-      className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}
+      className={`${neueMontreal.variable} ${geistMono.variable} ${newsreader.variable} antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-white text-foreground">
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript() }} />
         <script dangerouslySetInnerHTML={{ __html: coverScript() }} />
         <BodyTheme />
         <AnimatedTitle available={getMessages(locale).available} />

@@ -49,8 +49,8 @@ function textBars(root: Element, except?: Element): SwapBar[] {
     const node = walker.currentNode;
     const parent = node.parentElement;
     if (!parent || !node.textContent?.trim() || except?.contains(node)) continue;
-    // Le menu de langue disparaît avec la page : il garde ses textes.
-    if (parent.closest('[data-slot="popover-content"]')) continue;
+    // Le menu de langue et les bulles du logo gardent leurs textes.
+    if (parent.closest('[data-slot="popover-content"], [data-swap-keep]')) continue;
     if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     range.selectNodeContents(node);
     for (const rect of range.getClientRects()) {

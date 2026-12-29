@@ -8,10 +8,9 @@ import { LOCALE_NAMES, LOCALES } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 
 /**
- * La carte des langues, la même partout : au-dessus de l'icône des pages projet
- * (`LanguageMenu`) et du logo de l'ActionBar (`LogoLanguageMenu`). Elle reprend
- * l'ActionBar : même surface, et la langue active dans la même pastille que la page
- * active, sans l'inclinaison.
+ * La carte des langues, au-dessus de l'icône des pages projet (`LanguageMenu`). Elle
+ * reprend l'ActionBar : même surface, et la langue active dans la même pastille que la
+ * page active, sans l'inclinaison.
  */
 export function LanguageCard({
   anchor,

@@ -80,6 +80,58 @@
   from-fuchsia-50 from-fuchsia-100 to-fuchsia-100 to-fuchsia-200 to-fuchsia-300 from-pink-50 from-pink-100 to-pink-100 to-pink-200 to-pink-300 from-rose-50 from-rose-100 to-rose-100 to-rose-200 to-rose-300
 ");
 
+/* Le choix du visiteur (`lib/appearance.ts`) : la couleur remplace `main-*` et le logo, la police
+   remplace la sans. `font-size-adjust` garde la hauteur des minuscules de Neue Montreal (0,51),
+   pour que la page garde ses proportions d'une police à l'autre. */
+:root {
+    --logo: url("/logo.png");
+}
+html[data-accent="green"] {
+    --logo: url("/logo-green.png");
+    --color-main-50: var(--color-emerald-50);
+    --color-main-100: var(--color-emerald-100);
+    --color-main-200: var(--color-emerald-200);
+    --color-main-300: var(--color-emerald-300);
+    --color-main-400: var(--color-emerald-400);
+    --color-main-500: var(--color-emerald-500);
+    --color-main-600: var(--color-emerald-600);
+    --color-main-700: var(--color-emerald-700);
+    --color-main-800: var(--color-emerald-800);
+    --color-main-900: var(--color-emerald-900);
+    --color-main-950: var(--color-emerald-950);
+}
+html[data-accent="pink"] {
+    --logo: url("/logo-pink.png");
+    --color-main-50: var(--color-pink-50);
+    --color-main-100: var(--color-pink-100);
+    --color-main-200: var(--color-pink-200);
+    --color-main-300: var(--color-pink-300);
+    --color-main-400: var(--color-pink-400);
+    --color-main-500: var(--color-pink-500);
+    --color-main-600: var(--color-pink-600);
+    --color-main-700: var(--color-pink-700);
+    --color-main-800: var(--color-pink-800);
+    --color-main-900: var(--color-pink-900);
+    --color-main-950: var(--color-pink-950);
+}
+html[data-font="serif"] {
+    --font-sans: var(--font-serif-face);
+    font-size-adjust: 0.49;
+}
+html[data-font="serif"] body {
+    letter-spacing: -0.012em;
+}
+html[data-font="mono"] {
+    --font-sans: var(--font-geist-mono);
+    font-size-adjust: 0.48;
+}
+html[data-font="mono"] body {
+    letter-spacing: -0.05em;
+}
+::selection {
+    background-color: var(--color-main-200);
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -126,9 +178,12 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Couleur de marque : le bleu du logo, #33C8FF (main-500), décliné de 50 à 950. Avec emerald et pink,
+/* Couleur de marque : le bleu du logo, #33C8FF (main-500), décliné de 50 à 950. Le visiteur peut
+   changer `main-*` ; `logo-*` reste ce bleu. Avec emerald et pink,
    les trois couleurs du site (`lib/toast-colors.ts`). */
 @theme {
+    --color-logo-50: oklch(97.9747% 0.01369 222.5914);
+    --color-logo-500: oklch(78.1031% 0.14154 228.6493);
     --color-main-50: oklch(97.9747% 0.01369 222.5914);
     --color-main-100: oklch(96.0938% 0.02982 223.7023);
     --color-main-200: oklch(92.8857% 0.05939 220.7531);
@@ -568,6 +623,10 @@ html[data-language-swap]:not([data-language-swap="show"]) body * {
 html[data-language-swap="cover"] body [data-slot="popover-content"] * {
   -webkit-text-fill-color: currentcolor !important;
 }
+/* Les bulles du logo (`LogoBubbles`) restent ouvertes pendant le changement. */
+html[data-language-swap] body [data-swap-keep] * {
+  -webkit-text-fill-color: currentcolor !important;
+}
 /* Le fondu ne porte que sur les textes à l'écran : la couleur s'hérite, et une transition sur
    chaque élément de la page la bloquait plusieurs centaines de millisecondes. */
 html[data-language-swap="cover"] body [data-swap-text] {
@@ -684,6 +743,21 @@ html[data-language-swap="show"] body [data-swap-text] {
   100% {
     transform: scale(2.1);
     opacity: 0;
+  }
+}
+
+/* Les bulles du logo flottent, chacune à son rythme (`LogoBubbles`). */
+@keyframes bubble-float {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--float-x), var(--float-y));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-float {
+    animation: bubble-float calc(var(--float-time) / 2) ease-in-out infinite alternate;
   }
 }
 

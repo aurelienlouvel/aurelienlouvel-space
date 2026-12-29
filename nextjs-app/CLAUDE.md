@@ -51,9 +51,8 @@ src/
   la page traduite se vide avant de réapparaître.
 - Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
   `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
-- Le choix de la langue est le logo de l'ActionBar (`nav/LogoLanguageMenu` : il se retourne au survol, et une fois
-  tout seul par visite, sur l'icône de traduction). Une page projet n'a pas le logo : `nav/LanguageMenu`, la même
-  icône en bas à droite. Les deux ouvrent la même carte (`nav/LanguageCard`).
+- La langue se change dans la bulle au drapeau du logo (`nav/LogoBubbles`, ci-dessous). Une page projet n'a pas le
+  logo : `nav/LanguageMenu`, une icône en bas à droite qui ouvre une carte (`nav/LanguageCard`).
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
@@ -63,6 +62,17 @@ src/
 - Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
   « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
 - Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
+
+### Couleur et police au choix du visiteur
+- Au survol du logo de l'ActionBar (au toucher sur tactile, avec une ouverture toute seule à la première visite),
+  trois bulles flottent : couleur (bleu, vert, rose), langue (drapeau), police (« Aa » : sans, serif, mono). Un clic
+  passe au choix suivant (`nav/LogoBubbles`).
+- `lib/appearance.ts` : les choix sont dans `localStorage` et sur `<html data-accent data-font>`, reposés avant le
+  premier affichage par `appearance-boot.ts` ; `globals.css` les traduit en variables.
+- Une couleur de marque s'écrit donc `main-*` (elle suit le choix) ; `logo-*` reste le bleu du logo. Le logo est
+  `<Logo />` (`--logo`), jamais `/logo.png` en dur.
+- `font-size-adjust` aligne la hauteur des minuscules de Newsreader et Geist Mono sur Neue Montreal. La serif et la
+  mono sont ne prennent pas la même largeur : vérifier un nouveau composant dans les trois.
 
 ### Thumbnail Sanity
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
