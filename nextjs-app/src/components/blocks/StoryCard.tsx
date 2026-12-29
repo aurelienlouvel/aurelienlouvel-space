@@ -1011,6 +1011,53 @@ const CINEMA_BACKGROUND = `
   radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
 `;
 
+// Titre (année) sur deux lignes au plus. L'année reste toujours visible : si l'ensemble
+// ne tient pas, c'est le nom du film qu'on raccourcit, mot par mot. Le CSS seul ne sait
+// couper que la fin du texte, donc l'année : d'où la mesure.
+function FilmTitle({ title, year }: { title: string; year: string | null }) {
+  const lineRef = useRef<HTMLParagraphElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    const name = nameRef.current;
+    if (!line || !name) return;
+
+    const fit = () => {
+      if (line.clientHeight === 0) return;
+      const overflows = () => line.scrollHeight > line.clientHeight + 1;
+      name.textContent = title;
+      // Un titre d'un seul mot se coupe à la lettre.
+      const parts = title.includes(" ") ? title.split(" ") : [...title];
+      const glue = title.includes(" ") ? " " : "";
+      for (let n = parts.length - 1; n > 0 && overflows(); n--) {
+        const kept = parts.slice(0, n).join(glue);
+        name.textContent = `${kept.replace(/[\s:,;.\-–—&]+$/, "")}…`;
+      }
+    };
+
+    fit();
+    let mounted = true;
+    document.fonts.ready.then(() => mounted && fit());
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    return () => {
+      mounted = false;
+      observer.disconnect();
+    };
+  }, [title, year]);
+
+  return (
+    <p
+      ref={lineRef}
+      className="line-clamp-2 text-[5.2cqw] font-semibold leading-[1.12]"
+    >
+      <span ref={nameRef}>{title}</span>
+      {year && <span className="font-normal text-white/60"> ({year})</span>}
+    </p>
+  );
+}
+
 // Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
 // affiche, puis titre (année), réalisateur et note. Tailles en `cqw` : les trois
 // lignes tiennent dans la carte à toutes ses largeurs, même avec un titre sur deux lignes.
@@ -1037,7 +1084,7 @@ function LetterboxdCard({
         </span>
       </div>
 
-      <ul className="mt-auto flex flex-col gap-2.5 px-4 pb-4">
+      <ul className="mt-auto flex flex-col gap-[5.5cqw] px-4 pb-4">
         {slide.films.map((film, i) => (
           <li key={film.filmUrl ?? i} className="flex items-center gap-[3.2cqw]">
             <div className="w-[8.6cqw] shrink-0 text-center">
@@ -1058,22 +1105,16 @@ function LetterboxdCard({
                 />
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-[1.2cqw]">
-              <p className="line-clamp-2 text-[5.2cqw] font-semibold leading-[1.12]">
-                {film.filmTitle}
-                {film.filmYear && (
-                  <span className="font-normal text-white/60">
-                    {" "}
-                    ({film.filmYear})
-                  </span>
-                )}
-              </p>
+            <div className="flex min-w-0 flex-col gap-[0.3cqw]">
+              <FilmTitle title={film.filmTitle} year={film.filmYear} />
               {film.director && (
                 <p className="truncate text-[4.1cqw] leading-tight text-white/60">
                   {film.director}
                 </p>
               )}
-              <StarRating rating={film.rating} />
+              <div className="mt-[2cqw]">
+                <StarRating rating={film.rating} />
+              </div>
             </div>
           </li>
         ))}
