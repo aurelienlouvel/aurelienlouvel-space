@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 /** Bouton rond du haut d'une page projet (croix, lien à copier), aux gris de la flèche de l'ActionBar. */
 export function RoundButton({
   icon,
-  hover,
+  hover = "hover:bg-zinc-50",
   ...props
 }: {
   icon: IconSvgElement;
-  /** Couleur au survol, une des trois du site. */
-  hover: string;
+  /** Couleur au survol, une des trois du site ; sans elle, le bouton garde ses gris. */
+  hover?: string;
 } & Omit<ComponentProps<typeof Button>, "children" | "className">) {
   return (
     <Button
