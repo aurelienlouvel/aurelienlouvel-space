@@ -92,6 +92,13 @@ export const blockMedia = defineType({
       initialValue: 'auto',
     }),
     defineField({
+      name: 'title',
+      title: 'Carousel title',
+      description: 'Optional. Shown top left, facing the arrows.',
+      type: 'string',
+      hidden: ({parent}) => (parent as {layout?: string})?.layout !== 'carousel',
+    }),
+    defineField({
       name: 'items',
       title: 'Items',
       type: 'array',
@@ -202,7 +209,19 @@ export const blockMedia = defineType({
                 return p?.mediaType !== 'embed' || !p?.embedScrollable
               },
             }),
-            defineField({name: 'caption', title: 'Caption', type: 'string'}),
+            defineField({
+              name: 'caption',
+              title: 'Caption',
+              description: 'Optional. In a carousel, the legend title under the media (left aligned).',
+              type: 'string',
+            }),
+            defineField({
+              name: 'description',
+              title: 'Description',
+              description: 'Optional. Carousel only: a line or two under the caption.',
+              type: 'text',
+              rows: 2,
+            }),
             defineField({
               name: 'link',
               title: 'Link',
