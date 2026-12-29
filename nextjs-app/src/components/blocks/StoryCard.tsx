@@ -546,7 +546,7 @@ function fadeAudioVolume(
 // paused, cued up at the saved position, same "press play again" behavior
 // as returning from a hidden tab (see the visibility effect below).
 // Playlist position is never saved/restored — each visit generates a
-// fresh 64-track random shuffle, always starting from time 0.
+// fresh random shuffle, always starting from time 0.
 
 function MusicCard({
   slide,
@@ -781,7 +781,7 @@ function MusicCard({
   const trackKey = previewUrl ?? "none";
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
+    <div className="@container relative h-full w-full overflow-hidden bg-stone-900">
       {/* Blurred album art background — blurs out the old cover and
           defocuses back in on the new one as the track changes. */}
       <AnimatePresence initial={false}>
@@ -811,16 +811,18 @@ function MusicCard({
         </div>
 
         {/* Bottom section */}
-        <div className="mt-auto p-6">
+        <div className="mt-auto px-6 pb-6">
           {variant.artworkUrl && (
-            <div className="relative mb-3 h-16 w-16" style={{ perspective: 600 }}>
+            // Suit la largeur de la carte (`cqw`), plafonnée à 148 px : sur
+            // tablette, en une colonne, la carte approche 700 px.
+            <div className="relative mb-3 aspect-square w-[40cqw] max-w-37" style={{ perspective: 600 }}>
               {/* Cover art flips to reveal the new track */}
               <AnimatePresence initial={false}>
                 <motion.img
                   key={trackKey}
                   src={variant.artworkUrl}
                   alt={variant.trackName}
-                  className="absolute inset-0 h-16 w-16 rounded-xl object-cover shadow-lg"
+                  className="absolute inset-0 size-full rounded-[20%] object-cover shadow-lg"
                   style={{ backfaceVisibility: "hidden" }}
                   initial={{ rotateY: 90, opacity: 0 }}
                   animate={{ rotateY: 0, opacity: 1 }}
