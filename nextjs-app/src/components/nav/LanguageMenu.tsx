@@ -12,32 +12,30 @@ import { LOCALE_NAMES, LOCALES, stripLocale } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 
 /**
- * Choix de la langue, le seul du site : une icône fixe en bas à droite de toutes les pages
- * (`RootShell`), qui ouvre, au clic, une carte au-dessus d'elle. La carte reprend l'ActionBar : même surface, et la langue
+ * Choix de la langue, le seul du site : une icône en bas à droite, à la fin de chaque
+ * page (`PageShell`, `PlayPage`) et jamais fixe à l'écran, qui ouvre, au clic, une carte au-dessus d'elle. La carte reprend l'ActionBar : même surface, et la langue
  * active dans la même pastille que la page active, sans l'inclinaison.
  */
 export function LanguageMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const locale = useLocale();
   const label = useMessages().language;
-  const pathname = stripLocale(usePathname());
+  const onPlay = stripLocale(usePathname()) === "/play";
   const { mode } = useActionBar();
 
-  // L'éditeur occupe tout l'écran ; un projet ouvert dans /play a son panneau dans ce coin.
-  if (pathname.startsWith("/play/edit") || (pathname === "/play" && mode === "project"))
-    return null;
+  // Un projet ouvert dans /play a son panneau dans ce coin.
+  if (onPlay && mode === "project") return null;
 
   return (
-    // En mobile, juste au-dessus de l'ActionBar.
+    // Page défilée jusqu'au bout : à la hauteur de l'ActionBar, ou juste au-dessus en mobile.
     <div
       ref={ref}
-      className="fixed right-5 bottom-31 z-50 sm:right-10 sm:bottom-10"
-      style={{ viewTransitionName: "language-menu" }}
+      className="absolute right-5 bottom-31 z-10 sm:right-10 sm:bottom-15"
     >
       <Popover>
         <PopoverTrigger
           aria-label={label}
-          className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400 outline-none transition-[scale,color,background-color] hover:scale-95 hover:bg-emerald-50 hover:text-emerald-500 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-emerald-50 data-popup-open:text-emerald-500"
+          className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400 outline-none transition-[scale,color,background-color] hover:scale-95 hover:bg-stone-200 hover:text-stone-600 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-stone-200 data-popup-open:text-stone-600"
         >
           <HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />
         </PopoverTrigger>
@@ -45,7 +43,6 @@ export function LanguageMenu() {
           container={ref}
           // Le bouton rétrécit au survol : calée sur lui, la carte bougerait avec.
           anchor={ref}
-          positionMethod="fixed"
           side="top"
           align="end"
           sideOffset={12}

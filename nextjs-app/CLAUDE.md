@@ -51,8 +51,9 @@ src/
   la page traduite se vide avant de réapparaître.
 - Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
   `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
-- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu` (dans `RootShell`), une icône fixe en bas à
-  droite qui ouvre une carte au clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
+- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
+  compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
+  clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe

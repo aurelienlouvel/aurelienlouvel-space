@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import LocomotiveScroll from "locomotive-scroll";
 import {
@@ -105,7 +106,10 @@ export function PageShell({
       ref={wrapperRef}
       className="page-shell fixed inset-0 overflow-y-auto overscroll-none bg-white"
     >
-      <div ref={contentRef}>{children}</div>
+      <div ref={contentRef} className="relative min-h-dvh">
+        {children}
+        <LanguageMenu />
+      </div>
     </div>
   );
 }
