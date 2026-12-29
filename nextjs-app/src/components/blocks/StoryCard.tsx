@@ -781,7 +781,7 @@ function MusicCard({
   const trackKey = previewUrl ?? "none";
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
+    <div className="@container relative h-full w-full overflow-hidden bg-stone-900">
       {/* Blurred album art background — blurs out the old cover and
           defocuses back in on the new one as the track changes. */}
       <AnimatePresence initial={false}>
@@ -811,16 +811,18 @@ function MusicCard({
         </div>
 
         {/* Bottom section */}
-        <div className="mt-auto p-6">
+        <div className="mt-auto px-6 pb-6">
           {variant.artworkUrl && (
-            <div className="relative mb-3 size-24" style={{ perspective: 600 }}>
+            // Taille en `cqw` : la carte va de 256 px (desktop) à près de 700 px
+            // (tablette, une colonne), la jacquette garde sa proportion.
+            <div className="relative mb-3 size-[40cqw]" style={{ perspective: 600 }}>
               {/* Cover art flips to reveal the new track */}
               <AnimatePresence initial={false}>
                 <motion.img
                   key={trackKey}
                   src={variant.artworkUrl}
                   alt={variant.trackName}
-                  className="absolute inset-0 size-24 rounded-xl object-cover shadow-lg"
+                  className="absolute inset-0 size-full rounded-[min(20%,28px)] object-cover shadow-lg"
                   style={{ backfaceVisibility: "hidden" }}
                   initial={{ rotateY: 90, opacity: 0 }}
                   animate={{ rotateY: 0, opacity: 1 }}
