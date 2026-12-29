@@ -67,7 +67,7 @@ export function CopyLinkButton() {
   return (
     <div className="relative">
       <RoundButton
-        hover="hover:bg-sky-50 hover:text-sky-500"
+        hover="hover:bg-main-50 hover:text-main-500"
         icon={visible && pop?.ok ? Tick02Icon : Link01Icon}
         onClick={copy}
         aria-label={t.copyLink}
