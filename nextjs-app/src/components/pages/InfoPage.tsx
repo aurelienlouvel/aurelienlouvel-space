@@ -80,18 +80,18 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-// Apps oré enjoys using, in grid order, with their App Store id (the icon comes
+// Apps oré enjoys using, in alphabetical order, with their App Store id (the icon comes
 // from there). Like the brands, the list lives here and not in Sanity.
 const FAVORITE_APPS = [
+  { name: "Airbnb", appId: 401626263 },
   { name: "Amie", appId: 1548277133 },
+  { name: "Arc Search", appId: 6472513080 },
   { name: "Bump", appId: 6471519217 },
+  { name: "Cosmos", appId: 1577975475 },
+  { name: "DICE", appId: 898358948 },
+  { name: "Luminar", appId: 6476109261 },
   { name: "Retro", appId: 6443709020 },
   { name: "Shop", appId: 1223471316 },
-  { name: "Luminar", appId: 6476109261 },
-  { name: "DICE", appId: 898358948 },
-  { name: "Airbnb", appId: 401626263 },
-  { name: "Cosmos", appId: 1577975475 },
-  { name: "Arc Search", appId: 6472513080 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story

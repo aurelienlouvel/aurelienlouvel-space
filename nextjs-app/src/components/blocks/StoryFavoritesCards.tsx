@@ -16,7 +16,7 @@ import type { StorySlide } from "./StoryCard";
 
 // Cartes « favoris » des stories de la page Info : apps, marques, fonderies.
 // Même en-tête que les autres cartes (icône 16 px + libellé en capitales).
-// Apps : une grille d'icônes, comme sur un téléphone. Marques : de vrais stickers
+// Apps : un groupe d'icônes, comme sur un iPhone. Marques : de vrais stickers
 // (BrandStickers).
 // Fonderies : une liste courte en bas de la carte.
 
@@ -77,61 +77,70 @@ function trackFavoriteClick(item: FavoriteItem, kind: FavoritesSlide["kind"]) {
 
 const APPS_COLUMNS = 3;
 const APPS_ROWS = 3;
+const APPS_GROUP_TITLE = "well designed!";
 
-// Les icônes rangées comme sur l'écran d'accueil d'un téléphone : trois par
-// ligne, à plat, le nom dessous. La grille est calée en bas à droite de la carte ;
-// s'il reste des places libres, en haut à gauche, elles sont dessinées au trait.
-// Ni survol, ni lien, ni animation d'apparition : un clic passe à la story
-// suivante, comme sur la carte des marques.
-function AppsGrid({ items }: { items: FavoriteItem[] }) {
-  const apps = items.slice(0, APPS_COLUMNS * APPS_ROWS);
-  const emptySlots = APPS_COLUMNS * APPS_ROWS - apps.length;
+const APP_NAME_TEXT = "text-[clamp(10px,4.4cqw,13px)] font-medium leading-tight";
 
+function AppIcon({ item }: { item: FavoriteItem }) {
+  const { tile, logo, initial } = FAVORITES_STYLE.apps;
   return (
-    // Tailles en `cqw` (largeur de la grille) : les trois lignes tiennent sous le
-    // libellé de la carte, quelle que soit sa largeur.
-    <div className="@container pointer-events-none absolute inset-x-4 bottom-4 select-none">
+    <div className="flex flex-col items-center gap-[1.8cqw]">
       <div
-        className="grid justify-between gap-y-[5.5cqw]"
-        style={{ gridTemplateColumns: `repeat(${APPS_COLUMNS}, 22cqw)` }}
+        className={cn(
+          "flex aspect-square w-full items-center justify-center overflow-hidden",
+          tile,
+        )}
       >
-        {Array.from({ length: emptySlots }, (_, i) => (
+        {item.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.logoUrl} alt="" draggable={false} className={logo} />
+        ) : (
+          <span aria-hidden className={cn("text-xl font-bold", initial)}>
+            {item.name.charAt(0)}
+          </span>
+        )}
+      </div>
+      <span className={cn("whitespace-nowrap text-white/90", APP_NAME_TEXT)}>
+        {item.name}
+      </span>
+    </div>
+  );
+}
+
+// Un groupe d'apps comme sur l'écran d'accueil d'un iPhone : les icônes rangées
+// trois par trois avec leur nom, dans un cadre translucide calé en bas à gauche,
+// et le titre du groupe dessous. À droite, la colonne suivante de l'écran, vide,
+// coupée par le bord de la carte. Ni survol, ni lien, ni animation d'apparition :
+// un clic passe à la story suivante, comme sur la carte des marques.
+// Tailles en `cqw` (largeur de la carte moins ses marges) : le tout tient sous le
+// libellé, quelle que soit la largeur de la carte.
+function AppsGroup({ items }: { items: FavoriteItem[] }) {
+  return (
+    <div className="@container pointer-events-none absolute inset-x-4 bottom-3.5 select-none">
+      <div className="flex w-max gap-[7cqw]">
+        <div className="flex flex-col items-center gap-[2.5cqw]">
           <div
-            key={`empty-${i}`}
-            aria-hidden
-            className="aspect-square self-start rounded-[22%] border border-white/20"
-          />
-        ))}
-        {apps.map((item) => (
-          <div key={item._key} className="flex flex-col items-center gap-[2cqw]">
-            <div
-              className={cn(
-                "flex aspect-square w-full items-center justify-center overflow-hidden",
-                FAVORITES_STYLE.apps.tile,
-              )}
-            >
-              {item.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={item.logoUrl}
-                  alt=""
-                  draggable={false}
-                  className={FAVORITES_STYLE.apps.logo}
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className={cn("text-xl font-bold", FAVORITES_STYLE.apps.initial)}
-                >
-                  {item.name.charAt(0)}
-                </span>
-              )}
-            </div>
-            <span className="whitespace-nowrap text-[clamp(11px,4.5cqw,13px)] font-medium leading-tight text-white/90">
-              {item.name}
-            </span>
+            className="grid gap-x-[9cqw] gap-y-[3cqw] rounded-[11cqw] bg-white/12 px-[6.5cqw] pb-[4cqw] pt-[5cqw] ring-1 ring-white/10"
+            style={{ gridTemplateColumns: `repeat(${APPS_COLUMNS}, 17.5cqw)` }}
+          >
+            {items.slice(0, APPS_COLUMNS * APPS_ROWS).map((item) => (
+              <AppIcon key={item._key} item={item} />
+            ))}
           </div>
-        ))}
+          <span className="text-[clamp(12px,5.4cqw,15px)] font-medium leading-tight">
+            {APPS_GROUP_TITLE}
+          </span>
+        </div>
+        <div aria-hidden className="flex flex-col gap-[3cqw] pt-[5cqw]">
+          {Array.from({ length: APPS_ROWS }, (_, i) => (
+            // La ligne vide garde la place du nom : les places restent en face
+            // des icônes du groupe.
+            <div key={i} className="flex flex-col gap-[1.8cqw]">
+              <div className="size-[17.5cqw] rounded-[22%] border border-white/20" />
+              <span className={APP_NAME_TEXT}>&nbsp;</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -144,7 +153,7 @@ export function FavoritesCard({ slide }: { slide: FavoritesSlide }) {
     return (
       <div className={cn("relative h-full w-full overflow-hidden", card)}>
         <CardHeader icon={slide.icon} fallback={icon} label={slide.cardTitle || t.apps} />
-        <AppsGrid items={slide.items} />
+        <AppsGroup items={slide.items} />
       </div>
     );
   }
