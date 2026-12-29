@@ -166,6 +166,10 @@ export type StorySlide =
       films: {
         filmTitle: string;
         filmYear: string | null;
+        /** Jour et mois abrégé du visionnage, dans la langue de la page. */
+        watchedDay: string;
+        watchedMonth: string;
+        director: string | null;
         rating: number | null;
         posterUrl: string | null;
         filmUrl: string | null;
@@ -966,15 +970,15 @@ function StarRating({ rating }: { rating: number | null }) {
   if (rating == null) return null;
 
   return (
-    <div className="mt-2 flex gap-0.5">
+    <div className="flex gap-0.5">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-3.5 shrink-0">
+          <div key={i} className="relative size-3 shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
-              size={14}
+              size={12}
               strokeWidth={1.8}
               className="absolute inset-0 text-white/40"
             />
@@ -989,7 +993,7 @@ function StarRating({ rating }: { rating: number | null }) {
               >
                 <HugeiconsIcon
                   icon={StarIcon}
-                  size={14}
+                  size={12}
                   strokeWidth={1.8}
                   fill="currentColor"
                   className="text-amber-400"
@@ -1003,83 +1007,80 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
-// Inclinaison des deux affiches de l'éventail, la plus récente devant.
-const FILM_FAN = [
-  "right-[8.5cqw] top-0 z-10 -rotate-8",
-  "right-0 top-[1cqw] rotate-10",
-];
+// Salle de cinéma : un rideau rouge éclairé d'en haut, qui se perd dans le noir.
+const CINEMA_BACKGROUND = `
+  linear-gradient(to bottom, rgba(8,2,3,0) 0%, rgba(8,2,3,0.55) 45%, #080203 100%),
+  repeating-linear-gradient(90deg, rgba(0,0,0,0.42) 0, rgba(0,0,0,0) 4.5%, rgba(255,90,80,0.10) 6.5%, rgba(0,0,0,0) 8.5%, rgba(0,0,0,0.42) 12.5%),
+  radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
+`;
 
-// Le dernier film vu en bas à gauche (son affiche, floutée, sert aussi de fond) et
-// les deux précédents en éventail en haut à droite, sans texte. L'affiche du dernier
-// film se réduit si son titre prend deux lignes.
+// Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
+// affiche, puis titre (année), note et réalisateur. Affiches en `cqw` : les trois
+// lignes tiennent dans la carte à toutes ses largeurs, même avec un titre sur deux lignes.
 function LetterboxdCard({
   slide,
 }: {
   slide: Extract<StorySlide, { type: "letterboxd" }>;
 }) {
   const t = useMessages().stories;
-  const [latest, ...previous] = slide.films;
 
-  if (!latest) {
+  if (slide.films.length === 0) {
     return <PlaceholderSlide />;
   }
 
   return (
-    <div className="@container relative h-full w-full overflow-hidden bg-stone-900">
-      {latest.posterUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={latest.posterUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
-        />
-      )}
-      <div className="absolute inset-0 bg-black/50" />
-
-      <div className="absolute right-5 top-14">
-        {previous.slice(0, FILM_FAN.length).map(
-          (film, i) =>
-            film.posterUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={film.filmUrl ?? i}
-                src={film.posterUrl}
-                alt={film.filmTitle}
-                className={`absolute aspect-[2/3] w-[11.5cqw] max-w-none rounded-[5px] object-cover shadow-lg ${FILM_FAN[i]}`}
-              />
-            ),
-        )}
+    <div
+      className="@container flex h-full w-full flex-col overflow-hidden text-white"
+      style={{ background: CINEMA_BACKGROUND }}
+    >
+      <div className="flex items-center gap-1.5 p-4">
+        <StoryIcon name={slide.icon} fallback={FilmIcon} />
+        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+          {slide.cardTitle || t.movies}
+        </span>
       </div>
 
-      <div className="relative flex h-full flex-col text-white">
-        <div className="flex items-center gap-1.5 p-4">
-          <StoryIcon name={slide.icon} fallback={FilmIcon} />
-          <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || t.movies}
-          </span>
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col justify-end px-4 pb-4">
-          {latest.posterUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={latest.posterUrl}
-              alt=""
-              className="mb-2.5 aspect-[2/3] h-[60cqw] min-h-0 shrink self-start rounded-[12px] object-cover shadow-lg"
-            />
-          )}
-          <p className="line-clamp-2 shrink-0 text-base font-semibold leading-tight">
-            {latest.filmTitle}
-            {latest.filmYear && (
-              <span className="font-normal text-white/60">
-                {" "}
-                ({latest.filmYear})
-              </span>
-            )}
-          </p>
-          <StarRating rating={latest.rating} />
-        </div>
-      </div>
+      <ul className="mt-auto flex flex-col gap-2.5 px-4 pb-4">
+        {slide.films.map((film, i) => (
+          <li key={film.filmUrl ?? i} className="flex items-center gap-2.5">
+            <div className="w-6 shrink-0 text-center">
+              <p className="text-lg font-semibold leading-none">
+                {film.watchedDay}
+              </p>
+              <p className="mt-1 text-[10px] font-medium uppercase leading-none text-white/60">
+                {film.watchedMonth}
+              </p>
+            </div>
+            <div className="aspect-[2/3] w-[17cqw] shrink-0 overflow-hidden rounded-[6px] bg-white/10 shadow-lg">
+              {film.posterUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={film.posterUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="line-clamp-2 text-[13px] font-semibold leading-[1.15]">
+                {film.filmTitle}
+                {film.filmYear && (
+                  <span className="font-normal text-white/60">
+                    {" "}
+                    ({film.filmYear})
+                  </span>
+                )}
+              </p>
+              <StarRating rating={film.rating} />
+              {film.director && (
+                <p className="truncate text-[11px] leading-tight text-white/60">
+                  {film.director}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
