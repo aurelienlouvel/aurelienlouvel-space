@@ -8,16 +8,6 @@ import { cn } from "@/lib/utils"
 
 const Select = SelectPrimitive.Root
 
-function SelectLabel({ className, ...props }: SelectPrimitive.Label.Props) {
-  return (
-    <SelectPrimitive.Label
-      data-slot="select-label"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
 function SelectTrigger({
   className,
   children,
@@ -27,7 +17,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 text-base outline-none transition-colors select-none hover:bg-stone-100 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-stone-100",
+        "flex h-10 w-full items-center justify-between gap-2 rounded-xl bg-white px-3 shadow-xs text-base outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/30",
         className
       )}
       {...props}
@@ -47,10 +37,12 @@ function SelectValue({ ...props }: SelectPrimitive.Value.Props) {
 function SelectContent({
   className,
   children,
+  container,
   ...props
-}: SelectPrimitive.Popup.Props) {
+}: SelectPrimitive.Popup.Props &
+  Pick<SelectPrimitive.Portal.Props, "container">) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
         sideOffset={6}
         alignItemWithTrigger={false}
@@ -97,7 +89,6 @@ export {
   Select,
   SelectContent,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 }

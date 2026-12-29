@@ -24,7 +24,7 @@ export async function resumeResponse(
   return new Response(new Uint8Array(await render(data)), {
     headers: {
       "Content-Type": type,
-      "Content-Disposition": `inline; filename="${resumePath(locale, format).slice(1)}"`,
+      "Content-Disposition": `attachment; filename="${resumePath(locale, format).slice(1)}"`,
     },
   });
 }

@@ -5,7 +5,7 @@ import { useMessages } from "@/i18n/LocaleContext";
 import type { ResumeFormat } from "@/lib/resume/path";
 import { cn } from "@/lib/utils";
 
-/** Dessine chaque page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
+/** Dessine la première page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
 async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
   const { GlobalWorkerOptions, getDocument } = await import(
     "pdfjs-dist/legacy/build/pdf.mjs"
@@ -18,19 +18,17 @@ async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
   const task = getDocument({ data: file });
   try {
     const pdf = await task.promise;
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const { width } = page.getViewport({ scale: 1 });
-      const scale =
-        (target.clientWidth / width) * Math.max(window.devicePixelRatio, 2);
-      const viewport = page.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      canvas.className = "block w-full";
-      await page.render({ canvas, viewport }).promise;
-      target.append(canvas);
-    }
+    const page = await pdf.getPage(1);
+    const { width } = page.getViewport({ scale: 1 });
+    const scale =
+      (target.clientWidth / width) * Math.max(window.devicePixelRatio, 2);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    canvas.className = "block w-full";
+    await page.render({ canvas, viewport }).promise;
+    target.append(canvas);
   } finally {
     await task.destroy();
   }
@@ -40,7 +38,7 @@ async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
 // `lib/resume/word.ts`) sont calées à droite ici. Les 8pt donnent l'interligne
 // d'Arial 7pt dans Word.
 const WORD_STYLES = `
-  :host { all: initial; display: block; width: max-content; font-size: 8pt; }
+  :host { all: initial; display: block; width: max-content; font-size: 8pt; transform-origin: 0 0; }
   p.docx_dated { display: flex; }
   p.docx_dated > :last-child { margin-left: auto; }
 `;
@@ -60,7 +58,7 @@ async function drawWord(file: ArrayBuffer, target: HTMLElement) {
   const page = document.createElement("div");
   root.append(styles, page);
   await renderAsync(file, page, undefined, { inWrapper: false });
-  host.style.zoom = String(width / host.offsetWidth);
+  host.style.transform = `scale(${width / host.offsetWidth})`;
 }
 
 const DRAW: Record<ResumeFormat, typeof drawPdf> = {
@@ -78,7 +76,7 @@ export function ResumePreview({
 }) {
   const t = useMessages().info;
   const ref = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const target = ref.current;
@@ -93,11 +91,10 @@ export function ResumePreview({
         const response = await fetch(src, { signal: controller.signal });
         if (!response.ok) throw new Error(`${src}: ${response.status}`);
         await DRAW[format](await response.arrayBuffer(), pages);
-        if (!controller.signal.aborted) setState("ready");
+        if (!controller.signal.aborted) setReady(true);
       } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error(error);
-        setState("failed");
+        // Sans aperçu, la feuille reste blanche et le téléchargement marche quand même.
+        if (!controller.signal.aborted) console.error(error);
       }
     })();
 
@@ -111,9 +108,8 @@ export function ResumePreview({
     <div
       role="img"
       aria-label={t.resumePreview}
-      aria-busy={state === "loading"}
-      className="relative aspect-[210/297] overflow-x-hidden overflow-y-auto rounded-lg bg-white shadow-sm ring-1 ring-foreground/5"
-      data-lenis-prevent
+      aria-busy={!ready}
+      className="relative aspect-[210/297] h-40 shrink-0 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-foreground/5"
     >
       <div
         ref={ref}
@@ -121,17 +117,9 @@ export function ResumePreview({
         inert
         className={cn(
           "transition-opacity duration-200",
-          state !== "ready" && "opacity-0",
+          !ready && "opacity-0",
         )}
       />
-      {state === "loading" && (
-        <div className="absolute inset-0 animate-pulse bg-stone-50 motion-reduce:animate-none" />
-      )}
-      {state === "failed" && (
-        <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          {t.resumePreviewFailed}
-        </p>
-      )}
     </div>
   );
 }

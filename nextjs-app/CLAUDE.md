@@ -90,8 +90,9 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 ```
 
 ### CV en PDF et en Word
-- Le bouton de /info (`components/resume/ResumeDownload.tsx`) ouvre une modale : aperçu à gauche, format et langue à
-  droite. L'aperçu dessine le vrai fichier (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`, chargés à l'ouverture).
+- Le bouton de /info (`components/resume/ResumeDownload.tsx`) se transforme sur place en petite carte : aperçu de
+  160 px, format, langue, téléchargement. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
+  bouton. L'aperçu dessine le vrai fichier (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`, chargés au survol).
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
   (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et

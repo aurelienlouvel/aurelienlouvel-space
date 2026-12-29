@@ -48,9 +48,7 @@ const en = {
     resumeTitle: "my resume",
     resumeFormat: "format",
     resumeDownload: "download",
-    resumeClose: "close",
     resumePreview: "Resume preview",
-    resumePreviewFailed: "couldn’t load the preview, the download still works",
     newTab: "(opens in a new tab)",
   },
   stories: {
@@ -129,9 +127,7 @@ const fr: Messages = {
     resumeTitle: "mon CV",
     resumeFormat: "format",
     resumeDownload: "télécharger",
-    resumeClose: "fermer",
     resumePreview: "Aperçu du CV",
-    resumePreviewFailed: "aperçu indisponible, le téléchargement marche quand même",
     newTab: "(s’ouvre dans un nouvel onglet)",
   },
   stories: {
