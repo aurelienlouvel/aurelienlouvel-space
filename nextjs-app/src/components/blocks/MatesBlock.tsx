@@ -15,7 +15,7 @@ const SPRING = {
 
 // Au survol, la carte se redresse et grossit un peu. À 1.6 l'effet faisait cartoon, à 1.1 il se
 // voyait à peine.
-const HOVER_SCALE = 1.25;
+const HOVER_SCALE = 1.32;
 
 // Deterministic rotation from Sanity _key — same value across all pages/reloads
 function seededRotation(key: string): number {
