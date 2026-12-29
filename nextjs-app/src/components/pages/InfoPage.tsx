@@ -1,5 +1,4 @@
 import { ViewTransition } from "react";
-import { formatDate, formatDateTime } from "@/lib/date-utils";
 import { groupByOrganisation } from "@/lib/group-by-organisation";
 import { client } from "@/sanity/client";
 import {
@@ -30,7 +29,7 @@ import {
   getGitHubContributions,
   getLetterboxdEntries,
   getMapData,
-  getStravaActivities,
+  getLatestStravaActivity,
 } from "@/lib/info-fetchers";
 import { PageShell } from "@/components/layout/PageShell";
 import { SideProjectRow, TimelineRow } from "@/components/blocks/TimelineRow";
@@ -81,28 +80,33 @@ function defaultVideoGameIcon(name: string | null) {
   return null;
 }
 
-// Apps oré enjoys using, in grid order, with their App Store id (the icon comes
-// from there). Like the brands, the list lives here and not in Sanity.
-const FAVORITE_APPS = [
+// Apps oré enjoys using, in the order oré picked. Like the brands, the list
+// lives here and not in Sanity. Icons come from the App Store, so they follow
+// each app's seasonal themes; `logoUrl` replaces it (Arc in white, oré's pick).
+const FAVORITE_APPS: { name: string; appId: number; logoUrl?: string }[] = [
+  { name: "Arc", appId: 6472513080, logoUrl: "/apps/arc.webp" },
   { name: "Amie", appId: 1548277133 },
   { name: "Bump", appId: 6471519217 },
-  { name: "Joko", appId: 1378996692 },
-  { name: "Luma", appId: 1546150895 },
-  { name: "Trade Republic", appId: 1410703839 },
-  { name: "Retro", appId: 6443709020 },
-  { name: "Airbnb", appId: 401626263 },
-  { name: "Shop", appId: 1223471316 },
-  { name: "Luminar", appId: 6476109261 },
-  { name: "BlaBlaCar", appId: 341329033 },
   { name: "DICE", appId: 898358948 },
-  { name: "Pinterest", appId: 429047995 },
-  { name: "Too Good To Go", appId: 1060683933 },
+  { name: "Luma", appId: 1546150895 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Luminar", appId: 6476109261 },
+  { name: "Retro", appId: 6443709020 },
+  { name: "Shop", appId: 1223471316 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
 // « me, myself & i ». Une image ajoutée sur cette story dans Sanity la remplace.
 const PORTRAIT_STORY_KEY = "d32d8ac5a87a";
 const PORTRAIT_URL = "/stories/portrait.webp";
+
+// Cities of oré's last vacation, in their local spelling. Shown instead of the
+// Sanity caption of that story: update both when its video changes.
+const VACATION_STORY_KEY = "ce9a5f3cc964";
+const VACATION_PLACE = {
+  cities: "San Sebastián, València & Pamplona",
+  country: "Spain",
+};
 
 // Board games card, favorite first. Box shots served by the publishers, cut out
 // of their white background here: Hanabi Grands Feux (Cocktail Games, the
@@ -170,6 +174,7 @@ async function resolveStorySlide(
       return {
         type: "video",
         videoUrl: story.videoFileUrl ?? story.url,
+        place: story._key === VACATION_STORY_KEY ? VACATION_PLACE : null,
         caption: story.caption,
         cardTitle: story.cardTitle,
         icon: story.icon,
@@ -184,23 +189,11 @@ async function resolveStorySlide(
       };
     }
     case "storyStrava": {
-      const activities = await getStravaActivities(story.shareUrl);
       return {
         type: "strava",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: activities.map((activity) => ({
-          activityName: activity.activityName ?? null,
-          activityType: activity.activityType ?? null,
-          speedKmh: activity.speedKmh ?? null,
-          distanceKm: activity.distanceKm ?? null,
-          durationSec: activity.durationSec ?? null,
-          bpm: activity.bpm ?? null,
-          elevationM: activity.elevationM ?? null,
-          date: activity.date ? formatDateTime(activity.date, locale) : null,
-          path: activity.path ?? [],
-          city: activity.city ?? null,
-        })),
+        activity: await getLatestStravaActivity(story.shareUrl),
       };
     }
     case "storyAppleMaps": {
@@ -219,7 +212,7 @@ async function resolveStorySlide(
     }
     case "storyGithub": {
       const [commit, contributions] = await Promise.all([
-        getLatestCommit(story.username, locale),
+        getLatestCommit(story.username),
         getGitHubContributions(story.username),
       ]);
       return {
@@ -228,7 +221,6 @@ async function resolveStorySlide(
         icon: story.icon,
         repo: commit?.repo ?? null,
         message: commit?.message ?? null,
-        date: commit?.date ?? null,
         contributions: contributions?.days ?? null,
         totalContributions: contributions?.total ?? null,
         url: story.username ? `https://github.com/${story.username}` : null,
@@ -265,19 +257,11 @@ async function resolveStorySlide(
       };
     }
     case "storyLetterboxd": {
-      const entries = await getLetterboxdEntries(story.username);
       return {
         type: "letterboxd",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: entries.map((entry) => ({
-          filmTitle: entry.filmTitle ?? null,
-          filmYear: entry.filmYear ?? null,
-          date: entry.watchedDate ? formatDate(entry.watchedDate, locale) : null,
-          rating: entry.rating ?? null,
-          posterUrl: entry.posterUrl ?? null,
-          filmUrl: entry.filmUrl ?? null,
-        })),
+        films: await getLetterboxdEntries(story.username, locale),
       };
     }
     case "storyBgg":
@@ -297,13 +281,13 @@ async function resolveStorySlide(
         kind: "apps",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        items: FAVORITE_APPS.map(({ name, appId }) => ({
+        items: FAVORITE_APPS.map(({ name, appId, logoUrl }) => ({
           _key: String(appId),
           name,
           note: null,
           url: null,
           affiliateUrl: null,
-          logoUrl: icons.get(appId) ?? null,
+          logoUrl: logoUrl ?? icons.get(appId) ?? null,
         })),
       };
     }

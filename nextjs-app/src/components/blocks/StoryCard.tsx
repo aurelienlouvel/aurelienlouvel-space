@@ -83,6 +83,9 @@ export type StorySlide =
       logoUrl?: string | null;
       // Seconds the card stays up, when it should last as long as its video.
       durationSec?: number;
+      // Where the video was shot: cities in large, country in small below.
+      // Replaces the caption.
+      place?: { cities: string; country: string } | null;
       caption: string | null;
       cardTitle: string | null;
       icon: string | null;
@@ -113,7 +116,7 @@ export type StorySlide =
       type: "strava";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
+      activity: {
         activityName: string | null;
         activityType: string | null;
         speedKmh: number | null;
@@ -121,10 +124,9 @@ export type StorySlide =
         durationSec: number | null;
         bpm: number | null;
         elevationM: number | null;
-        date: string | null;
         path: { lat: number; lng: number }[];
         city: string | null;
-      }[];
+      } | null;
     }
   | {
       type: "github";
@@ -132,7 +134,6 @@ export type StorySlide =
       icon: string | null;
       repo: string | null;
       message: string | null;
-      date: string | null;
       contributions: Array<{ level: number }> | null;
       totalContributions: number | null;
       url: string | null;
@@ -164,10 +165,14 @@ export type StorySlide =
       type: "letterboxd";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
-        filmTitle: string | null;
+      /** Les derniers films vus, du plus récent au plus ancien. */
+      films: {
+        filmTitle: string;
         filmYear: string | null;
-        date: string | null;
+        /** Jour et mois abrégé du visionnage, dans la langue de la page. */
+        watchedDay: string;
+        watchedMonth: string;
+        director: string | null;
         rating: number | null;
         posterUrl: string | null;
         filmUrl: string | null;
@@ -213,18 +218,10 @@ const MAPBOX_IS_PUBLIC = MAPBOX_TOKEN.startsWith("pk.");
 const MAPBOX_STYLE =
   process.env.NEXT_PUBLIC_MAPBOX_STYLE ??
   "mapbox://styles/aurelien-louvel/cmquvfo9v001v01qqgqp8685a";
-const MAP_ZOOM = 10;
-// Centre fixe sur Paris, légèrement décalé à droite, et vers le sud pour que la
-// ville reste au milieu de la zone visible, au-dessus du bandeau d'infos.
-const PARIS_CENTER: [number, number] = [2.37, 48.85];
-// Retouches du style Mapbox pour une carte lue à 250 px de large : un sol assez
-// soutenu pour que les rues blanches s'y détachent, une Seine et des parcs francs.
-const MAP_COLORS = {
-  land: "#e9e7e1",
-  road: "#ffffff",
-  water: "#8cc4f2",
-  green: "#b5dfa3",
-};
+// Sous 11, le style Mapbox éclaircit le sol et les rues blanches s'y perdent.
+const MAP_ZOOM = 11;
+// Centre fixe sur Paris, légèrement décalé à droite
+const PARIS_CENTER: [number, number] = [2.378, 48.8585];
 
 function formatPace(speedKmh: number): string {
   const pace = 60 / speedKmh;
@@ -335,8 +332,7 @@ function LocationCard({
     // `data-story-tone` passe le compte à rebours de StoryStack en foncé.
     <div
       data-story-tone="light"
-      className="relative h-full w-full overflow-hidden text-zinc-900"
-      style={{ backgroundColor: MAP_COLORS.land }}
+      className="relative h-full w-full overflow-hidden bg-[#e8e8e8] text-zinc-700"
     >
       {/* Carte centrée sur Paris, pin positionné par map.project() */}
       <MapboxBackground
@@ -357,7 +353,7 @@ function LocationCard({
       )}
 
       {/* Top bar */}
-      <div className="absolute left-2.5 top-2.5 flex h-7 items-center gap-1.5 rounded-full bg-white/95 px-2.5 shadow-sm">
+      <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-4">
         <StoryIcon name={slide.icon} fallback={MapPinpoint01Icon} />
         <span className="text-xs font-medium uppercase tracking-wide">
           {slide.cardTitle || t.location}
@@ -365,12 +361,12 @@ function LocationCard({
       </div>
 
       {/* Bottom info */}
-      <div className="absolute inset-x-2.5 bottom-2.5 rounded-[20px] bg-white/95 px-4 py-3 shadow-sm">
+      <div className="absolute bottom-3 left-3 rounded-[14px] bg-white py-2.5 pl-3.5 pr-5 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.08)]">
         {slide.label && (
-          <p className="text-lg font-semibold leading-tight">{slide.label}</p>
+          <p className="text-base font-semibold leading-tight">{slide.label}</p>
         )}
         <div
-          className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600"
+          className="mt-0.5 flex items-center gap-1 text-sm text-zinc-500"
           suppressHydrationWarning
         >
           <HugeiconsIcon
@@ -381,7 +377,7 @@ function LocationCard({
           {slide.temperature != null && (
             <span>{Math.round(slide.temperature)}°</span>
           )}
-          <span className="px-0.5 text-zinc-400">·</span>
+          <span className="px-0.5">·</span>
           <span>{timeStr}</span>
         </div>
       </div>
@@ -435,20 +431,6 @@ function MapboxBackground({
           )
           .forEach((el) => el.remove());
       stripChrome();
-      map.on("style.load", () => {
-        if (!map || cancelled) return;
-        for (const { id, type } of map.getStyle().layers) {
-          // Pas de noms de villes : « Paris » double le bandeau, les autres
-          // sont coupés par le bord.
-          if (type === "symbol") map.setLayoutProperty(id, "visibility", "none");
-          else if (id === "land") map.setPaintProperty(id, "background-color", MAP_COLORS.land);
-          else if (id === "road-simple") map.setPaintProperty(id, "line-color", MAP_COLORS.road);
-          else if (id === "water") map.setPaintProperty(id, "fill-color", MAP_COLORS.water);
-          else if (id === "waterway") map.setPaintProperty(id, "line-color", MAP_COLORS.water);
-          else if (id === "landuse" || id === "national-park")
-            map.setPaintProperty(id, "fill-color", MAP_COLORS.green);
-        }
-      });
       map.on("load", () => {
         stripChrome();
         if (!map || cancelled) return;
@@ -497,6 +479,9 @@ const TRACK_VOLUME = 0.16;
 // the whole transition instead of one drowning out the other.
 const AUDIO_FADE_OUT_MS = 500;
 const AUDIO_FADE_IN_MS = 500;
+// Pressing play has no outgoing track to blend with: a long ramp there just
+// sounds like nothing is playing. Only long enough to avoid a click.
+const AUDIO_PLAY_FADE_IN_MS = 120;
 
 type MusicNav = {
   // Fixed shuffled play order — a permutation of every track index, computed
@@ -533,12 +518,19 @@ function mod(n: number, m: number): number {
 // loop closed over the audio element, independent of React's lifecycle, so
 // an outgoing track can keep fading after its owning effect has already
 // torn down (see the cleanup below) without delaying the next one.
+// Only the latest fade of an element runs: without that, pausing then playing
+// again within the fade-out let the old ramp finish by pausing the audio that
+// had just been resumed — silent, while the button showed it playing.
+const currentFade = new WeakMap<HTMLAudioElement, symbol>();
+
 function fadeAudioVolume(
   audio: HTMLAudioElement,
   target: number,
   ms: number,
   onDone?: () => void,
 ) {
+  const id = Symbol();
+  currentFade.set(audio, id);
   if (audio.volume === target) {
     onDone?.();
     return;
@@ -546,6 +538,7 @@ function fadeAudioVolume(
   const start = audio.volume;
   const startTime = performance.now();
   const step = (now: number) => {
+    if (currentFade.get(audio) !== id) return;
     // Clamp both ends: rAF's timestamp can occasionally land a hair before
     // this `startTime` sample, which would otherwise send `t` negative and
     // the volume with it — an out-of-range assignment throws on a real
@@ -561,6 +554,25 @@ function fadeAudioVolume(
   requestAnimationFrame(step);
 }
 
+// Plays, and fades in only once sound is actually coming out — a preview still
+// loading would otherwise spend the whole ramp in silence. `onBlocked` fires if
+// the browser refuses to play; an AbortError is just our own pause() landing
+// before playback began.
+function playAudio(
+  audio: HTMLAudioElement,
+  fadeMs: number,
+  onBlocked: () => void,
+) {
+  if (audio.paused) audio.volume = 0;
+  audio
+    .play()
+    .then(() => fadeAudioVolume(audio, TRACK_VOLUME, fadeMs))
+    .catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      onBlocked();
+    });
+}
+
 // Remembers the last-loaded track (which one, and how far into it) across a
 // client-side route change away from /info (e.g. to /work) and back — same
 // module-variable trick as StoryStack's savedStep: read synchronously at
@@ -572,7 +584,32 @@ function fadeAudioVolume(
 // paused, cued up at the saved position, same "press play again" behavior
 // as returning from a hidden tab (see the visibility effect below).
 // Playlist position is never saved/restored — each visit generates a
-// fresh 64-track random shuffle, always starting from time 0.
+// fresh random shuffle, always starting from time 0.
+
+// Le « E » reste collé au dernier mot : s'il ne tient pas en bout de ligne, c'est le
+// titre qui passe sur deux lignes, équilibrées, jamais le logo seul.
+function TrackTitle({ name, explicit }: { name: string; explicit: boolean }) {
+  const t = useMessages().stories;
+  const lastSpace = name.lastIndexOf(" ") + 1;
+
+  return (
+    <p className="text-balance text-base font-semibold leading-tight">
+      {explicit ? name.slice(0, lastSpace) : name}
+      {explicit && (
+        <span className="whitespace-nowrap">
+          {name.slice(lastSpace)}
+          <span
+            aria-label={t.explicit}
+            title={t.explicit}
+            className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
+          >
+            E
+          </span>
+        </span>
+      )}
+    </p>
+  );
+}
 
 function MusicCard({
   slide,
@@ -727,8 +764,11 @@ function MusicCard({
     // onPlayingChange(false) below and these calls land in the same batch,
     // and this one runs last, so it wins.
     if (playingRef.current) {
-      audio.play().catch(() => {});
-      fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+      playAudio(audio, AUDIO_FADE_IN_MS, () => {
+        if (audioRef.current !== audio) return;
+        setPlaying(false);
+        onPlayingChange?.(false);
+      });
       setPlaying(true);
       onPlayingChange?.(true);
     }
@@ -783,12 +823,13 @@ function MusicCard({
         setPlaying(false);
         onPlayingChange?.(false);
       } else {
-        // Resume from exactly where it was paused (tab-hidden or manual) —
-        // currentTime is left untouched, only volume resets so a fresh fade-in
-        // still ramps from silence.
-        audio.volume = 0;
-        audio.play().catch(() => {});
-        fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+        // Resume from exactly where it was paused (tab-hidden or manual):
+        // currentTime is left untouched.
+        playAudio(audio, AUDIO_PLAY_FADE_IN_MS, () => {
+          if (audioRef.current !== audio) return;
+          setPlaying(false);
+          onPlayingChange?.(false);
+        });
         setPlaying(true);
         onPlayingChange?.(true);
       }
@@ -807,7 +848,7 @@ function MusicCard({
   const trackKey = previewUrl ?? "none";
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
+    <div className="@container relative h-full w-full overflow-hidden bg-stone-900">
       {/* Blurred album art background — blurs out the old cover and
           defocuses back in on the new one as the track changes. */}
       <AnimatePresence initial={false}>
@@ -837,16 +878,18 @@ function MusicCard({
         </div>
 
         {/* Bottom section */}
-        <div className="mt-auto p-6">
+        <div className="mt-auto px-6 pb-6">
           {variant.artworkUrl && (
-            <div className="relative mb-3 h-16 w-16" style={{ perspective: 600 }}>
+            // Suit la largeur de la carte (`cqw`), plafonnée à 148 px : sur
+            // tablette, en une colonne, la carte approche 700 px.
+            <div className="relative mb-3 aspect-square w-[40cqw] max-w-37" style={{ perspective: 600 }}>
               {/* Cover art flips to reveal the new track */}
               <AnimatePresence initial={false}>
                 <motion.img
                   key={trackKey}
                   src={variant.artworkUrl}
                   alt={variant.trackName}
-                  className="absolute inset-0 h-16 w-16 rounded-xl object-cover shadow-lg"
+                  className="absolute inset-0 size-full rounded-[20%] object-cover shadow-lg"
                   style={{ backfaceVisibility: "hidden" }}
                   initial={{ rotateY: 90, opacity: 0 }}
                   animate={{ rotateY: 0, opacity: 1 }}
@@ -865,18 +908,7 @@ function MusicCard({
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3, ease: EASE_OUT }}
             >
-              <p className="text-base font-semibold leading-tight">
-                {variant.trackName}
-                {variant.explicit && (
-                  <span
-                    aria-label={t.explicit}
-                    title={t.explicit}
-                    className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
-                  >
-                    E
-                  </span>
-                )}
-              </p>
+              <TrackTitle name={variant.trackName} explicit={variant.explicit} />
               <p className="mt-0.5 text-sm text-white/70">
                 {variant.artistName}
               </p>
@@ -968,17 +1000,16 @@ function StarRating({ rating }: { rating: number | null }) {
   if (rating == null) return null;
 
   return (
-    <div className="mt-2 flex gap-0.5">
+    <div className="flex gap-[0.5cqw]">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-3.5 shrink-0">
+          <div key={i} className="relative size-[3.2cqw] shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
-              size={14}
               strokeWidth={1.8}
-              className="absolute inset-0 text-white/40"
+              className="absolute inset-0 size-full text-white/40"
             />
             {/* Clip a second, filled star to a width instead of using the
                 library's half-star glyph — its right lobe is an open path,
@@ -991,10 +1022,9 @@ function StarRating({ rating }: { rating: number | null }) {
               >
                 <HugeiconsIcon
                   icon={StarIcon}
-                  size={14}
                   strokeWidth={1.8}
                   fill="currentColor"
-                  className="text-amber-400"
+                  className="size-[3.2cqw] max-w-none text-amber-400"
                 />
               </div>
             )}
@@ -1005,69 +1035,120 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
+// Ambiance salle de cinéma : une lumière rouge en haut, qui se perd dans le noir.
+const CINEMA_BACKGROUND = `
+  linear-gradient(to bottom, rgba(8,2,3,0) 0%, rgba(8,2,3,0.55) 45%, #080203 100%),
+  radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
+`;
+
+// Titre (année) sur deux lignes au plus. L'année reste toujours visible : si l'ensemble
+// ne tient pas, c'est le nom du film qu'on raccourcit, mot par mot. Le CSS seul ne sait
+// couper que la fin du texte, donc l'année : d'où la mesure.
+function FilmTitle({ title, year }: { title: string; year: string | null }) {
+  const lineRef = useRef<HTMLParagraphElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    const name = nameRef.current;
+    if (!line || !name) return;
+
+    const fit = () => {
+      if (line.clientHeight === 0) return;
+      const overflows = () => line.scrollHeight > line.clientHeight + 1;
+      name.textContent = title;
+      // Un titre d'un seul mot se coupe à la lettre.
+      const parts = title.includes(" ") ? title.split(" ") : [...title];
+      const glue = title.includes(" ") ? " " : "";
+      for (let n = parts.length - 1; n > 0 && overflows(); n--) {
+        const kept = parts.slice(0, n).join(glue);
+        name.textContent = `${kept.replace(/[\s:,;.\-–—&]+$/, "")}…`;
+      }
+    };
+
+    fit();
+    let mounted = true;
+    document.fonts.ready.then(() => mounted && fit());
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    return () => {
+      mounted = false;
+      observer.disconnect();
+    };
+  }, [title, year]);
+
+  return (
+    <p
+      ref={lineRef}
+      className="line-clamp-2 text-[5.2cqw] font-semibold leading-[1.12]"
+    >
+      <span ref={nameRef}>{title}</span>
+      {year && <span className="font-normal text-white/60"> ({year})</span>}
+    </p>
+  );
+}
+
+// Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
+// affiche, puis titre (année), réalisateur et note. Tailles en `cqw` : les trois
+// lignes tiennent dans la carte à toutes ses largeurs, même avec un titre sur deux lignes.
 function LetterboxdCard({
   slide,
-  round,
 }: {
   slide: Extract<StorySlide, { type: "letterboxd" }>;
-  round?: number;
 }) {
   const t = useMessages().stories;
-  // Last 3 watched films were picked once server-side; each full loop
-  // through the story stack ("round") shows the next one.
-  const variant =
-    slide.variants.length > 0
-      ? slide.variants[(round ?? 0) % slide.variants.length]
-      : null;
 
-  if (!variant?.filmTitle) {
+  if (slide.films.length === 0) {
     return <PlaceholderSlide />;
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
-      {variant.posterUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={variant.posterUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
-        />
-      )}
-      <div className="absolute inset-0 bg-black/50" />
-
-      <div className="relative flex h-full flex-col text-white">
-        <div className="flex items-center gap-1.5 p-4">
-          <StoryIcon name={slide.icon} fallback={FilmIcon} />
-          <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || t.movies}
-          </span>
-        </div>
-
-        <div className="mt-auto p-6">
-          {variant.posterUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={variant.posterUrl}
-              alt={variant.filmTitle}
-              className="mb-3 aspect-[2/3] h-28 rounded-xl object-cover shadow-lg"
-            />
-          )}
-          <p className="text-base font-semibold leading-tight">
-            {variant.filmTitle}
-            {variant.filmYear && (
-              <span className="font-normal text-white/60">
-                {" "}
-                ({variant.filmYear})
-              </span>
-            )}
-          </p>
-          {variant.date && (
-            <p className="mt-0.5 text-sm text-white/70">{variant.date}</p>
-          )}
-          <StarRating rating={variant.rating} />
-        </div>
+    <div
+      className="@container flex h-full w-full flex-col overflow-hidden text-white"
+      style={{ background: CINEMA_BACKGROUND }}
+    >
+      <div className="flex items-center gap-1.5 p-4">
+        <StoryIcon name={slide.icon} fallback={FilmIcon} />
+        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+          {slide.cardTitle || t.movies}
+        </span>
       </div>
+
+      <ul className="mt-auto flex flex-col gap-[5.5cqw] px-4 pb-4">
+        {slide.films.map((film, i) => (
+          <li key={film.filmUrl ?? i} className="flex items-center gap-[3.2cqw]">
+            <div className="w-[8.6cqw] shrink-0 text-center">
+              <p className="text-[7cqw] font-semibold leading-none">
+                {film.watchedDay}
+              </p>
+              <p className="mt-1 text-[4cqw] font-medium uppercase leading-none text-white/60">
+                {film.watchedMonth}
+              </p>
+            </div>
+            <div className="aspect-[2/3] w-[16cqw] shrink-0 overflow-hidden rounded-[6px] bg-white/10 shadow-lg">
+              {film.posterUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={film.posterUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="flex min-w-0 -translate-y-[3px] flex-col gap-[0.3cqw]">
+              <FilmTitle title={film.filmTitle} year={film.filmYear} />
+              {film.director && (
+                <p className="truncate text-[4.1cqw] leading-tight text-white/60">
+                  {film.director}
+                </p>
+              )}
+              <div className="mt-[2cqw]">
+                <StarRating rating={film.rating} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -1449,7 +1530,7 @@ function projectPath(path: { lat: number; lng: number }[]): {
 }
 
 // Renders the activity's real GPS route — decoded and simplified from
-// StatsHunters' polyline endpoint server-side (see getStravaActivities) —
+// StatsHunters' polyline endpoint server-side (see getLatestStravaActivity) —
 // as a simplified line backdrop. `vectorEffect="non-scaling-stroke"` keeps
 // the line the same pixel width regardless of the route's real-world
 // extent, so a short local loop and a long point-to-point ride both get a
@@ -1467,7 +1548,9 @@ function projectPath(path: { lat: number; lng: number }[]): {
 function RoutePath({ path }: { path: { lat: number; lng: number }[] }) {
   if (path.length < 2) return null;
   const { points: rawPoints, w, h } = projectPath(path);
-  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.03);
+  // 1.2% of the route's extent: enough to drop GPS jitter while the real
+  // corners and bends stay (3% rounded whole stretches away).
+  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.012);
   const pad = Math.max(w, h) * 0.08 || 0.0002;
 
   return (
@@ -1498,25 +1581,18 @@ function RoutePath({ path }: { path: { lat: number; lng: number }[] }) {
 
 function StravaCard({
   slide,
-  round,
 }: {
   slide: Extract<StorySlide, { type: "strava" }>;
-  round?: number;
 }) {
   const t = useMessages().stories;
   const locale = useLocale();
-  // Last 3 activities were picked once server-side; each full loop through
-  // the story stack ("round") shows the next one.
-  const variant =
-    slide.variants.length > 0
-      ? slide.variants[(round ?? 0) % slide.variants.length]
-      : null;
+  const { activity } = slide;
 
   const pace =
-    variant?.speedKmh && variant.speedKmh > 0
-      ? formatPace(variant.speedKmh)
+    activity?.speedKmh && activity.speedKmh > 0
+      ? formatPace(activity.speedKmh)
       : null;
-  const actTypeIcon = getActivityIcon(variant?.activityType ?? null);
+  const actTypeIcon = getActivityIcon(activity?.activityType ?? null);
 
   return (
     <div
@@ -1531,11 +1607,11 @@ function StravaCard({
       }}
     >
       {/* Route backdrop: simplified line traced from the real GPS path,
-          sitting center-right — behind where the main stats print below —
+          sitting on the right — partly behind where the main stats print below —
           and clear of the top bar rather than pinned to a corner. */}
-      {variant?.path && (
-        <div className="pointer-events-none absolute right-[12%] top-[16%] h-[54%] w-[68%]">
-          <RoutePath path={variant.path} />
+      {activity?.path && (
+        <div className="pointer-events-none absolute right-[1%] top-[16%] h-[54%] w-[68%]">
+          <RoutePath path={activity.path} />
         </div>
       )}
 
@@ -1568,8 +1644,8 @@ function StravaCard({
               className="text-white/60"
             />
             <p className="text-2xl font-bold leading-none">
-              {variant?.distanceKm != null
-                ? `${formatKm(variant.distanceKm, locale)} km`
+              {activity?.distanceKm != null
+                ? `${formatKm(activity.distanceKm, locale)} km`
                 : "—"}
             </p>
           </div>
@@ -1581,12 +1657,12 @@ function StravaCard({
               className="text-white/60"
             />
             <p className="text-2xl font-bold leading-none">
-              {formatDuration(variant?.durationSec ?? null)}
+              {formatDuration(activity?.durationSec ?? null)}
             </p>
           </div>
         </div>
 
-        {(pace ?? variant?.bpm) && (
+        {(pace ?? activity?.bpm) && (
           <div className="mt-4 flex gap-4 text-white/60">
             {pace && (
               <div className="flex items-center gap-1 text-[12px]">
@@ -1594,16 +1670,16 @@ function StravaCard({
                 <span className="font-semibold">{pace}</span>
               </div>
             )}
-            {variant?.bpm != null && (
+            {activity?.bpm != null && (
               <div className="flex items-center gap-1 text-[12px]">
                 <HugeiconsIcon icon={FavouriteIcon} size={12} strokeWidth={2} />
-                <span className="font-semibold">{variant.bpm}</span>
+                <span className="font-semibold">{activity.bpm} bpm</span>
               </div>
             )}
           </div>
         )}
 
-        {/* Activity name + date */}
+        {/* Activity name + city */}
         <div className="mt-4 border-t border-white/10 pt-4">
           <div className="flex items-center gap-1.5">
             <HugeiconsIcon
@@ -1613,17 +1689,11 @@ function StravaCard({
               className="shrink-0 text-white/60"
             />
             <p className="text-md font-bold leading-tight">
-              {variant?.activityName ?? t.latestActivity}
+              {activity?.activityName ?? t.latestActivity}
             </p>
           </div>
-          {(variant?.date ?? variant?.city) && (
-            <p className="mt-0.5 text-xs text-white/60">
-              {variant?.date}
-              {variant?.date && variant?.city && (
-                <span className="px-1 text-white/40">·</span>
-              )}
-              {variant?.city}
-            </p>
+          {activity?.city && (
+            <p className="mt-0.5 text-xs text-white/60">{activity.city}</p>
           )}
         </div>
       </div>
@@ -1741,10 +1811,20 @@ export function SlideContent({
             <img
               src={slide.logoUrl}
               alt={slide.caption ?? ""}
-              className="absolute bottom-5 left-4 h-4.5 w-auto drop-shadow"
+              className="absolute bottom-6 left-6 h-4.5 w-auto drop-shadow"
             />
           )}
-          {!slide.logoUrl && slide.caption && (
+          {!slide.logoUrl && slide.place && (
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-6 pb-6 pt-16 text-white drop-shadow">
+              <p className="text-balance text-[22px] font-semibold leading-tight">
+                {slide.place.cities}
+              </p>
+              <p className="mt-1 text-sm font-medium text-white/80">
+                {slide.place.country}
+              </p>
+            </div>
+          )}
+          {!slide.logoUrl && !slide.place && slide.caption && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-4 pb-5 pt-10">
               <p className="text-sm font-medium text-white drop-shadow">
                 {slide.caption}
@@ -1766,7 +1846,7 @@ export function SlideContent({
       return <LocationCard slide={slide} />;
 
     case "strava":
-      return <StravaCard slide={slide} round={round} />;
+      return <StravaCard slide={slide} />;
 
     case "github": {
       if (!slide.repo && !slide.contributions) return <PlaceholderSlide />;
@@ -1810,11 +1890,6 @@ export function SlideContent({
                 {slide.message}
               </p>
             )}
-            {slide.date && (
-              <span className="mt-0.5 block text-[11px] text-white/40">
-                {slide.date}
-              </span>
-            )}
           </div>
 
           {/* Contribution calendar — 8 cols × 5 rows, 80% width */}
@@ -1845,7 +1920,7 @@ export function SlideContent({
       return <VideoGamesCard slide={slide} />;
 
     case "letterboxd":
-      return <LetterboxdCard slide={slide} round={round} />;
+      return <LetterboxdCard slide={slide} />;
 
     case "boardGames":
       return <BoardGamesCard slide={slide} />;

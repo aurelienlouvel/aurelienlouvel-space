@@ -3,7 +3,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-/** Bouton rond gris du haut d'une page projet (croix, lien à copier). */
+/** Bouton rond du haut d'une page projet (croix, lien à copier), aux gris de la flèche de l'ActionBar. */
 export function RoundButton({
   icon,
   hover,
@@ -18,7 +18,7 @@ export function RoundButton({
       variant="secondary"
       size="icon-lg"
       className={cn(
-        "size-12 rounded-full bg-stone-100 text-stone-400 hover:scale-95 sm:size-14",
+        "size-12 rounded-full bg-zinc-50 text-zinc-600 hover:scale-95 sm:size-14",
         hover,
       )}
       {...props}

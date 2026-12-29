@@ -7,7 +7,9 @@ import {
   useId,
   useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { PortableText } from "@portabletext/react";
 import {
@@ -23,7 +25,7 @@ import posthog from "posthog-js";
 import { portableComponents } from "@/components/blocks/TextBlock";
 import { LogoTile } from "@/components/blocks/LogoTile";
 import { brandTint, colorFromImageUrl } from "@/lib/dominant-color";
-import { refreshScrollLimit } from "@/lib/scroll";
+import { holdInPlace, refreshScrollLimit } from "@/lib/scroll";
 import { useMessages } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +33,7 @@ import { cn } from "@/lib/utils";
 const SectionContext = createContext<{
   section: string;
   openId: string | null;
-  setOpenId: (id: string | null) => void;
+  setOpenId: Dispatch<SetStateAction<string | null>>;
 }>({ section: "info", openId: null, setOpenId: () => {} });
 
 /** Une section de la timeline (Experience, Education…) : une seule entrée ouverte à la fois. */
@@ -100,6 +102,8 @@ const EASE_CLOSE = [0.4, 0, 0.2, 1] as const;
 const OPEN: Transition = { duration: 0.42, ease: EASE_OPEN };
 const CLOSE: Transition = { duration: 0.3, ease: EASE_CLOSE };
 const INSTANT: Transition = { duration: 0 };
+/** Le temps que les panneaux s'ouvrent et se replient, avec un peu de marge. */
+const HOLD_MS = 550;
 
 /** `https://www.konexio.eu/` → `konexio.eu` */
 function displayUrl(url: string) {
@@ -326,7 +330,9 @@ export function TimelineEntry({
   ].join(" ");
   const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
-  // Échap et clic hors de l'entrée la referment.
+  // Échap et clic hors de l'entrée la referment. On attend le relâchement :
+  // fermer dès l'appui ferait remonter la page sous le pointeur, et le clic
+  // n'atteindrait plus l'entrée visée.
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -334,16 +340,27 @@ export function TimelineEntry({
       setOpenId(null);
       buttonRef.current?.focus();
     }
+    const isOutside = (event: PointerEvent) =>
+      !rootRef.current?.contains(event.target as Node);
+    // Un appui commencé dans l'entrée (sélection de texte) ne la referme pas.
+    let pressedOutside = false;
     function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpenId(null);
+      pressedOutside = isOutside(event);
+    }
+    function onPointerUp(event: PointerEvent) {
+      if (!pressedOutside || !isOutside(event)) return;
+      // Ne referme que celle-ci, pas une autre ouverte entre-temps.
+      setOpenId((current) => (current === id ? null : current));
     }
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerup", onPointerUp);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointerup", onPointerUp);
     };
-  }, [open, setOpenId]);
+  }, [open, id, setOpenId]);
 
   function onClosed() {
     setExpanded(false);
@@ -358,6 +375,9 @@ export function TimelineEntry({
     if (open) {
       setOpenId(null);
     } else {
+      // Une entrée ouverte plus haut se replie en même temps : la ligne cliquée
+      // reste sous le pointeur au lieu de remonter avec la page.
+      if (rootRef.current) holdInPlace(rootRef.current, HOLD_MS);
       setOpenId(id);
       posthog.capture("info_entry_expanded", { section, title: trackTitle });
     }
