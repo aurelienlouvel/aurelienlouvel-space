@@ -200,6 +200,8 @@ export function StoryStack({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
+      // Keys pressed on a control inside the card (music buttons) are its own.
+      if (e.target !== e.currentTarget) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         advance();
