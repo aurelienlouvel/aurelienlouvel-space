@@ -16,7 +16,7 @@ const en = {
     visit: "visit",
   },
   language: "Language",
-  /** Écrit dans le titre de l'onglet (`AnimatedTitle`). */
+  /** Écrit dans le titre de l'onglet (`AnimatedTitle`) et sur la pastille verte de /info. */
   available: "available for work",
   work: {
     outro: "that’s all for now, more soon ;)",
