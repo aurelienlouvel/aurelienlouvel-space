@@ -1,6 +1,9 @@
 import "server-only";
 import { formatDateRange, formatMonth } from "@/lib/date-utils";
 import { groupByOrganisation } from "@/lib/group-by-organisation";
+import { localize } from "@/i18n/content";
+import type { Locale } from "@/i18n/locale";
+import { getMessages } from "@/i18n/messages";
 import { client } from "@/sanity/client";
 import {
   awardsQuery,
@@ -28,23 +31,44 @@ const WEBSITE = "https://aurelienlouvel.space";
 
 // Ce que le CV dit et que /info ne dit pas : à modifier ici.
 const LOCATION = "Paris, France";
-const LANGUAGES = ["French", "English"];
-const SKILLS = [
-  "Product Discovery",
-  "User Research",
-  "Usability Testing",
-  "Data Analysis",
-  "Benchmarking",
-  "Double Diamond",
-  "UX & UI Design",
-  "Interaction Design",
-  "Mobile & SaaS Design",
-  "Prototyping",
-  "Design Systems",
-  "Design Sprints",
-  "Front-end",
-  "3D",
-];
+const LANGUAGES: Record<Locale, string[]> = {
+  en: ["French", "English"],
+  fr: ["Français", "Anglais"],
+};
+const SKILLS: Record<Locale, string[]> = {
+  en: [
+    "Product Discovery",
+    "User Research",
+    "Usability Testing",
+    "Data Analysis",
+    "Benchmarking",
+    "Double Diamond",
+    "UX & UI Design",
+    "Interaction Design",
+    "Mobile & SaaS Design",
+    "Prototyping",
+    "Design Systems",
+    "Design Sprints",
+    "Front-end",
+    "3D",
+  ],
+  fr: [
+    "Product Discovery",
+    "Recherche utilisateur",
+    "Tests d’utilisabilité",
+    "Analyse de données",
+    "Benchmark",
+    "Double Diamant",
+    "UX & UI Design",
+    "Design d’interaction",
+    "Design mobile & SaaS",
+    "Prototypage",
+    "Design Systems",
+    "Design Sprints",
+    "Front-end",
+    "3D",
+  ],
+};
 
 export type ResumeLink = { label: string; url: string };
 
@@ -70,6 +94,7 @@ export type ResumeEntry = {
 };
 
 export type ResumeData = {
+  locale: Locale;
   name: string;
   jobTitle: string | null;
   bio: string | null;
@@ -112,14 +137,20 @@ function pngLogo(url: string | null | undefined): string | null {
   return url ? `${url.split("?")[0]}?w=96&h=96&fit=max&fm=png` : null;
 }
 
-function range(start: string | null, end: string | null, ongoing: boolean) {
-  return start ? formatDateRange(start, end, ongoing, "en") : null;
+function range(
+  start: string | null,
+  end: string | null,
+  ongoing: boolean,
+  locale: Locale,
+) {
+  return start ? formatDateRange(start, end, ongoing, locale) : null;
 }
 
 /** Expériences et formations : une organisation, un ou plusieurs postes. */
 function groupedEntries(
   items: (EducationItem & Partial<ExperienceItem>)[],
   ongoing: boolean,
+  locale: Locale,
 ): ResumeEntry[] {
   return groupByOrganisation(items).map((group) => {
     const [first] = group;
@@ -130,13 +161,15 @@ function groupedEntries(
       logoUrl: pngLogo(org?.logoUrl),
       link: null,
       // Sans organisation, le titre est déjà la ligne en gras.
-      dates: org ? null : range(first.startDate, first.endDate, ongoing),
+      dates: org
+        ? null
+        : range(first.startDate, first.endDate, ongoing, locale),
       roles: org
         ? group.map((item) => ({
             id: item._id,
             title: item.title,
             detail: item.contractType?.name ?? null,
-            dates: range(item.startDate, item.endDate, ongoing),
+            dates: range(item.startDate, item.endDate, ongoing, locale),
             description: item.description,
           }))
         : [],
@@ -145,8 +178,17 @@ function groupedEntries(
   });
 }
 
+/** Traduit un résultat Sanity. La police n'a pas l'espace fine insécable. */
+function translate<T>(data: T, locale: Locale): T {
+  const text = JSON.stringify(localize(data, locale));
+  return JSON.parse(text.replaceAll("\u202f", "\u00a0")) as T;
+}
+
 /** Le contenu du CV : celui de /info, dans le même ordre, sans les stories. */
-export async function getResumeData(): Promise<ResumeData | null> {
+export async function getResumeData(
+  locale: Locale,
+): Promise<ResumeData | null> {
+  const t = getMessages(locale).info;
   const [
     profile,
     experiences,
@@ -156,16 +198,19 @@ export async function getResumeData(): Promise<ResumeData | null> {
     awards,
     tools,
     toolGroups,
-  ] = await Promise.all([
-    client.fetch<Profile | null>(profileQuery),
-    client.fetch<ExperienceItem[]>(experiencesQuery),
-    client.fetch<SideProjectItem[]>(sideProjectsQuery),
-    client.fetch<EducationItem[]>(educationQuery),
-    client.fetch<VolunteerItem[]>(volunteerQuery),
-    client.fetch<AwardItem[]>(awardsQuery),
-    client.fetch<ToolItem[]>(toolsQuery),
-    client.fetch<ToolGroupItem[]>(toolGroupsQuery),
-  ]);
+  ] = translate(
+    await Promise.all([
+      client.fetch<Profile | null>(profileQuery),
+      client.fetch<ExperienceItem[]>(experiencesQuery),
+      client.fetch<SideProjectItem[]>(sideProjectsQuery),
+      client.fetch<EducationItem[]>(educationQuery),
+      client.fetch<VolunteerItem[]>(volunteerQuery),
+      client.fetch<AwardItem[]>(awardsQuery),
+      client.fetch<ToolItem[]>(toolsQuery),
+      client.fetch<ToolGroupItem[]>(toolGroupsQuery),
+    ]),
+    locale,
+  );
   if (!profile) return null;
 
   const socials = SOCIAL_PLATFORMS.flatMap((platform) => {
@@ -181,6 +226,7 @@ export async function getResumeData(): Promise<ResumeData | null> {
   );
 
   return {
+    locale,
     name: `${profile.firstName} ${profile.lastName}`,
     jobTitle: profile.jobTitle,
     bio: profile.bio,
@@ -188,25 +234,28 @@ export async function getResumeData(): Promise<ResumeData | null> {
     email: EMAIL,
     website: { label: displayUrl(WEBSITE), url: WEBSITE },
     location: LOCATION,
-    languages: LANGUAGES,
+    languages: LANGUAGES[locale],
     socials,
     sections: [
-      { title: "Experience", entries: groupedEntries(experiences, true) },
       {
-        title: "Side projects",
+        title: t.experience,
+        entries: groupedEntries(experiences, true, locale),
+      },
+      {
+        title: t.sideProjects,
         entries: sideProjects.map((project) => ({
           id: project._id,
           name: plainName(project.title),
           logoUrl: pngLogo(project.organisation?.logoUrl),
           link: siteLink(project.url ?? project.organisation?.websiteUrl),
-          dates: range(project.startDate, project.endDate, true),
+          dates: range(project.startDate, project.endDate, true, locale),
           roles: [],
           description: project.description,
         })),
       },
-      { title: "Education", entries: groupedEntries(education, false) },
+      { title: t.education, entries: groupedEntries(education, false, locale) },
       {
-        title: "Volunteer",
+        title: t.volunteer,
         entries: volunteering.map((item) => ({
           id: item._id,
           name: plainName(item.organisation?.name ?? item.title),
@@ -218,7 +267,7 @@ export async function getResumeData(): Promise<ResumeData | null> {
               id: item._id,
               title: item.organisation ? item.title : "",
               detail: null,
-              dates: range(item.startDate, item.endDate, true),
+              dates: range(item.startDate, item.endDate, true, locale),
               description: item.description,
             },
           ],
@@ -226,7 +275,7 @@ export async function getResumeData(): Promise<ResumeData | null> {
         })),
       },
     ].filter((section) => section.entries.length > 0),
-    skills: SKILLS,
+    skills: SKILLS[locale],
     // Sans les descriptions, qui présentent le concours.
     awards: awards.map((award) => ({
       id: award._id,
@@ -238,7 +287,7 @@ export async function getResumeData(): Promise<ResumeData | null> {
         {
           id: award._id,
           title: plainName(award.organisation?.name ?? ""),
-          detail: award.date ? formatMonth(award.date) : null,
+          detail: award.date ? formatMonth(award.date, locale) : null,
           dates: null,
           description: null,
         },
