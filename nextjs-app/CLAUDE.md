@@ -94,7 +94,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   160 px, format, langue, téléchargement. C'est un seul conteneur gris qui grandit (ressort de la barre d'action) :
   le libellé tombe, le contenu de la carte arrive en scale. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
   bouton. L'aperçu est une seule image, la 1ʳᵉ page du PDF dessinée avec `pdfjs-dist`
-  (`ResumePreview.tsx`, chargé au survol) : il ne change ni avec le format ni avec la langue.
+  (`ResumePreview.tsx`, chargé quand le bouton approche de l'écran) : il ne change ni avec le format ni avec la langue.
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
   (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et

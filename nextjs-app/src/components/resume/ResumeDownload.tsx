@@ -17,7 +17,6 @@ import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locale";
 import { resumePath, type ResumeFormat } from "@/lib/resume/path";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
-import { Flag } from "./Flag";
 import { ResumePreview } from "./ResumePreview";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
@@ -82,7 +81,8 @@ export function ResumeDownload() {
   const [button, setButton] = useState<typeof CARD | null>(null);
   // Rien ne s'anime avant la première ouverture (mesure, chargement des polices).
   const [moved, setMoved] = useState(false);
-  // L'aperçu se charge dès que le pointeur approche, puis reste monté.
+  // L'aperçu se charge quand le bouton approche de l'écran, puis reste monté. Pas au
+  // survol : dessiner le PDF à ce moment-là ferait sauter l'animation du bouton.
   const [previewed, setPreviewed] = useState(false);
   const [language, setLanguage] = useState<Locale>(locale);
   const [format, setFormat] = useState<ResumeFormat>("pdf");
@@ -99,6 +99,25 @@ export function ResumeDownload() {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let idle = 0;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        idle = window.setTimeout(() => setPreviewed(true), 300);
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(idle);
+    };
   }, []);
 
   useEffect(() => {
@@ -158,8 +177,13 @@ export function ResumeDownload() {
         whileTap={open ? undefined : { scale: 0.98 }}
         transition={{
           ...timing(CONTAINER_SPRING),
-          // Le survol rebondit ; à l'ouverture, l'échelle suit le conteneur sans trembler.
-          scale: timing(open ? CONTAINER_SPRING : HOVER_SPRING),
+          // Le survol rebondit dès le premier passage, avant toute ouverture (pas de
+          // `timing`, qui le rendrait instantané) ; à l'ouverture, l'échelle suit le conteneur.
+          scale: still
+            ? { duration: 0 }
+            : open
+              ? CONTAINER_SPRING
+              : HOVER_SPRING,
         }}
         style={{ x: "-50%" }}
         className="absolute bottom-0 left-1/2 overflow-hidden bg-stone-50"
@@ -170,7 +194,6 @@ export function ResumeDownload() {
           aria-expanded={open}
           aria-haspopup="dialog"
           inert={open}
-          onPointerEnter={() => setPreviewed(true)}
           onClick={() => {
             setPreviewed(true);
             setMoved(true);
@@ -216,23 +239,13 @@ export function ResumeDownload() {
                 onOpenChange={setSelecting}
               >
                 <SelectTrigger aria-label={t.language}>
-                  <SelectValue>
-                    {(value: Locale) => (
-                      <span className="flex items-center gap-2">
-                        <Flag locale={value} />
-                        {LOCALE_NAMES[value]}
-                      </span>
-                    )}
-                  </SelectValue>
+                  <SelectValue />
                 </SelectTrigger>
                 {/* Dans la racine : choisir une langue n'est pas un clic en dehors. */}
                 <SelectContent container={root}>
                   {LOCALES.map((l) => (
                     <SelectItem key={l} value={l}>
-                      <span className="flex items-center gap-2">
-                        <Flag locale={l} />
-                        {LOCALE_NAMES[l]}
-                      </span>
+                      {LOCALE_NAMES[l]}
                     </SelectItem>
                   ))}
                 </SelectContent>
