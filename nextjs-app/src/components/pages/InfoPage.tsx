@@ -23,6 +23,7 @@ import {
 } from "@/sanity/queries";
 import {
   getAppleMusicPlaylistTracks,
+  getAppIcons,
   getFavoriteLogo,
   getLatestCommit,
   getGitHubContributions,
@@ -80,24 +81,18 @@ function defaultVideoGameIcon(name: string | null) {
 }
 
 // Apps oré enjoys using, in the order oré picked. Like the brands, the list
-// lives here and not in Sanity. The logos live in public/apps (256 px WebP): the
-// brands' own logos, not the App Store icons, which change with the seasons.
-// Bump has no standalone logo online, so it points to one fixed version of its
-// App Store icon.
-const FAVORITE_APPS = [
-  { name: "Arc", logoUrl: "/apps/arc.webp" },
-  { name: "Amie", logoUrl: "/apps/amie.webp" },
-  {
-    name: "Bump",
-    logoUrl:
-      "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/79/ae/17/79ae17f5-d27d-e32a-a1ed-527c6b3c33b2/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/512x512bb.jpg",
-  },
-  { name: "Airbnb", logoUrl: "/apps/airbnb.webp" },
-  { name: "DICE", logoUrl: "/apps/dice.webp" },
-  { name: "Luma", logoUrl: "/apps/luma.webp" },
-  { name: "Shop", logoUrl: "/apps/shop.webp" },
-  { name: "Retro", logoUrl: "/apps/retro.webp" },
-  { name: "Luminar", logoUrl: "/apps/luminar.webp" },
+// lives here and not in Sanity. Icons come from the App Store, so they follow
+// each app's seasonal themes; `logoUrl` replaces it (Arc in white, oré's pick).
+const FAVORITE_APPS: { name: string; appId: number; logoUrl?: string }[] = [
+  { name: "Arc", appId: 6472513080, logoUrl: "/apps/arc.webp" },
+  { name: "Amie", appId: 1548277133 },
+  { name: "Bump", appId: 6471519217 },
+  { name: "DICE", appId: 898358948 },
+  { name: "Luma", appId: 1546150895 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Luminar", appId: 6476109261 },
+  { name: "Retro", appId: 6443709020 },
+  { name: "Shop", appId: 1223471316 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
@@ -271,18 +266,19 @@ async function resolveStorySlide(
       };
     // Seuls le titre et l'icône de la carte viennent de Sanity.
     case "storyFavoriteApps": {
+      const icons = await getAppIcons(FAVORITE_APPS.map((app) => app.appId));
       return {
         type: "favorites",
         kind: "apps",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        items: FAVORITE_APPS.map(({ name, logoUrl }) => ({
-          _key: name,
+        items: FAVORITE_APPS.map(({ name, appId, logoUrl }) => ({
+          _key: String(appId),
           name,
           note: null,
           url: null,
           affiliateUrl: null,
-          logoUrl,
+          logoUrl: logoUrl ?? icons.get(appId) ?? null,
         })),
       };
     }
