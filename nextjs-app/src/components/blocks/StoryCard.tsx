@@ -1005,8 +1005,8 @@ function StarRating({ rating }: { rating: number | null }) {
 
 // Inclinaison des deux affiches de l'éventail, la plus récente devant.
 const FILM_FAN = [
-  "right-[13cqw] top-0 z-10 -rotate-8",
-  "right-0 top-[1.5cqw] rotate-10",
+  "right-[8.5cqw] top-0 z-10 -rotate-8",
+  "right-0 top-[1cqw] rotate-10",
 ];
 
 // Le dernier film vu en bas à gauche (son affiche, floutée, sert aussi de fond) et
@@ -1045,7 +1045,7 @@ function LetterboxdCard({
                 key={film.filmUrl ?? i}
                 src={film.posterUrl}
                 alt={film.filmTitle}
-                className={`absolute aspect-[2/3] w-[17cqw] max-w-none rounded-[7px] object-cover shadow-lg ${FILM_FAN[i]}`}
+                className={`absolute aspect-[2/3] w-[11.5cqw] max-w-none rounded-[5px] object-cover shadow-lg ${FILM_FAN[i]}`}
               />
             ),
         )}
