@@ -73,10 +73,13 @@ function MaybeLink({
 export function MediaCell({
   item,
   height,
+  hideCaption = false,
 }: {
   item: MediaItem;
   /** Hauteur explicite en px pour les layouts 2/3 items */
   height?: number;
+  /** Le carrousel affiche sa propre légende, alignée à gauche */
+  hideCaption?: boolean;
 }) {
   const containerStyle: React.CSSProperties = height ? { height } : {};
 
@@ -113,7 +116,7 @@ export function MediaCell({
           />
           </MaybeLink>
         ) : null}
-        {item.caption && (
+        {!hideCaption && item.caption && (
           <figcaption className="mt-4 text-sm text-stone-600 text-center px-1">
             {item.caption}
           </figcaption>
@@ -136,7 +139,7 @@ export function MediaCell({
         />
       </div>
       </MaybeLink>
-      {item.caption && (
+      {!hideCaption && item.caption && (
         <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
           {item.caption}
         </figcaption>
@@ -456,7 +459,7 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
         // 1 item — pas besoin de W, CSS pur
         <SingleLayout item={items[0]} />
       ) : block.layout === "carousel" ? (
-        <MediaCarousel items={items} />
+        <MediaCarousel items={items} title={block.title} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
