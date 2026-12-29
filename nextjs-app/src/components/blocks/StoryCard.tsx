@@ -479,6 +479,9 @@ const TRACK_VOLUME = 0.16;
 // the whole transition instead of one drowning out the other.
 const AUDIO_FADE_OUT_MS = 500;
 const AUDIO_FADE_IN_MS = 500;
+// Pressing play has no outgoing track to blend with: a long ramp there just
+// sounds like nothing is playing. Only long enough to avoid a click.
+const AUDIO_PLAY_FADE_IN_MS = 120;
 
 type MusicNav = {
   // Fixed shuffled play order — a permutation of every track index, computed
@@ -515,12 +518,19 @@ function mod(n: number, m: number): number {
 // loop closed over the audio element, independent of React's lifecycle, so
 // an outgoing track can keep fading after its owning effect has already
 // torn down (see the cleanup below) without delaying the next one.
+// Only the latest fade of an element runs: without that, pausing then playing
+// again within the fade-out let the old ramp finish by pausing the audio that
+// had just been resumed — silent, while the button showed it playing.
+const currentFade = new WeakMap<HTMLAudioElement, symbol>();
+
 function fadeAudioVolume(
   audio: HTMLAudioElement,
   target: number,
   ms: number,
   onDone?: () => void,
 ) {
+  const id = Symbol();
+  currentFade.set(audio, id);
   if (audio.volume === target) {
     onDone?.();
     return;
@@ -528,6 +538,7 @@ function fadeAudioVolume(
   const start = audio.volume;
   const startTime = performance.now();
   const step = (now: number) => {
+    if (currentFade.get(audio) !== id) return;
     // Clamp both ends: rAF's timestamp can occasionally land a hair before
     // this `startTime` sample, which would otherwise send `t` negative and
     // the volume with it — an out-of-range assignment throws on a real
@@ -543,6 +554,25 @@ function fadeAudioVolume(
   requestAnimationFrame(step);
 }
 
+// Plays, and fades in only once sound is actually coming out — a preview still
+// loading would otherwise spend the whole ramp in silence. `onBlocked` fires if
+// the browser refuses to play; an AbortError is just our own pause() landing
+// before playback began.
+function playAudio(
+  audio: HTMLAudioElement,
+  fadeMs: number,
+  onBlocked: () => void,
+) {
+  if (audio.paused) audio.volume = 0;
+  audio
+    .play()
+    .then(() => fadeAudioVolume(audio, TRACK_VOLUME, fadeMs))
+    .catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      onBlocked();
+    });
+}
+
 // Remembers the last-loaded track (which one, and how far into it) across a
 // client-side route change away from /info (e.g. to /work) and back — same
 // module-variable trick as StoryStack's savedStep: read synchronously at
@@ -555,6 +585,31 @@ function fadeAudioVolume(
 // as returning from a hidden tab (see the visibility effect below).
 // Playlist position is never saved/restored — each visit generates a
 // fresh random shuffle, always starting from time 0.
+
+// Le « E » reste collé au dernier mot : s'il ne tient pas en bout de ligne, c'est le
+// titre qui passe sur deux lignes, équilibrées, jamais le logo seul.
+function TrackTitle({ name, explicit }: { name: string; explicit: boolean }) {
+  const t = useMessages().stories;
+  const lastSpace = name.lastIndexOf(" ") + 1;
+
+  return (
+    <p className="text-balance text-base font-semibold leading-tight">
+      {explicit ? name.slice(0, lastSpace) : name}
+      {explicit && (
+        <span className="whitespace-nowrap">
+          {name.slice(lastSpace)}
+          <span
+            aria-label={t.explicit}
+            title={t.explicit}
+            className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
+          >
+            E
+          </span>
+        </span>
+      )}
+    </p>
+  );
+}
 
 function MusicCard({
   slide,
@@ -709,8 +764,11 @@ function MusicCard({
     // onPlayingChange(false) below and these calls land in the same batch,
     // and this one runs last, so it wins.
     if (playingRef.current) {
-      audio.play().catch(() => {});
-      fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+      playAudio(audio, AUDIO_FADE_IN_MS, () => {
+        if (audioRef.current !== audio) return;
+        setPlaying(false);
+        onPlayingChange?.(false);
+      });
       setPlaying(true);
       onPlayingChange?.(true);
     }
@@ -765,12 +823,13 @@ function MusicCard({
         setPlaying(false);
         onPlayingChange?.(false);
       } else {
-        // Resume from exactly where it was paused (tab-hidden or manual) —
-        // currentTime is left untouched, only volume resets so a fresh fade-in
-        // still ramps from silence.
-        audio.volume = 0;
-        audio.play().catch(() => {});
-        fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+        // Resume from exactly where it was paused (tab-hidden or manual):
+        // currentTime is left untouched.
+        playAudio(audio, AUDIO_PLAY_FADE_IN_MS, () => {
+          if (audioRef.current !== audio) return;
+          setPlaying(false);
+          onPlayingChange?.(false);
+        });
         setPlaying(true);
         onPlayingChange?.(true);
       }
@@ -849,18 +908,7 @@ function MusicCard({
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3, ease: EASE_OUT }}
             >
-              <p className="text-base font-semibold leading-tight">
-                {variant.trackName}
-                {variant.explicit && (
-                  <span
-                    aria-label={t.explicit}
-                    title={t.explicit}
-                    className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
-                  >
-                    E
-                  </span>
-                )}
-              </p>
+              <TrackTitle name={variant.trackName} explicit={variant.explicit} />
               <p className="mt-0.5 text-sm text-white/70">
                 {variant.artistName}
               </p>
