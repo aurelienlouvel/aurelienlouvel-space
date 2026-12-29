@@ -975,7 +975,7 @@ function StarRating({ rating }: { rating: number | null }) {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-[5.8cqw] shrink-0">
+          <div key={i} className="relative size-[5.1cqw] shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
               strokeWidth={1.8}
@@ -994,7 +994,7 @@ function StarRating({ rating }: { rating: number | null }) {
                   icon={StarIcon}
                   strokeWidth={1.8}
                   fill="currentColor"
-                  className="size-[5.8cqw] max-w-none text-amber-400"
+                  className="size-[5.1cqw] max-w-none text-amber-400"
                 />
               </div>
             )}
@@ -1005,9 +1005,11 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
-// Ambiance salle de cinéma : un rouge vif dans l'angle, qui se perd dans le noir.
-const CINEMA_BACKGROUND =
-  "linear-gradient(200deg, #d01825 0%, #860d17 26%, #2b0509 56%, #080203 82%)";
+// Ambiance salle de cinéma : une lumière rouge en haut, qui se perd dans le noir.
+const CINEMA_BACKGROUND = `
+  linear-gradient(to bottom, rgba(8,2,3,0) 0%, rgba(8,2,3,0.55) 45%, #080203 100%),
+  radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
+`;
 
 // Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
 // affiche, puis titre (année), réalisateur et note. Tailles en `cqw` : les trois
@@ -1039,10 +1041,10 @@ function LetterboxdCard({
         {slide.films.map((film, i) => (
           <li key={film.filmUrl ?? i} className="flex items-center gap-[3.2cqw]">
             <div className="w-[8.6cqw] shrink-0 text-center">
-              <p className="text-[7.4cqw] font-semibold leading-none">
+              <p className="text-[7cqw] font-semibold leading-none">
                 {film.watchedDay}
               </p>
-              <p className="mt-1 text-[4.2cqw] font-medium uppercase leading-none text-white/60">
+              <p className="mt-1 text-[4cqw] font-medium uppercase leading-none text-white/60">
                 {film.watchedMonth}
               </p>
             </div>
@@ -1057,7 +1059,7 @@ function LetterboxdCard({
               )}
             </div>
             <div className="flex min-w-0 flex-col gap-[1.2cqw]">
-              <p className="line-clamp-2 text-[5.7cqw] font-semibold leading-[1.12]">
+              <p className="line-clamp-2 text-[5.2cqw] font-semibold leading-[1.12]">
                 {film.filmTitle}
                 {film.filmYear && (
                   <span className="font-normal text-white/60">
@@ -1067,7 +1069,7 @@ function LetterboxdCard({
                 )}
               </p>
               {film.director && (
-                <p className="truncate text-[4.9cqw] leading-tight text-white/60">
+                <p className="truncate text-[4.5cqw] leading-tight text-white/60">
                   {film.director}
                 </p>
               )}
