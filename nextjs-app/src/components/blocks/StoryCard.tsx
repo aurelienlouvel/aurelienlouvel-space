@@ -165,9 +165,14 @@ export type StorySlide =
       type: "letterboxd";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
-        filmTitle: string | null;
+      /** Les derniers films vus, du plus récent au plus ancien. */
+      films: {
+        filmTitle: string;
         filmYear: string | null;
+        /** Jour et mois abrégé du visionnage, dans la langue de la page. */
+        watchedDay: string;
+        watchedMonth: string;
+        director: string | null;
         rating: number | null;
         posterUrl: string | null;
         filmUrl: string | null;
@@ -947,17 +952,16 @@ function StarRating({ rating }: { rating: number | null }) {
   if (rating == null) return null;
 
   return (
-    <div className="mt-2 flex gap-0.5">
+    <div className="flex gap-[0.5cqw]">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-3.5 shrink-0">
+          <div key={i} className="relative size-[3.2cqw] shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
-              size={14}
               strokeWidth={1.8}
-              className="absolute inset-0 text-white/40"
+              className="absolute inset-0 size-full text-white/40"
             />
             {/* Clip a second, filled star to a width instead of using the
                 library's half-star glyph — its right lobe is an open path,
@@ -970,10 +974,9 @@ function StarRating({ rating }: { rating: number | null }) {
               >
                 <HugeiconsIcon
                   icon={StarIcon}
-                  size={14}
                   strokeWidth={1.8}
                   fill="currentColor"
-                  className="text-amber-400"
+                  className="size-[3.2cqw] max-w-none text-amber-400"
                 />
               </div>
             )}
@@ -984,66 +987,120 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
+// Ambiance salle de cinéma : une lumière rouge en haut, qui se perd dans le noir.
+const CINEMA_BACKGROUND = `
+  linear-gradient(to bottom, rgba(8,2,3,0) 0%, rgba(8,2,3,0.55) 45%, #080203 100%),
+  radial-gradient(ellipse 95% 75% at 50% -5%, #d01825 0%, #860d17 45%, #2b0509 100%)
+`;
+
+// Titre (année) sur deux lignes au plus. L'année reste toujours visible : si l'ensemble
+// ne tient pas, c'est le nom du film qu'on raccourcit, mot par mot. Le CSS seul ne sait
+// couper que la fin du texte, donc l'année : d'où la mesure.
+function FilmTitle({ title, year }: { title: string; year: string | null }) {
+  const lineRef = useRef<HTMLParagraphElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    const name = nameRef.current;
+    if (!line || !name) return;
+
+    const fit = () => {
+      if (line.clientHeight === 0) return;
+      const overflows = () => line.scrollHeight > line.clientHeight + 1;
+      name.textContent = title;
+      // Un titre d'un seul mot se coupe à la lettre.
+      const parts = title.includes(" ") ? title.split(" ") : [...title];
+      const glue = title.includes(" ") ? " " : "";
+      for (let n = parts.length - 1; n > 0 && overflows(); n--) {
+        const kept = parts.slice(0, n).join(glue);
+        name.textContent = `${kept.replace(/[\s:,;.\-–—&]+$/, "")}…`;
+      }
+    };
+
+    fit();
+    let mounted = true;
+    document.fonts.ready.then(() => mounted && fit());
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    return () => {
+      mounted = false;
+      observer.disconnect();
+    };
+  }, [title, year]);
+
+  return (
+    <p
+      ref={lineRef}
+      className="line-clamp-2 text-[5.2cqw] font-semibold leading-[1.12]"
+    >
+      <span ref={nameRef}>{title}</span>
+      {year && <span className="font-normal text-white/60"> ({year})</span>}
+    </p>
+  );
+}
+
+// Les 3 derniers films vus en liste, comme dans le journal Letterboxd : jour et mois,
+// affiche, puis titre (année), réalisateur et note. Tailles en `cqw` : les trois
+// lignes tiennent dans la carte à toutes ses largeurs, même avec un titre sur deux lignes.
 function LetterboxdCard({
   slide,
-  round,
 }: {
   slide: Extract<StorySlide, { type: "letterboxd" }>;
-  round?: number;
 }) {
   const t = useMessages().stories;
-  // Last 3 watched films were picked once server-side; each full loop
-  // through the story stack ("round") shows the next one.
-  const variant =
-    slide.variants.length > 0
-      ? slide.variants[(round ?? 0) % slide.variants.length]
-      : null;
 
-  if (!variant?.filmTitle) {
+  if (slide.films.length === 0) {
     return <PlaceholderSlide />;
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
-      {variant.posterUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={variant.posterUrl}
-          alt=""
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
-        />
-      )}
-      <div className="absolute inset-0 bg-black/50" />
-
-      <div className="relative flex h-full flex-col text-white">
-        <div className="flex items-center gap-1.5 p-4">
-          <StoryIcon name={slide.icon} fallback={FilmIcon} />
-          <span className="text-xs font-medium uppercase tracking-wide text-white/80">
-            {slide.cardTitle || t.movies}
-          </span>
-        </div>
-
-        <div className="mt-auto p-6">
-          {variant.posterUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={variant.posterUrl}
-              alt={variant.filmTitle}
-              className="mb-3 aspect-[2/3] h-28 rounded-xl object-cover shadow-lg"
-            />
-          )}
-          <p className="text-base font-semibold leading-tight">
-            {variant.filmTitle}
-            {variant.filmYear && (
-              <span className="font-normal text-white/60">
-                {" "}
-                ({variant.filmYear})
-              </span>
-            )}
-          </p>
-          <StarRating rating={variant.rating} />
-        </div>
+    <div
+      className="@container flex h-full w-full flex-col overflow-hidden text-white"
+      style={{ background: CINEMA_BACKGROUND }}
+    >
+      <div className="flex items-center gap-1.5 p-4">
+        <StoryIcon name={slide.icon} fallback={FilmIcon} />
+        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+          {slide.cardTitle || t.movies}
+        </span>
       </div>
+
+      <ul className="mt-auto flex flex-col gap-[5.5cqw] px-4 pb-4">
+        {slide.films.map((film, i) => (
+          <li key={film.filmUrl ?? i} className="flex items-center gap-[3.2cqw]">
+            <div className="w-[8.6cqw] shrink-0 text-center">
+              <p className="text-[7cqw] font-semibold leading-none">
+                {film.watchedDay}
+              </p>
+              <p className="mt-1 text-[4cqw] font-medium uppercase leading-none text-white/60">
+                {film.watchedMonth}
+              </p>
+            </div>
+            <div className="aspect-[2/3] w-[16cqw] shrink-0 overflow-hidden rounded-[6px] bg-white/10 shadow-lg">
+              {film.posterUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={film.posterUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-[0.3cqw]">
+              <FilmTitle title={film.filmTitle} year={film.filmYear} />
+              {film.director && (
+                <p className="truncate text-[4.1cqw] leading-tight text-white/60">
+                  {film.director}
+                </p>
+              )}
+              <div className="mt-[2cqw]">
+                <StarRating rating={film.rating} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -1443,7 +1500,9 @@ function projectPath(path: { lat: number; lng: number }[]): {
 function RoutePath({ path }: { path: { lat: number; lng: number }[] }) {
   if (path.length < 2) return null;
   const { points: rawPoints, w, h } = projectPath(path);
-  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.03);
+  // 1.2% of the route's extent: enough to drop GPS jitter while the real
+  // corners and bends stay (3% rounded whole stretches away).
+  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.012);
   const pad = Math.max(w, h) * 0.08 || 0.0002;
 
   return (
@@ -1500,10 +1559,10 @@ function StravaCard({
       }}
     >
       {/* Route backdrop: simplified line traced from the real GPS path,
-          sitting center-right — behind where the main stats print below —
+          sitting on the right — partly behind where the main stats print below —
           and clear of the top bar rather than pinned to a corner. */}
       {activity?.path && (
-        <div className="pointer-events-none absolute right-[12%] top-[16%] h-[54%] w-[68%]">
+        <div className="pointer-events-none absolute right-[1%] top-[16%] h-[54%] w-[68%]">
           <RoutePath path={activity.path} />
         </div>
       )}
@@ -1566,7 +1625,7 @@ function StravaCard({
             {activity?.bpm != null && (
               <div className="flex items-center gap-1 text-[12px]">
                 <HugeiconsIcon icon={FavouriteIcon} size={12} strokeWidth={2} />
-                <span className="font-semibold">{activity.bpm}</span>
+                <span className="font-semibold">{activity.bpm} bpm</span>
               </div>
             )}
           </div>
@@ -1813,7 +1872,7 @@ export function SlideContent({
       return <VideoGamesCard slide={slide} />;
 
     case "letterboxd":
-      return <LetterboxdCard slide={slide} round={round} />;
+      return <LetterboxdCard slide={slide} />;
 
     case "boardGames":
       return <BoardGamesCard slide={slide} />;

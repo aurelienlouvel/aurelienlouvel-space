@@ -261,7 +261,7 @@ async function resolveStorySlide(
         type: "letterboxd",
         cardTitle: story.cardTitle,
         icon: story.icon,
-        variants: await getLetterboxdEntries(story.username),
+        films: await getLetterboxdEntries(story.username, locale),
       };
     }
     case "storyBgg":
