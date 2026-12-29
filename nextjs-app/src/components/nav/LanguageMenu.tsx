@@ -3,66 +3,27 @@
 import { useRef } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TranslateIcon } from "@hugeicons/core-free-icons";
-import { LanguageLink } from "@/components/nav/LanguageLink";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
-import { useLocale, useMessages } from "@/i18n/LocaleContext";
-import { LOCALE_NAMES, LOCALES } from "@/i18n/locale";
-import { cn } from "@/lib/utils";
+import { LanguageCard } from "@/components/nav/LanguageCard";
+import { Popover, PopoverTrigger } from "@/components/ui/Popover";
+import { useMessages } from "@/i18n/LocaleContext";
 
 /**
- * Choix de la langue, sur les pages projet uniquement : une icône qui ouvre, au clic, une carte
- * au-dessus d'elle. La carte reprend l'ActionBar : même surface, et la langue
- * active dans la même pastille que la page active, sans l'inclinaison.
+ * Choix de la langue des pages projet, où l'ActionBar n'a pas le logo : une icône qui
+ * ouvre, au clic, la carte des langues. Ailleurs, c'est le logo (`LogoLanguageMenu`).
  */
 export function LanguageMenu() {
   const ref = useRef<HTMLDivElement>(null);
-  const locale = useLocale();
-  const label = useMessages().language;
 
   return (
     <div ref={ref}>
       <Popover>
         <PopoverTrigger
-          aria-label={label}
+          aria-label={useMessages().language}
           className="flex size-10 items-center justify-center rounded-full bg-stone-100 text-stone-400 outline-none transition-[scale,color,background-color] hover:scale-95 hover:bg-emerald-50 hover:text-emerald-500 focus-visible:ring-3 focus-visible:ring-ring/30 data-popup-open:bg-emerald-50 data-popup-open:text-emerald-500"
         >
           <HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />
         </PopoverTrigger>
-        <PopoverContent
-          container={ref}
-          // Le bouton rétrécit au survol : calée sur lui, la carte bougerait avec.
-          anchor={ref}
-          positionMethod="fixed"
-          side="top"
-          align="end"
-          sideOffset={12}
-          aria-label={label}
-          className={cn(
-            "w-auto rounded-[24px] border border-border/60 bg-white p-2 shadow-md ring-0",
-            "transition-[scale,translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]",
-            "data-starting-style:translate-y-3 data-starting-style:scale-90 data-starting-style:opacity-0",
-            "data-ending-style:translate-y-2 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in",
-            "motion-reduce:transition-opacity",
-          )}
-        >
-          <ul className="flex flex-col gap-1">
-            {LOCALES.map((l) => (
-              <li key={l}>
-                <LanguageLink
-                  language={l}
-                  className={cn(
-                    "flex h-11 items-center justify-center rounded-[14px] px-5 text-base outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/30",
-                    l === locale
-                      ? "bg-zinc-50 font-semibold text-zinc-950"
-                      : "text-zinc-600 hover:scale-[0.98] hover:text-zinc-950",
-                  )}
-                >
-                  {LOCALE_NAMES[l]}
-                </LanguageLink>
-              </li>
-            ))}
-          </ul>
-        </PopoverContent>
+        <LanguageCard anchor={ref} positionMethod="fixed" align="end" sideOffset={12} />
       </Popover>
     </div>
   );

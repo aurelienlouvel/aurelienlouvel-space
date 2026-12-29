@@ -33,11 +33,9 @@ const useIsoLayoutEffect =
 export function PageShell({
   children,
   restore,
-  lang,
 }: {
   children: React.ReactNode;
   restore?: "top" | "work";
-  lang?: string;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -105,7 +103,6 @@ export function PageShell({
   return (
     <div
       ref={wrapperRef}
-      lang={lang}
       className="page-shell fixed inset-0 overflow-y-auto overscroll-none bg-white"
     >
       <div ref={contentRef}>{children}</div>
