@@ -96,6 +96,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
   fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
   charge rien, le nouveau calque arrive en fondu, du flou au net.
+  Après chaque choix, une fausse génération (`GENERATE_MS`) : loader sur l'aperçu flouté, bouton download désactivé.
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
   (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et

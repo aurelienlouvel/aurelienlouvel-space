@@ -18,6 +18,7 @@ import { resumePath, type ResumeFormat } from "@/lib/resume/path";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
 import { ResumePreview, type ResumeVariant } from "./ResumePreview";
+import { Spinner } from "./Spinner";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
   { label: ".pdf", value: "pdf" },
@@ -50,6 +51,9 @@ const VARIANTS: ResumeVariant[] = LOCALES.flatMap((locale) =>
     format: value,
   })),
 );
+
+// Les fichiers existent déjà : ce délai joue leur génération après chaque choix.
+const GENERATE_MS = 1100;
 
 // La carte ouverte, en pixels : `w-78 h-46`.
 const CARD = { width: 312, height: 184 };
@@ -95,6 +99,15 @@ export function ResumeDownload() {
   const [language, setLanguage] = useState<Locale>(locale);
   const [format, setFormat] = useState<ResumeFormat>("pdf");
   const src = resumePath(language, format);
+  // Le fichier « prêt » : il rattrape le choix après la fausse génération.
+  const [made, setMade] = useState(src);
+  const generating = made !== src;
+
+  useEffect(() => {
+    if (made === src) return;
+    const timer = setTimeout(() => setMade(src), GENERATE_MS);
+    return () => clearTimeout(timer);
+  }, [src, made]);
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -225,7 +238,13 @@ export function ResumeDownload() {
           className="absolute top-1/2 left-1/2 flex h-46 w-78 -translate-1/2 gap-3 p-3 outline-none"
         >
           <motion.div {...item(0)}>
-            {previewed ? <ResumePreview src={src} variants={VARIANTS} /> : null}
+            {previewed ? (
+              <ResumePreview
+                src={made}
+                variants={VARIANTS}
+                generating={generating}
+              />
+            ) : null}
           </motion.div>
           <div className="ml-auto flex w-40 flex-col gap-2">
             <motion.div {...item(1)}>
@@ -262,18 +281,21 @@ export function ResumeDownload() {
               <a
                 href={src}
                 download
-                onClick={() =>
+                aria-disabled={generating}
+                onClick={(event) => {
+                  if (generating) return event.preventDefault();
                   posthog.capture("resume_downloaded", {
                     resume_language: language,
                     resume_format: format,
-                  })
-                }
+                  });
+                }}
                 className={cn(
                   buttonVariants({ size: "lg" }),
                   "w-full gap-2 rounded-xl text-base",
+                  generating && "pointer-events-none opacity-50",
                 )}
               >
-                <DownloadIcon />
+                {generating ? <Spinner /> : <DownloadIcon />}
                 {t.info.resumeDownload}
               </a>
             </motion.div>

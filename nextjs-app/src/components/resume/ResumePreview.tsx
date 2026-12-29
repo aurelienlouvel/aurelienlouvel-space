@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/LocaleContext";
 import type { ResumeFormat } from "@/lib/resume/path";
+import { cn } from "@/lib/utils";
+import { Spinner } from "./Spinner";
 
 /** Dessine la première page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
 async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
@@ -65,7 +67,7 @@ const DRAW: Record<ResumeFormat, typeof drawPdf> = {
 };
 
 const BLUR = "blur(6px)";
-const FADE_MS = 320;
+const FADE_MS = 450;
 
 export type ResumeVariant = { src: string; format: ResumeFormat };
 
@@ -78,9 +80,12 @@ export type ResumeVariant = { src: string; format: ResumeFormat };
 export function ResumePreview({
   src,
   variants,
+  generating = false,
 }: {
   src: string;
   variants: ResumeVariant[];
+  /** Le fichier « se génère » : la feuille reste floue sous un loader. */
+  generating?: boolean;
 }) {
   const t = useMessages().info;
   const ref = useRef<HTMLDivElement>(null);
@@ -136,6 +141,13 @@ export function ResumePreview({
     };
   }, [variants]);
 
+  const busy = generating || !ready.has(src);
+
+  // Pendant la génération, la feuille affichée se floute sous le loader.
+  useEffect(() => {
+    if (top.current) top.current.style.filter = generating ? BLUR : "none";
+  }, [generating]);
+
   // Le calque demandé passe devant et devient net ; l'ancien reste dessous le temps du fondu.
   useEffect(() => {
     const previous = top.current;
@@ -161,11 +173,22 @@ export function ResumePreview({
     <div
       role="img"
       aria-label={t.resumePreview}
-      aria-busy={!ready.has(src)}
+      aria-busy={busy}
       className="relative aspect-[210/297] h-40 shrink-0 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-foreground/5"
     >
       {/* L'aperçu se regarde : ses liens ne se cliquent pas. */}
       <div ref={ref} inert className="absolute inset-0" />
+      <div
+        aria-hidden="true"
+        className={cn(
+          "absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          !busy && "opacity-0",
+        )}
+      >
+        <span className="flex size-7 items-center justify-center rounded-full bg-white text-stone-600 shadow-sm ring-1 ring-foreground/5">
+          <Spinner />
+        </span>
+      </div>
     </div>
   );
 }
