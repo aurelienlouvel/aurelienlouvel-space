@@ -1,3 +1,4 @@
+import { INTL_LOCALES, type Locale } from "@/i18n/locale";
 import { XMLParser } from "fast-xml-parser";
 
 type StatsHuntersActivity = {
@@ -536,13 +537,59 @@ function extractLetterboxdPoster(descriptionHtml: string): string | null {
 export type LetterboxdEntry = {
   filmTitle: string;
   filmYear: string | null;
+  watchedDay: string;
+  watchedMonth: string;
+  director: string | null;
   rating: number | null;
   posterUrl: string | null;
   filmUrl: string | null;
 };
 
+// Letterboxd's feed has no director, but it gives each film's TMDB id, which
+// Wikidata knows too (P4947) along with the director (P57). No API key needed.
+// Best-effort: without an answer, the card simply leaves the name out.
+async function getFilmDirectors(tmdbIds: string[]): Promise<Map<string, string>> {
+  const directors = new Map<string, string>();
+  // The ids come from a feed and go into a query: digits only.
+  const ids = tmdbIds.filter((id) => /^\d+$/.test(id));
+  if (ids.length === 0) return directors;
+  const query = `SELECT ?id ?directorLabel WHERE {
+  VALUES ?id { ${ids.map((id) => `"${id}"`).join(" ")} }
+  ?film wdt:P4947 ?id; wdt:P57 ?director.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,fr,mul". }
+}`;
+  try {
+    const res = await fetch(
+      `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`,
+      {
+        next: { revalidate: 86400 },
+        headers: { "User-Agent": "ore-portfolio/1.0" },
+        // The film list must not wait on a slow Wikidata.
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!res.ok) return directors;
+    const json = (await res.json()) as {
+      results: {
+        bindings: { id: { value: string }; directorLabel: { value: string } }[];
+      };
+    };
+    for (const { id, directorLabel } of json.results.bindings) {
+      const known = directors.get(id.value);
+      directors.set(
+        id.value,
+        known ? `${known}, ${directorLabel.value}` : directorLabel.value,
+      );
+    }
+    return directors;
+  } catch {
+    return directors;
+  }
+}
+
 export async function getLetterboxdEntries(
   username: string | null,
+  locale: Locale,
   count = 3,
 ): Promise<LetterboxdEntry[]> {
   if (!username) return [];
@@ -589,6 +636,10 @@ export async function getLetterboxdEntries(
       .slice(0, count)
       .map(({ item }) => item);
 
+    const tmdbId = (entry: Record<string, unknown>) =>
+      String(entry["tmdb:movieId"] ?? "");
+    const directors = await getFilmDirectors(entries.map(tmdbId));
+
     return entries.map((entry) => {
       const filmTitle = String(entry["letterboxd:filmTitle"]);
       const filmYear =
@@ -604,7 +655,24 @@ export async function getLetterboxdEntries(
       );
       const filmUrl = entry.link != null ? String(entry.link) : null;
 
-      return { filmTitle, filmYear, rating, posterUrl, filmUrl };
+      // "YYYY-MM-DD", read as UTC so the day never shifts.
+      const watched = new Date(String(entry["letterboxd:watchedDate"]));
+
+      return {
+        filmTitle,
+        filmYear,
+        watchedDay: String(watched.getUTCDate()),
+        watchedMonth: watched
+          .toLocaleDateString(INTL_LOCALES[locale], {
+            month: "short",
+            timeZone: "UTC",
+          })
+          .replace(".", ""),
+        director: directors.get(tmdbId(entry)) ?? null,
+        rating,
+        posterUrl,
+        filmUrl,
+      };
     });
   } catch {
     return [];
