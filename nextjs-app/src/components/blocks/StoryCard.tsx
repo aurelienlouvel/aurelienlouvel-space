@@ -586,6 +586,31 @@ function playAudio(
 // Playlist position is never saved/restored — each visit generates a
 // fresh random shuffle, always starting from time 0.
 
+// Le « E » reste collé au dernier mot : s'il ne tient pas en bout de ligne, c'est le
+// titre qui passe sur deux lignes, équilibrées, jamais le logo seul.
+function TrackTitle({ name, explicit }: { name: string; explicit: boolean }) {
+  const t = useMessages().stories;
+  const lastSpace = name.lastIndexOf(" ") + 1;
+
+  return (
+    <p className="text-balance text-base font-semibold leading-tight">
+      {explicit ? name.slice(0, lastSpace) : name}
+      {explicit && (
+        <span className="whitespace-nowrap">
+          {name.slice(lastSpace)}
+          <span
+            aria-label={t.explicit}
+            title={t.explicit}
+            className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
+          >
+            E
+          </span>
+        </span>
+      )}
+    </p>
+  );
+}
+
 function MusicCard({
   slide,
   round,
@@ -883,18 +908,7 @@ function MusicCard({
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3, ease: EASE_OUT }}
             >
-              <p className="text-base font-semibold leading-tight">
-                {variant.trackName}
-                {variant.explicit && (
-                  <span
-                    aria-label={t.explicit}
-                    title={t.explicit}
-                    className="-translate-y-0.5 ml-1.5 inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-white/25 align-middle text-[9px] font-bold leading-none"
-                  >
-                    E
-                  </span>
-                )}
-              </p>
+              <TrackTitle name={variant.trackName} explicit={variant.explicit} />
               <p className="mt-0.5 text-sm text-white/70">
                 {variant.artistName}
               </p>
