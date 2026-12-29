@@ -81,7 +81,7 @@ const APPS_ROWS = 3;
 function AppIcon({ item }: { item: FavoriteItem }) {
   const { tile, logo, initial } = FAVORITES_STYLE.apps;
   return (
-    <div className="flex flex-col items-center gap-[1.8cqw]">
+    <div>
       <div
         className={cn(
           "flex aspect-square w-full items-center justify-center overflow-hidden",
@@ -90,22 +90,19 @@ function AppIcon({ item }: { item: FavoriteItem }) {
       >
         {item.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.logoUrl} alt="" draggable={false} className={logo} />
+          <img src={item.logoUrl} alt={item.name} draggable={false} className={logo} />
         ) : (
           <span aria-hidden className={cn("text-xl font-bold", initial)}>
             {item.name.charAt(0)}
           </span>
         )}
       </div>
-      <span className="whitespace-nowrap text-[clamp(10px,4.6cqw,13px)] font-medium leading-tight text-white/90">
-        {item.name}
-      </span>
     </div>
   );
 }
 
 // Un groupe d'apps comme sur l'écran d'accueil d'un iPhone : les icônes rangées
-// trois par trois avec leur nom, dans un cadre translucide qui prend toute la
+// trois par trois, sans leur nom, dans un cadre translucide qui prend toute la
 // largeur, en bas de la carte. Ni survol, ni lien, ni animation d'apparition : un
 // clic passe à la story suivante, comme sur la carte des marques.
 // Tailles en `cqw` (largeur du cadre) : le tout tient sous le libellé, quelle que
@@ -114,8 +111,8 @@ function AppsGroup({ items }: { items: FavoriteItem[] }) {
   return (
     <div className="@container pointer-events-none absolute inset-x-4 bottom-4 select-none">
       <div
-        className="grid justify-between gap-y-[3cqw] rounded-[11cqw] bg-white/12 px-[7cqw] pb-[4.5cqw] pt-[6cqw] ring-1 ring-white/10"
-        style={{ gridTemplateColumns: `repeat(${APPS_COLUMNS}, 21cqw)` }}
+        className="grid justify-between gap-y-[7.5cqw] rounded-[11cqw] bg-white/12 p-[8cqw] ring-1 ring-white/10"
+        style={{ gridTemplateColumns: `repeat(${APPS_COLUMNS}, 23cqw)` }}
       >
         {items.slice(0, APPS_COLUMNS * APPS_ROWS).map((item) => (
           <AppIcon key={item._key} item={item} />
