@@ -91,7 +91,7 @@ const FAVORITE_APPS = [
   { name: "DICE", appId: 898358948 },
   { name: "Airbnb", appId: 401626263 },
   { name: "Cosmos", appId: 1577975475 },
-  { name: "BlaBlaCar", appId: 341329033 },
+  { name: "Arc Search", appId: 6472513080 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
