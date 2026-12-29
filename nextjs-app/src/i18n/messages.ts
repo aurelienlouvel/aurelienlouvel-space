@@ -16,14 +16,6 @@ const en = {
     visit: "visit",
   },
   language: "Language",
-  /** Les bulles du logo (`LogoBubbles`) : libellés pour lecteurs d'écran. */
-  bubbles: {
-    label: "Color, language and font",
-    accent: (current: string, next: string) => `Color: ${current}, switch to ${next}`,
-    accents: { blue: "blue", green: "green", pink: "pink" },
-    font: (current: string, next: string) => `Font: ${current}, switch to ${next}`,
-    fonts: { sans: "sans-serif", serif: "serif", mono: "mono" },
-  },
   /** Écrit dans le titre de l'onglet (`AnimatedTitle`). */
   available: "available for work",
   work: {
@@ -99,13 +91,6 @@ const fr: Messages = {
     visit: "visiter",
   },
   language: "Langue",
-  bubbles: {
-    label: "Couleur, langue et police",
-    accent: (current, next) => `Couleur : ${current}, passer au ${next}`,
-    accents: { blue: "bleu", green: "vert", pink: "rose" },
-    font: (current, next) => `Police : ${current}, passer en ${next}`,
-    fonts: { sans: "sans-serif", serif: "serif", mono: "mono" },
-  },
   available: "disponible",
   work: {
     outro: "c’est tout pour l’instant, la suite arrive ;)",

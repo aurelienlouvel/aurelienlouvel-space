@@ -1,5 +1,4 @@
 import { ViewTransition } from "react";
-import { Logo } from "@/components/nav/Logo";
 import { groupByOrganisation } from "@/lib/group-by-organisation";
 import { client } from "@/sanity/client";
 import {
@@ -411,7 +410,12 @@ export async function InfoPage({ locale }: { locale: Locale }) {
                       </p>
                     )}
                   </div>
-                  <Logo className="mt-1 shrink-0" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/logo.png"
+                    alt="oré"
+                    className="mt-1 h-5 w-auto shrink-0"
+                  />
                 </div>
 
                 {profile.bio && (

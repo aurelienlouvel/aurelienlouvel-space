@@ -9,7 +9,7 @@ import { useMessages } from "@/i18n/LocaleContext";
 
 /**
  * Choix de la langue des pages projet, où l'ActionBar n'a pas le logo : une icône qui
- * ouvre, au clic, la carte des langues. Ailleurs, ce sont les bulles du logo (`LogoBubbles`).
+ * ouvre, au clic, la carte des langues. Ailleurs, c'est le logo (`LogoLanguageMenu`).
  */
 export function LanguageMenu() {
   const ref = useRef<HTMLDivElement>(null);

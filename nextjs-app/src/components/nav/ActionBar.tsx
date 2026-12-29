@@ -14,10 +14,9 @@ import { useActionBar } from "@/contexts/ActionBarContext";
 import { useCloseProject } from "@/lib/use-close-project";
 import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { localizePath, stripLocale } from "@/i18n/locale";
-import { useFont } from "@/lib/appearance";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
-import { LogoBubbles } from "@/components/nav/LogoBubbles";
+import { LogoLanguageMenu } from "@/components/nav/LogoLanguageMenu";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
 import posthog from "posthog-js";
 
@@ -36,7 +35,7 @@ const NAV_PILL_TRANSITION = {
 } as const;
 
 const sep = (
-  <span className="mx-3 h-5 w-px max-[22rem]:mx-1.5 shrink-0 bg-border" aria-hidden="true" />
+  <span className="mx-3 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
 );
 
 type ToastState = {
@@ -112,7 +111,6 @@ export function ActionBar() {
   const t = useMessages().nav;
   const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
-  const font = useFont();
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,28 +133,20 @@ export function ActionBar() {
       return Math.min(natural, window.innerWidth - 24);
     };
 
-    const first = !initialized.current;
-    initialized.current = true;
-    let target = measure();
-    const resize = () => {
-      if (first) widthMv.set(target);
-      else
-        animate(widthMv, target, {
-          type: "spring",
-          stiffness: 320,
-          damping: 28,
-          mass: 1,
-        });
-    };
-    resize();
+    if (!initialized.current) {
+      initialized.current = true;
+      widthMv.set(measure());
+    } else {
+      animate(widthMv, measure(), {
+        type: "spring",
+        stiffness: 320,
+        damping: 28,
+        mass: 1,
+      });
+    }
     let cancelled = false;
-    // Une police qui arrive après coup change la largeur des textes.
     document.fonts?.ready.then(() => {
-      if (cancelled) return;
-      const width = measure();
-      if (width === target) return;
-      target = width;
-      resize();
+      if (!cancelled) widthMv.set(measure());
     });
 
     const onResize = () => widthMv.set(measure());
@@ -165,7 +155,7 @@ export function ActionBar() {
       cancelled = true;
       window.removeEventListener("resize", onResize);
     };
-  }, [mode, projectData, font]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, projectData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = () => {
     posthog.capture("contact_email_copied", { source: "action_bar" });
@@ -195,7 +185,7 @@ export function ActionBar() {
         >
           {mode === "nav" ? (
             <div className="flex h-full items-center px-2 whitespace-nowrap">
-              <LogoBubbles />
+              <LogoLanguageMenu />
 
               {sep}
 
@@ -244,7 +234,7 @@ export function ActionBar() {
 
                   <motion.button
                     onClick={handleCopy}
-                    className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer transition-colors duration-300"
+                    className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
                     style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
