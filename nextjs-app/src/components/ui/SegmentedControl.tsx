@@ -31,7 +31,7 @@ function SegmentedControl<T extends string>({
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-[10px] bg-white shadow-xs transition-transform duration-200 ease-out motion-reduce:transition-none"
+        className="absolute inset-y-1 left-1 rounded-[calc(var(--radius-xl)-0.25rem)] bg-white shadow-xs transition-transform duration-200 ease-out motion-reduce:transition-none"
         style={{
           width: `calc((100% - 0.5rem) / ${options.length})`,
           transform: `translateX(${index * 100}%)`,
@@ -40,7 +40,7 @@ function SegmentedControl<T extends string>({
       {options.map((option) => (
         <label
           key={option.value}
-          className="relative flex flex-1 items-center justify-center rounded-[10px] text-base text-stone-500 transition-colors select-none hover:text-stone-800 has-checked:text-stone-800 has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
+          className="relative flex flex-1 items-center justify-center rounded-[calc(var(--radius-xl)-0.25rem)] text-base text-stone-500 transition-colors select-none hover:text-stone-800 has-checked:text-stone-800 has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
         >
           <input
             type="radio"

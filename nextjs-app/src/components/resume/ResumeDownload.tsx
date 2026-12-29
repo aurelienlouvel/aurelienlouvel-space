@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 import { ResumePreview } from "./ResumePreview";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
-  { label: "PDF", value: "pdf" },
-  { label: "Doc", value: "docx" },
+  { label: ".pdf", value: "pdf" },
+  { label: ".doc", value: "docx" },
 ];
 
 function DownloadIcon() {
@@ -109,7 +109,7 @@ export function ResumeDownload() {
           )}
         >
           {previewed ? (
-            <ResumePreview key={src} src={src} format={format} />
+            <ResumePreview src={src} format={format} />
           ) : null}
           <div className="ml-auto flex w-40 flex-col gap-2">
             <SegmentedControl
