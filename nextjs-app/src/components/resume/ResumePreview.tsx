@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/LocaleContext";
-import type { ResumeFormat } from "@/lib/resume/path";
+import { cn } from "@/lib/utils";
 
 /** Dessine la première page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
 async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
@@ -33,107 +33,55 @@ async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
   }
 }
 
-// `docx-preview` ne place pas les tabulations : les dates (style `dated` de
-// `lib/resume/word.ts`) sont calées à droite ici. Les 8pt donnent l'interligne
-// d'Arial 7pt dans Word.
-const WORD_STYLES = `
-  :host { all: initial; display: block; width: max-content; font-size: 8pt; transform-origin: 0 0; }
-  p.docx_dated { display: flex; }
-  p.docx_dated > :last-child { margin-left: auto; }
-`;
-
 /**
- * Le fichier Word rendu en HTML à sa taille réelle, puis réduit à la largeur de
- * l'aperçu. Dans un shadow DOM : les styles du site changeraient sa mise en page.
+ * La feuille du CV en miniature, dessinée depuis le vrai PDF. Une seule image : elle
+ * ne suit ni le format ni la langue choisis à côté.
  */
-async function drawWord(file: ArrayBuffer, target: HTMLElement) {
-  const { renderAsync } = await import("docx-preview");
-  const width = target.clientWidth;
-  const host = document.createElement("div");
-  target.append(host);
-  const root = host.attachShadow({ mode: "open" });
-  const styles = document.createElement("style");
-  styles.textContent = WORD_STYLES;
-  const page = document.createElement("div");
-  root.append(styles, page);
-  await renderAsync(file, page, undefined, { inWrapper: false });
-  host.style.transform = `scale(${width / host.offsetWidth})`;
-}
-
-const DRAW: Record<ResumeFormat, typeof drawPdf> = {
-  pdf: drawPdf,
-  docx: drawWord,
-};
-
-const BLUR = "blur(6px)";
-const BLUR_MS = 300;
-
-/**
- * L'aperçu du fichier tel qu'il sera téléchargé. D'un fichier à l'autre, l'ancien
- * se floute et reste en place jusqu'à ce que le nouveau, dessiné, apparaisse par-dessus
- * et redevienne net : la feuille n'est jamais vide.
- */
-export function ResumePreview({
-  src,
-  format,
-}: {
-  src: string;
-  format: ResumeFormat;
-}) {
+export function ResumePreview({ src }: { src: string }) {
   const t = useMessages().info;
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const sheet = ref.current;
-    if (!sheet) return;
+    const target = ref.current;
+    if (!target) return;
     const controller = new AbortController();
-    const { signal } = controller;
-
-    const previous = [...sheet.children] as HTMLElement[];
-    for (const layer of previous) layer.style.filter = BLUR;
-
-    const layer = document.createElement("div");
-    layer.className =
-      "absolute inset-0 overflow-hidden bg-white transition-[filter,opacity] ease-out motion-reduce:transition-none";
-    layer.style.transitionDuration = `${BLUR_MS}ms`;
-    layer.style.filter = BLUR;
-    layer.style.opacity = "0";
-    sheet.append(layer);
-    let drawn = false;
+    // Un conteneur par passage : un rendu abandonné n'écrit pas dans le suivant.
+    const page = document.createElement("div");
+    target.append(page);
 
     (async () => {
       try {
-        const response = await fetch(src, { signal });
+        const response = await fetch(src, { signal: controller.signal });
         if (!response.ok) throw new Error(`${src}: ${response.status}`);
-        await DRAW[format](await response.arrayBuffer(), layer);
+        await drawPdf(await response.arrayBuffer(), page);
+        if (!controller.signal.aborted) setReady(true);
       } catch (error) {
-        // Sans aperçu, la feuille devient blanche et le téléchargement marche quand même.
-        if (!signal.aborted) console.error(error);
+        // Sans aperçu, la feuille reste blanche et le téléchargement marche quand même.
+        if (!controller.signal.aborted) console.error(error);
       }
-      if (signal.aborted) return;
-      drawn = true;
-      layer.style.filter = "none";
-      layer.style.opacity = "1";
-      setShown(src);
-      setTimeout(() => previous.forEach((old) => old.remove()), BLUR_MS);
     })();
 
     return () => {
       controller.abort();
-      if (!drawn) layer.remove();
+      page.remove();
     };
-  }, [src, format]);
+  }, [src]);
 
   return (
     <div
       role="img"
       aria-label={t.resumePreview}
-      aria-busy={shown !== src}
+      aria-busy={!ready}
       className="relative aspect-[210/297] h-40 shrink-0 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-foreground/5"
     >
-      {/* L'aperçu se regarde : ses liens ne se cliquent pas. */}
-      <div ref={ref} inert className="absolute inset-0" />
+      <div
+        ref={ref}
+        className={cn(
+          "transition-opacity duration-200 motion-reduce:transition-none",
+          !ready && "opacity-0",
+        )}
+      />
     </div>
   );
 }

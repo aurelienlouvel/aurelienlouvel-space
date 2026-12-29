@@ -140,7 +140,7 @@ function richText(value: unknown[] | null): Paragraph[] {
   );
 }
 
-/** Style des lignes datées. L'aperçu du site s'en sert aussi (`ResumePreview.tsx`). */
+/** Style des lignes datées : leur tabulation cale les dates à droite. */
 const DATED = "dated";
 
 /** Un texte à gauche, des dates à droite de la colonne. */
