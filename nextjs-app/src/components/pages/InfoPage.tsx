@@ -103,6 +103,14 @@ const FAVORITE_APPS = [
 const PORTRAIT_STORY_KEY = "d32d8ac5a87a";
 const PORTRAIT_URL = "/stories/portrait.webp";
 
+// Cities of oré's last vacation, in their local spelling. Shown instead of the
+// Sanity caption of that story: update both when its video changes.
+const VACATION_STORY_KEY = "ce9a5f3cc964";
+const VACATION_PLACE = {
+  cities: "San Sebastián, València & Pamplona",
+  country: "Spain",
+};
+
 // Board games card, favorite first. Box shots served by the publishers, cut out
 // of their white background here: Hanabi Grands Feux (Cocktail Games, the
 // edition with « Avalanche de couleurs ») and Sky Team (Scorpion Masqué).
@@ -169,6 +177,7 @@ async function resolveStorySlide(
       return {
         type: "video",
         videoUrl: story.videoFileUrl ?? story.url,
+        place: story._key === VACATION_STORY_KEY ? VACATION_PLACE : null,
         caption: story.caption,
         cardTitle: story.cardTitle,
         icon: story.icon,
