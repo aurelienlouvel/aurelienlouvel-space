@@ -119,11 +119,15 @@ export type MediaItem = {
   embedScrollable: boolean | null;
   embedScrollFactor: number | null;
   link: string | null;
+  /** Carrousel : texte sous la légende */
+  description?: string | null;
 };
 
 export type BlockMedia = {
   _type: "blockMedia";
   _key: string;
+  /** Carrousel : titre en haut à gauche, en face des flèches */
+  title?: string | null;
   /** "row" : tous les médias sur une ligne, même hauteur. Sinon, mise en page auto. */
   layout?: "auto" | "row" | "carousel" | null;
   items: MediaItem[] | null;

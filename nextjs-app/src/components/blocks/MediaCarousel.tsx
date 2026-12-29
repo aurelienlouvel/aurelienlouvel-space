@@ -17,8 +17,17 @@ const GAP = 16;
  * part de la colonne de texte et déborde jusqu'au bord droit de l'écran. Deux
  * flèches, en haut à droite du bloc, font défiler d'un média à la fois ; le
  * glisser (trackpad, doigt) marche aussi, avec un aimant sur chaque média.
+ * Titre du bloc et légende de chaque média (titre + description) facultatifs :
+ * de quoi présenter des features, des sections de site ou des interfaces.
  */
-export function MediaCarousel({ items }: { items: MediaItem[] }) {
+export function MediaCarousel({
+  items,
+  title,
+}: {
+  items: MediaItem[];
+  /** Titre facultatif, en haut à gauche, en face des flèches */
+  title?: string | null;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0); // largeur de la colonne
@@ -72,7 +81,9 @@ export function MediaCarousel({ items }: { items: MediaItem[] }) {
 
   return (
     <div ref={rootRef} className="w-full">
-      <div className="mb-4 flex justify-end gap-2">
+      <div className="mb-6 flex items-center justify-between gap-6">
+        {title ? <h3>{title}</h3> : <span />}
+        <div className="flex shrink-0 gap-2">
         <Button
           variant="outline"
           size="icon"
@@ -91,6 +102,7 @@ export function MediaCarousel({ items }: { items: MediaItem[] }) {
         >
           <HugeiconsIcon icon={ArrowRight01Icon} />
         </Button>
+        </div>
       </div>
       {W > 0 && (
         <div
@@ -105,7 +117,19 @@ export function MediaCarousel({ items }: { items: MediaItem[] }) {
               className="snap-start"
               style={{ width: nativeRatio(item) * h, flexShrink: 0 }}
             >
-              <MediaCell item={item} height={h} />
+              <MediaCell item={item} height={h} hideCaption />
+              {(item.caption || item.description) && (
+                <div className="mt-4 flex max-w-xl flex-col gap-1 pr-4 text-left">
+                  {item.caption && (
+                    <p className="text-base font-semibold text-stone-900">
+                      {item.caption}
+                    </p>
+                  )}
+                  {item.description && (
+                    <p className="text-sm text-stone-500">{item.description}</p>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
