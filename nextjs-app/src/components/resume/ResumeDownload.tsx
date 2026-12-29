@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import posthog from "posthog-js";
 import { buttonVariants } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -14,6 +15,7 @@ import {
 import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locale";
 import { resumePath, type ResumeFormat } from "@/lib/resume/path";
+import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
 import { ResumePreview } from "./ResumePreview";
 
@@ -41,24 +43,53 @@ function DownloadIcon() {
   );
 }
 
+// La carte ouverte, en pixels : `w-78 h-46`.
+const CARD = { width: 312, height: 184 };
+
+// Les ressorts du site : celui de la barre d'action pour le conteneur, celui des
+// entrées de page (`AnimatedItem`) pour ce qui arrive dedans.
+const CONTAINER_SPRING = { type: "spring", stiffness: 320, damping: 28 } as const;
+const ENTER_SPRING = { type: "spring", stiffness: 300, damping: 26 } as const;
+const HOVER_SPRING = { type: "spring", stiffness: 400, damping: 17 } as const;
+// Le libellé tombe en accélérant ; le contenu de la carte s'efface avant que le conteneur ne le rogne.
+const DROP = { duration: 0.14, ease: EASE_IN } as const;
+const LEAVE = { duration: 0.1, ease: EASE_OUT } as const;
+
 /**
- * Le CV, généré depuis le contenu de la page (`lib/resume`). Au clic, le bouton se
- * transforme sur place en petite carte : aperçu du fichier, format, langue et
- * téléchargement. Le reste de la page ne bouge pas ; un clic en dehors, ou Échap,
- * la retransforme en bouton.
+ * Le CV, généré depuis le contenu de la page (`lib/resume`). Au clic, le conteneur
+ * gris du bouton grandit sur place : son libellé tombe, puis l'aperçu, le format, la
+ * langue et le téléchargement arrivent dedans. C'est le même conteneur d'un bout à
+ * l'autre, et le reste de la page ne bouge pas. Un clic en dehors, ou Échap, rejoue
+ * le tout à l'envers.
  */
 export function ResumeDownload() {
   const t = useMessages();
+  const still = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [selecting, setSelecting] = useState(false);
+  // La taille du bouton, que garde la mise en page : le conteneur en part et y revient.
+  const [button, setButton] = useState<typeof CARD | null>(null);
+  // Rien ne s'anime avant la première ouverture (mesure, chargement des polices).
+  const [moved, setMoved] = useState(false);
   // L'aperçu se charge dès que le pointeur approche, puis reste monté.
   const [previewed, setPreviewed] = useState(false);
   const [language, setLanguage] = useState<Locale>(useLocale());
   const [format, setFormat] = useState<ResumeFormat>("pdf");
   const src = resumePath(language, format);
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () =>
+      setButton({ width: el.offsetWidth, height: el.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +101,14 @@ export function ResumeDownload() {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
+  const instant = still || !moved;
+  const timing = <T extends object>(transition: T) =>
+    instant ? { duration: 0 } : transition;
+  // Ce qui arrive attend que ce qui part ait libéré la place.
+  const enter = (delay: number) => timing({ ...ENTER_SPRING, delay });
+
   return (
+    // Garde dans la page la place du bouton, et rien de plus.
     <div
       ref={root}
       onKeyDown={(event) => {
@@ -79,39 +117,80 @@ export function ResumeDownload() {
         setOpen(false);
         trigger.current?.focus({ preventScroll: true });
       }}
-      className={cn(
-        "relative transition-[scale,rotate] duration-200 ease-out motion-reduce:transition-none",
-        open
-          ? "z-10"
-          : "-rotate-1 hover:scale-[1.06] active:scale-[0.98]",
-      )}
+      className="relative z-10"
     >
-      {/* La surface : à la taille du bouton, puis de la carte. */}
-      <div
-        className={cn(
-          "absolute left-1/2 -translate-x-1/2 overflow-hidden bg-stone-50 ring-1 transition-[width,height,bottom,border-radius,box-shadow] duration-350 motion-reduce:transition-none",
-          open
-            ? "bottom-0 h-46 w-78 rounded-[24px] shadow-lg ring-foreground/5 ease-[cubic-bezier(0.34,1.3,0.64,1)] sm:-bottom-6"
-            : "bottom-0 h-full w-full rounded-xl ring-transparent ease-[cubic-bezier(0.22,1,0.36,1)]",
-        )}
+      <span
+        aria-hidden="true"
+        className="invisible flex items-center gap-2 px-3 py-2 text-base"
       >
+        <DownloadIcon />
+        {t.info.resume}
+      </span>
+
+      <motion.div
+        initial={false}
+        animate={{
+          width: open ? CARD.width : (button?.width ?? "100%"),
+          height: open ? CARD.height : (button?.height ?? "100%"),
+          borderRadius: open ? 24 : 20,
+          rotate: open ? 0 : -1,
+          boxShadow: open
+            ? "0 12px 32px -12px rgb(0 0 0 / 0.18)"
+            : "0 12px 32px -12px rgb(0 0 0 / 0)",
+        }}
+        whileHover={open ? undefined : { scale: 1.06 }}
+        whileTap={open ? undefined : { scale: 0.98 }}
+        transition={{
+          ...timing(CONTAINER_SPRING),
+          // Le survol rebondit ; à l'ouverture, l'échelle suit le conteneur sans trembler.
+          scale: timing(open ? CONTAINER_SPRING : HOVER_SPRING),
+        }}
+        style={{ x: "-50%" }}
+        className="absolute bottom-0 left-1/2 overflow-hidden bg-stone-50"
+      >
+        <motion.button
+          ref={trigger}
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          inert={open}
+          onPointerEnter={() => setPreviewed(true)}
+          onClick={() => {
+            setPreviewed(true);
+            setMoved(true);
+            setOpen(true);
+          }}
+          initial={false}
+          animate={open ? { y: 18, opacity: 0 } : { y: 0, opacity: 1 }}
+          transition={open ? timing(DROP) : enter(0.1)}
+          className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-base text-stone-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+        >
+          <DownloadIcon />
+          {t.info.resume}
+        </motion.button>
+
         <div
           ref={card}
           role="dialog"
           aria-label={t.info.resumeTitle}
           tabIndex={-1}
           inert={!open}
-          className={cn(
-            "absolute top-1/2 left-1/2 flex h-46 w-78 -translate-1/2 gap-3 p-3 outline-none transition-[opacity,scale] motion-reduce:transition-none",
-            open
-              ? "opacity-100 delay-75 duration-250"
-              : "scale-75 opacity-0 duration-150",
-          )}
+          className="absolute top-1/2 left-1/2 flex h-46 w-78 -translate-1/2 gap-3 p-3 outline-none"
         >
-          {previewed ? (
-            <ResumePreview src={src} format={format} />
-          ) : null}
-          <div className="ml-auto flex w-40 flex-col gap-2">
+          <motion.div
+            initial={false}
+            animate={open ? { scale: 1, opacity: 1 } : { scale: 0.8, opacity: 0 }}
+            transition={open ? enter(0.08) : timing(LEAVE)}
+            className="origin-right"
+          >
+            {previewed ? <ResumePreview src={src} format={format} /> : null}
+          </motion.div>
+          <motion.div
+            initial={false}
+            animate={open ? { scale: 1, opacity: 1 } : { scale: 0.8, opacity: 0 }}
+            transition={open ? enter(0.12) : timing(LEAVE)}
+            className="ml-auto flex w-40 origin-left flex-col gap-2"
+          >
             <SegmentedControl
               label={t.info.resumeFormat}
               options={FORMATS}
@@ -154,28 +233,9 @@ export function ResumeDownload() {
               <DownloadIcon />
               {t.info.resumeDownload}
             </a>
-          </div>
+          </motion.div>
         </div>
-      </div>
-      <button
-        ref={trigger}
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        inert={open}
-        onPointerEnter={() => setPreviewed(true)}
-        onClick={() => {
-          setPreviewed(true);
-          setOpen(true);
-        }}
-        className={cn(
-          "relative flex items-center gap-2 rounded-xl px-3 py-2 text-base text-stone-800 outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/30 motion-reduce:transition-none",
-          open ? "opacity-0 duration-100" : "delay-150 duration-200",
-        )}
-      >
-        <DownloadIcon />
-        {t.info.resume}
-      </button>
+      </motion.div>
     </div>
   );
 }
