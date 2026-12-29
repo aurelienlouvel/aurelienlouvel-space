@@ -126,20 +126,20 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Couleur de marque : le bleu des étiquettes « copié » (sky de Tailwind). Avec emerald et pink,
+/* Couleur de marque : le bleu du logo, #33C8FF (main-500), décliné de 50 à 950. Avec emerald et pink,
    les trois couleurs du site (`lib/toast-colors.ts`). */
 @theme {
-    --color-main-50: var(--color-sky-50);
-    --color-main-100: var(--color-sky-100);
-    --color-main-200: var(--color-sky-200);
-    --color-main-300: var(--color-sky-300);
-    --color-main-400: var(--color-sky-400);
-    --color-main-500: var(--color-sky-500);
-    --color-main-600: var(--color-sky-600);
-    --color-main-700: var(--color-sky-700);
-    --color-main-800: var(--color-sky-800);
-    --color-main-900: var(--color-sky-900);
-    --color-main-950: var(--color-sky-950);
+    --color-main-50: oklch(97.9747% 0.01369 222.5914);
+    --color-main-100: oklch(96.0938% 0.02982 223.7023);
+    --color-main-200: oklch(92.8857% 0.05939 220.7531);
+    --color-main-300: oklch(88.3381% 0.10453 221.1977);
+    --color-main-400: oklch(82.745% 0.14051 224.3683);
+    --color-main-500: oklch(78.1031% 0.14154 228.6493);
+    --color-main-600: oklch(65.9335% 0.12964 234.0218);
+    --color-main-700: oklch(55.2335% 0.10929 235.0489);
+    --color-main-800: oklch(47.7159% 0.0893 234.312);
+    --color-main-900: oklch(41.4213% 0.07322 235.5843);
+    --color-main-950: oklch(29.6532% 0.05533 237.8739);
 }
 
 :root {
