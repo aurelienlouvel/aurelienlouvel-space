@@ -1,5 +1,4 @@
 import { ViewTransition } from "react";
-import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { CloseProjectButton } from "@/components/project/CloseProjectButton";
 import { CopyLinkButton } from "@/components/project/CopyLinkButton";
 import { PageShell } from "@/components/layout/PageShell";
@@ -32,10 +31,6 @@ export default function ProjectLayout({
         <div className="fixed top-5 right-5 z-10 flex gap-2 sm:top-10 sm:right-10">
           <CopyLinkButton />
           <CloseProjectButton />
-        </div>
-        {/* En mobile, juste au-dessus de l'ActionBar. */}
-        <div className="fixed right-5 bottom-31 z-10 sm:right-10 sm:bottom-10">
-          <LanguageMenu />
         </div>
         <main className="w-full bg-white rounded-t-2xl">
           <div className="mx-auto max-w-5xl pt-16 sm:pt-24 pb-12 sm:pb-64">

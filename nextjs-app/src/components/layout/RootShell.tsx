@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Geist_Mono } from "next/font/google";
 import "@/app/globals.css";
 import { ActionBar } from "@/components/nav/ActionBar";
+import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { ActionBarProvider } from "@/contexts/ActionBarContext";
 import { ScrollInit } from "@/components/ScrollInit";
 import { BodyTheme } from "@/components/BodyTheme";
@@ -78,6 +79,7 @@ export function RootShell({
               {/* Scène 3D de /play : montée une seule fois, gardée en vie entre les pages. */}
               <PlayCanvasHost />
               <ActionBar />
+              <LanguageMenu />
             </PlayHostProvider>
           </ActionBarProvider>
         </LocaleProvider>

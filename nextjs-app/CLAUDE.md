@@ -51,9 +51,8 @@ src/
   la page traduite se vide avant de réapparaître.
 - Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
   `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
-- Le choix de la langue est le logo de l'ActionBar (`nav/LogoLanguageMenu` : il se retourne au survol, et une fois
-  tout seul par visite, sur l'icône de traduction). Une page projet n'a pas le logo : `nav/LanguageMenu`, la même
-  icône en bas à droite. Les deux ouvrent la même carte (`nav/LanguageCard`).
+- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu` (dans `RootShell`), une icône fixe en bas à
+  droite qui ouvre une carte au clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
@@ -84,7 +83,6 @@ Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
-La langue y est derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte au clic.
 
 ### Fetches Sanity typés
 ```ts
