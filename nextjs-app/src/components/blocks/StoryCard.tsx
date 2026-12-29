@@ -162,8 +162,9 @@ export type StorySlide =
       type: "letterboxd";
       cardTitle: string | null;
       icon: string | null;
-      variants: {
-        filmTitle: string | null;
+      /** Les derniers films vus, du plus récent au plus ancien. */
+      films: {
+        filmTitle: string;
         filmYear: string | null;
         rating: number | null;
         posterUrl: string | null;
@@ -1002,36 +1003,53 @@ function StarRating({ rating }: { rating: number | null }) {
   );
 }
 
+// Inclinaison des deux affiches de l'éventail, la plus récente devant.
+const FILM_FAN = [
+  "right-[13cqw] top-0 z-10 -rotate-8",
+  "right-0 top-[1.5cqw] rotate-10",
+];
+
+// Le dernier film vu en bas à gauche (son affiche, floutée, sert aussi de fond) et
+// les deux précédents en éventail en haut à droite, sans texte. L'affiche du dernier
+// film se réduit si son titre prend deux lignes.
 function LetterboxdCard({
   slide,
-  round,
 }: {
   slide: Extract<StorySlide, { type: "letterboxd" }>;
-  round?: number;
 }) {
   const t = useMessages().stories;
-  // Last 3 watched films were picked once server-side; each full loop
-  // through the story stack ("round") shows the next one.
-  const variant =
-    slide.variants.length > 0
-      ? slide.variants[(round ?? 0) % slide.variants.length]
-      : null;
+  const [latest, ...previous] = slide.films;
 
-  if (!variant?.filmTitle) {
+  if (!latest) {
     return <PlaceholderSlide />;
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-stone-900">
-      {variant.posterUrl && (
+    <div className="@container relative h-full w-full overflow-hidden bg-stone-900">
+      {latest.posterUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={variant.posterUrl}
+          src={latest.posterUrl}
           alt=""
           className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
         />
       )}
       <div className="absolute inset-0 bg-black/50" />
+
+      <div className="absolute right-5 top-14">
+        {previous.slice(0, FILM_FAN.length).map(
+          (film, i) =>
+            film.posterUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={film.filmUrl ?? i}
+                src={film.posterUrl}
+                alt={film.filmTitle}
+                className={`absolute aspect-[2/3] w-[17cqw] max-w-none rounded-[7px] object-cover shadow-lg ${FILM_FAN[i]}`}
+              />
+            ),
+        )}
+      </div>
 
       <div className="relative flex h-full flex-col text-white">
         <div className="flex items-center gap-1.5 p-4">
@@ -1041,25 +1059,25 @@ function LetterboxdCard({
           </span>
         </div>
 
-        <div className="mt-auto p-6">
-          {variant.posterUrl && (
+        <div className="flex min-h-0 flex-1 flex-col justify-end px-4 pb-4">
+          {latest.posterUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={variant.posterUrl}
-              alt={variant.filmTitle}
-              className="mb-3 aspect-[2/3] h-28 rounded-xl object-cover shadow-lg"
+              src={latest.posterUrl}
+              alt=""
+              className="mb-2.5 aspect-[2/3] h-[60cqw] min-h-0 shrink self-start rounded-[12px] object-cover shadow-lg"
             />
           )}
-          <p className="text-base font-semibold leading-tight">
-            {variant.filmTitle}
-            {variant.filmYear && (
+          <p className="line-clamp-2 shrink-0 text-base font-semibold leading-tight">
+            {latest.filmTitle}
+            {latest.filmYear && (
               <span className="font-normal text-white/60">
                 {" "}
-                ({variant.filmYear})
+                ({latest.filmYear})
               </span>
             )}
           </p>
-          <StarRating rating={variant.rating} />
+          <StarRating rating={latest.rating} />
         </div>
       </div>
     </div>
@@ -1821,7 +1839,7 @@ export function SlideContent({
       return <VideoGamesCard slide={slide} />;
 
     case "letterboxd":
-      return <LetterboxdCard slide={slide} round={round} />;
+      return <LetterboxdCard slide={slide} />;
 
     case "boardGames":
       return <BoardGamesCard slide={slide} />;
