@@ -1497,7 +1497,9 @@ function projectPath(path: { lat: number; lng: number }[]): {
 function RoutePath({ path }: { path: { lat: number; lng: number }[] }) {
   if (path.length < 2) return null;
   const { points: rawPoints, w, h } = projectPath(path);
-  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.03);
+  // 1.2% of the route's extent: enough to drop GPS jitter while the real
+  // corners and bends stay (3% rounded whole stretches away).
+  const points = simplifyPath(rawPoints, Math.max(w, h) * 0.012);
   const pad = Math.max(w, h) * 0.08 || 0.0002;
 
   return (
