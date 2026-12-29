@@ -813,16 +813,16 @@ function MusicCard({
         {/* Bottom section */}
         <div className="mt-auto px-6 pb-6">
           {variant.artworkUrl && (
-            // Taille en `cqw` : la carte va de 256 px (desktop) à près de 700 px
-            // (tablette, une colonne), la jacquette garde sa proportion.
-            <div className="relative mb-3 size-[40cqw]" style={{ perspective: 600 }}>
+            // Suit la largeur de la carte (`cqw`), plafonnée à 148 px : sur
+            // tablette, en une colonne, la carte approche 700 px.
+            <div className="relative mb-3 aspect-square w-[40cqw] max-w-37" style={{ perspective: 600 }}>
               {/* Cover art flips to reveal the new track */}
               <AnimatePresence initial={false}>
                 <motion.img
                   key={trackKey}
                   src={variant.artworkUrl}
                   alt={variant.trackName}
-                  className="absolute inset-0 size-full rounded-[min(20%,28px)] object-cover shadow-lg"
+                  className="absolute inset-0 size-full rounded-[20%] object-cover shadow-lg"
                   style={{ backfaceVisibility: "hidden" }}
                   initial={{ rotateY: 90, opacity: 0 }}
                   animate={{ rotateY: 0, opacity: 1 }}
