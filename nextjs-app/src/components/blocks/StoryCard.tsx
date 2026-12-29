@@ -1699,7 +1699,7 @@ export function SlideContent({
             <img
               src={slide.logoUrl}
               alt={slide.caption ?? ""}
-              className="absolute bottom-5 left-4 h-4.5 w-auto drop-shadow"
+              className="absolute bottom-6 left-6 h-4.5 w-auto drop-shadow"
             />
           )}
           {!slide.logoUrl && slide.caption && (
