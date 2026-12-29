@@ -479,6 +479,9 @@ const TRACK_VOLUME = 0.16;
 // the whole transition instead of one drowning out the other.
 const AUDIO_FADE_OUT_MS = 500;
 const AUDIO_FADE_IN_MS = 500;
+// Pressing play has no outgoing track to blend with: a long ramp there just
+// sounds like nothing is playing. Only long enough to avoid a click.
+const AUDIO_PLAY_FADE_IN_MS = 120;
 
 type MusicNav = {
   // Fixed shuffled play order — a permutation of every track index, computed
@@ -515,12 +518,19 @@ function mod(n: number, m: number): number {
 // loop closed over the audio element, independent of React's lifecycle, so
 // an outgoing track can keep fading after its owning effect has already
 // torn down (see the cleanup below) without delaying the next one.
+// Only the latest fade of an element runs: without that, pausing then playing
+// again within the fade-out let the old ramp finish by pausing the audio that
+// had just been resumed — silent, while the button showed it playing.
+const currentFade = new WeakMap<HTMLAudioElement, symbol>();
+
 function fadeAudioVolume(
   audio: HTMLAudioElement,
   target: number,
   ms: number,
   onDone?: () => void,
 ) {
+  const id = Symbol();
+  currentFade.set(audio, id);
   if (audio.volume === target) {
     onDone?.();
     return;
@@ -528,6 +538,7 @@ function fadeAudioVolume(
   const start = audio.volume;
   const startTime = performance.now();
   const step = (now: number) => {
+    if (currentFade.get(audio) !== id) return;
     // Clamp both ends: rAF's timestamp can occasionally land a hair before
     // this `startTime` sample, which would otherwise send `t` negative and
     // the volume with it — an out-of-range assignment throws on a real
@@ -541,6 +552,25 @@ function fadeAudioVolume(
     }
   };
   requestAnimationFrame(step);
+}
+
+// Plays, and fades in only once sound is actually coming out — a preview still
+// loading would otherwise spend the whole ramp in silence. `onBlocked` fires if
+// the browser refuses to play; an AbortError is just our own pause() landing
+// before playback began.
+function playAudio(
+  audio: HTMLAudioElement,
+  fadeMs: number,
+  onBlocked: () => void,
+) {
+  if (audio.paused) audio.volume = 0;
+  audio
+    .play()
+    .then(() => fadeAudioVolume(audio, TRACK_VOLUME, fadeMs))
+    .catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      onBlocked();
+    });
 }
 
 // Remembers the last-loaded track (which one, and how far into it) across a
@@ -709,8 +739,11 @@ function MusicCard({
     // onPlayingChange(false) below and these calls land in the same batch,
     // and this one runs last, so it wins.
     if (playingRef.current) {
-      audio.play().catch(() => {});
-      fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+      playAudio(audio, AUDIO_FADE_IN_MS, () => {
+        if (audioRef.current !== audio) return;
+        setPlaying(false);
+        onPlayingChange?.(false);
+      });
       setPlaying(true);
       onPlayingChange?.(true);
     }
@@ -765,12 +798,13 @@ function MusicCard({
         setPlaying(false);
         onPlayingChange?.(false);
       } else {
-        // Resume from exactly where it was paused (tab-hidden or manual) —
-        // currentTime is left untouched, only volume resets so a fresh fade-in
-        // still ramps from silence.
-        audio.volume = 0;
-        audio.play().catch(() => {});
-        fadeAudioVolume(audio, TRACK_VOLUME, AUDIO_FADE_IN_MS);
+        // Resume from exactly where it was paused (tab-hidden or manual):
+        // currentTime is left untouched.
+        playAudio(audio, AUDIO_PLAY_FADE_IN_MS, () => {
+          if (audioRef.current !== audio) return;
+          setPlaying(false);
+          onPlayingChange?.(false);
+        });
         setPlaying(true);
         onPlayingChange?.(true);
       }
