@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/LocaleContext";
-import { cn } from "@/lib/utils";
+import type { ResumeFormat } from "@/lib/resume/path";
 
 /** Dessine la première page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
 async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
-  const { GlobalWorkerOptions, getDocument } = await import(
-    "pdfjs-dist/legacy/build/pdf.mjs"
-  );
+  const { GlobalWorkerOptions, getDocument } =
+    await import("pdfjs-dist/legacy/build/pdf.mjs");
   GlobalWorkerOptions.workerSrc = new URL(
     "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
     import.meta.url,
@@ -33,55 +32,140 @@ async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
   }
 }
 
+// `docx-preview` ne place pas les tabulations : les dates (style `dated` de
+// `lib/resume/word.ts`) sont calées à droite ici. Les 8pt donnent l'interligne
+// d'Arial 7pt dans Word.
+const WORD_STYLES = `
+  :host { all: initial; display: block; width: max-content; font-size: 8pt; transform-origin: 0 0; }
+  p.docx_dated { display: flex; }
+  p.docx_dated > :last-child { margin-left: auto; }
+`;
+
 /**
- * La feuille du CV en miniature, dessinée depuis le vrai PDF. Une seule image : elle
- * ne suit ni le format ni la langue choisis à côté.
+ * Le fichier Word rendu en HTML à sa taille réelle, puis réduit à la largeur de
+ * l'aperçu. Dans un shadow DOM : les styles du site changeraient sa mise en page.
  */
-export function ResumePreview({ src }: { src: string }) {
+async function drawWord(file: ArrayBuffer, target: HTMLElement) {
+  const { renderAsync } = await import("docx-preview");
+  const width = target.clientWidth;
+  const host = document.createElement("div");
+  target.append(host);
+  const root = host.attachShadow({ mode: "open" });
+  const styles = document.createElement("style");
+  styles.textContent = WORD_STYLES;
+  const page = document.createElement("div");
+  root.append(styles, page);
+  await renderAsync(file, page, undefined, { inWrapper: false });
+  host.style.transform = `scale(${width / host.offsetWidth})`;
+}
+
+const DRAW: Record<ResumeFormat, typeof drawPdf> = {
+  pdf: drawPdf,
+  docx: drawWord,
+};
+
+const BLUR = "blur(6px)";
+const FADE_MS = 320;
+
+export type ResumeVariant = { src: string; format: ResumeFormat };
+
+/**
+ * L'aperçu du fichier tel qu'il sera téléchargé. Chaque variante (format, langue) est
+ * dessinée une fois, d'avance, sur son propre calque : changer de choix ne charge rien,
+ * le calque voulu arrive en fondu par-dessus l'ancien, du flou au net. La feuille
+ * n'est jamais vide.
+ */
+export function ResumePreview({
+  src,
+  variants,
+}: {
+  src: string;
+  variants: ResumeVariant[];
+}) {
   const t = useMessages().info;
   const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const layers = useRef(new Map<string, HTMLElement>());
+  const top = useRef<HTMLElement | null>(null);
+  const first = useRef(src);
+  const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
 
+  // Dessine toutes les variantes l'une après l'autre, celle affichée d'abord.
   useEffect(() => {
-    const target = ref.current;
-    if (!target) return;
+    const sheet = ref.current;
+    if (!sheet) return;
     const controller = new AbortController();
-    // Un conteneur par passage : un rendu abandonné n'écrit pas dans le suivant.
-    const page = document.createElement("div");
-    target.append(page);
+    const { signal } = controller;
+    const drawn = layers.current;
+    const created: HTMLElement[] = [];
+    const ordered = [...variants].sort(
+      (a, b) =>
+        Number(b.src === first.current) - Number(a.src === first.current),
+    );
 
     (async () => {
-      try {
-        const response = await fetch(src, { signal: controller.signal });
-        if (!response.ok) throw new Error(`${src}: ${response.status}`);
-        await drawPdf(await response.arrayBuffer(), page);
-        if (!controller.signal.aborted) setReady(true);
-      } catch (error) {
-        // Sans aperçu, la feuille reste blanche et le téléchargement marche quand même.
-        if (!controller.signal.aborted) console.error(error);
+      for (const variant of ordered) {
+        if (signal.aborted) return;
+        const layer = document.createElement("div");
+        layer.className =
+          "absolute inset-0 overflow-hidden bg-white transition-[filter,opacity] ease-out motion-reduce:transition-none";
+        layer.style.transitionDuration = `${FADE_MS}ms`;
+        layer.style.filter = BLUR;
+        layer.style.opacity = "0";
+        sheet.append(layer);
+        created.push(layer);
+        try {
+          const response = await fetch(variant.src, { signal });
+          if (!response.ok)
+            throw new Error(`${variant.src}: ${response.status}`);
+          await DRAW[variant.format](await response.arrayBuffer(), layer);
+        } catch (error) {
+          // Sans aperçu, le calque reste blanc et le téléchargement marche quand même.
+          if (!signal.aborted) console.error(error);
+        }
+        if (signal.aborted) return;
+        drawn.set(variant.src, layer);
+        setReady((previous) => new Set(previous).add(variant.src));
       }
     })();
 
     return () => {
       controller.abort();
-      page.remove();
+      for (const layer of created) layer.remove();
+      drawn.clear();
+      top.current = null;
     };
-  }, [src]);
+  }, [variants]);
+
+  // Le calque demandé passe devant et devient net ; l'ancien reste dessous le temps du fondu.
+  useEffect(() => {
+    const previous = top.current;
+    const next = layers.current.get(src);
+    if (next === previous) return;
+    // Pas encore dessiné : l'ancien se floute en attendant.
+    if (previous) previous.style.filter = BLUR;
+    if (!next) return;
+    ref.current?.append(next);
+    // Lit la mise en page pour que le navigateur parte bien de l'état flou et transparent.
+    void next.offsetWidth;
+    next.style.filter = "none";
+    next.style.opacity = "1";
+    top.current = next;
+    if (!previous) return;
+    const timer = setTimeout(() => {
+      if (top.current !== previous) previous.style.opacity = "0";
+    }, FADE_MS);
+    return () => clearTimeout(timer);
+  }, [src, ready]);
 
   return (
     <div
       role="img"
       aria-label={t.resumePreview}
-      aria-busy={!ready}
+      aria-busy={!ready.has(src)}
       className="relative aspect-[210/297] h-40 shrink-0 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-foreground/5"
     >
-      <div
-        ref={ref}
-        className={cn(
-          "transition-opacity duration-200 motion-reduce:transition-none",
-          !ready && "opacity-0",
-        )}
-      />
+      {/* L'aperçu se regarde : ses liens ne se cliquent pas. */}
+      <div ref={ref} inert className="absolute inset-0" />
     </div>
   );
 }

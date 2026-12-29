@@ -17,7 +17,7 @@ import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locale";
 import { resumePath, type ResumeFormat } from "@/lib/resume/path";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
-import { ResumePreview } from "./ResumePreview";
+import { ResumePreview, type ResumeVariant } from "./ResumePreview";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
   { label: ".pdf", value: "pdf" },
@@ -42,6 +42,14 @@ function DownloadIcon() {
     </svg>
   );
 }
+
+// Tous les fichiers proposés : l'aperçu les dessine d'avance.
+const VARIANTS: ResumeVariant[] = LOCALES.flatMap((locale) =>
+  FORMATS.map(({ value }) => ({
+    src: resumePath(locale, value),
+    format: value,
+  })),
+);
 
 // La carte ouverte, en pixels : `w-78 h-46`.
 const CARD = { width: 312, height: 184 };
@@ -87,8 +95,6 @@ export function ResumeDownload() {
   const [language, setLanguage] = useState<Locale>(locale);
   const [format, setFormat] = useState<ResumeFormat>("pdf");
   const src = resumePath(language, format);
-  // L'aperçu ne change pas avec les choix : toujours le PDF dans la langue de la page.
-  const preview = resumePath(locale, "pdf");
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -219,7 +225,7 @@ export function ResumeDownload() {
           className="absolute top-1/2 left-1/2 flex h-46 w-78 -translate-1/2 gap-3 p-3 outline-none"
         >
           <motion.div {...item(0)}>
-            {previewed ? <ResumePreview src={preview} /> : null}
+            {previewed ? <ResumePreview src={src} variants={VARIANTS} /> : null}
           </motion.div>
           <div className="ml-auto flex w-40 flex-col gap-2">
             <motion.div {...item(1)}>
