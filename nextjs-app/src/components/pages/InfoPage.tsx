@@ -85,17 +85,13 @@ function defaultVideoGameIcon(name: string | null) {
 const FAVORITE_APPS = [
   { name: "Amie", appId: 1548277133 },
   { name: "Bump", appId: 6471519217 },
-  { name: "Joko", appId: 1378996692 },
-  { name: "Luma", appId: 1546150895 },
-  { name: "Trade Republic", appId: 1410703839 },
   { name: "Retro", appId: 6443709020 },
-  { name: "Airbnb", appId: 401626263 },
   { name: "Shop", appId: 1223471316 },
   { name: "Luminar", appId: 6476109261 },
-  { name: "BlaBlaCar", appId: 341329033 },
   { name: "DICE", appId: 898358948 },
-  { name: "Pinterest", appId: 429047995 },
-  { name: "Too Good To Go", appId: 1060683933 },
+  { name: "Airbnb", appId: 401626263 },
+  { name: "Cosmos", appId: 1577975475 },
+  { name: "BlaBlaCar", appId: 341329033 },
 ];
 
 // Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story

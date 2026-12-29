@@ -75,50 +75,61 @@ function trackFavoriteClick(item: FavoriteItem, kind: FavoritesSlide["kind"]) {
   });
 }
 
-const APPS_COLUMNS = 4;
-const APPS_ROWS = 4;
+const APPS_COLUMNS = 3;
+const APPS_ROWS = 3;
 
-// Les icônes rangées comme sur l'écran d'accueil d'un téléphone : quatre par
-// ligne, à plat. La grille est calée en bas à droite de la carte ; les places
-// libres, en haut à gauche, restent visibles au trait. Ni nom, ni survol, ni lien, ni animation d'apparition : un clic
-// passe à la story suivante, comme sur la carte des marques.
+// Les icônes rangées comme sur l'écran d'accueil d'un téléphone : trois par
+// ligne, à plat, le nom dessous. La grille est calée en bas à droite de la carte ;
+// s'il reste des places libres, en haut à gauche, elles sont dessinées au trait.
+// Ni survol, ni lien, ni animation d'apparition : un clic passe à la story
+// suivante, comme sur la carte des marques.
 function AppsGrid({ items }: { items: FavoriteItem[] }) {
   const apps = items.slice(0, APPS_COLUMNS * APPS_ROWS);
   const emptySlots = APPS_COLUMNS * APPS_ROWS - apps.length;
 
   return (
-    // Écart en `cqw` : un `gap` en % ne donne pas le même espace entre les lignes
-    // qu'entre les colonnes.
+    // Tailles en `cqw` (largeur de la grille) : les trois lignes tiennent sous le
+    // libellé de la carte, quelle que soit sa largeur.
     <div className="@container pointer-events-none absolute inset-x-4 bottom-4 select-none">
-      <div className="grid grid-cols-4 gap-[6cqw]">
+      <div
+        className="grid justify-between gap-y-[5.5cqw]"
+        style={{ gridTemplateColumns: `repeat(${APPS_COLUMNS}, 22cqw)` }}
+      >
         {Array.from({ length: emptySlots }, (_, i) => (
           <div
             key={`empty-${i}`}
             aria-hidden
-            className="aspect-square rounded-[22%] border border-white/20"
+            className="aspect-square self-start rounded-[22%] border border-white/20"
           />
         ))}
         {apps.map((item) => (
-          <div
-            key={item._key}
-            className={cn(
-              "relative flex aspect-square items-center justify-center overflow-hidden",
-              FAVORITES_STYLE.apps.tile,
-            )}
-          >
-            {item.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.logoUrl}
-                alt={item.name}
-                draggable={false}
-                className={FAVORITES_STYLE.apps.logo}
-              />
-            ) : (
-              <span className={cn("text-xl font-bold", FAVORITES_STYLE.apps.initial)}>
-                {item.name.charAt(0)}
-              </span>
-            )}
+          <div key={item._key} className="flex flex-col items-center gap-[2cqw]">
+            <div
+              className={cn(
+                "flex aspect-square w-full items-center justify-center overflow-hidden",
+                FAVORITES_STYLE.apps.tile,
+              )}
+            >
+              {item.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.logoUrl}
+                  alt=""
+                  draggable={false}
+                  className={FAVORITES_STYLE.apps.logo}
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className={cn("text-xl font-bold", FAVORITES_STYLE.apps.initial)}
+                >
+                  {item.name.charAt(0)}
+                </span>
+              )}
+            </div>
+            <span className="whitespace-nowrap text-[clamp(11px,4.5cqw,13px)] font-medium leading-tight text-white/90">
+              {item.name}
+            </span>
           </div>
         ))}
       </div>
