@@ -30,25 +30,6 @@ export function formatMonth(dateStr: string, locale: Locale = DEFAULT_LOCALE): s
   );
 }
 
-export function formatDateTime(isoStr: string, locale: Locale): string {
-  return new Date(isoStr).toLocaleString(INTL_LOCALES[locale], {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-// For date-only strings (e.g. "2024-03-15") — parses as local time so it
-// never shifts a day off in negative-UTC-offset timezones like new Date() would.
-export function formatDate(dateStr: string, locale: Locale): string {
-  return parseDate(dateStr).toLocaleDateString(INTL_LOCALES[locale], {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 const plural = (n: number, unit: string) => `${n} ${unit}${n > 1 ? "s" : ""}`;
 
 /** Les unités de temps de chaque langue, accordées. */
