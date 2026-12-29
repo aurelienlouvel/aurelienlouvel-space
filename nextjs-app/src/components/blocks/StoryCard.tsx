@@ -1087,7 +1087,7 @@ function LetterboxdCard({
                 />
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-[0.3cqw]">
+            <div className="flex min-w-0 -translate-y-[3px] flex-col gap-[0.3cqw]">
               <FilmTitle title={film.filmTitle} year={film.filmYear} />
               {film.director && (
                 <p className="truncate text-[4.1cqw] leading-tight text-white/60">
