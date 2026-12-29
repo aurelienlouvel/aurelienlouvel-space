@@ -77,50 +77,6 @@ export function refreshScrollLimit() {
   for (const instance of live) instance.lenisInstance?.resize();
 }
 
-/** Le premier ancêtre qui défile vraiment, sinon le document. */
-function scrollParent(el: HTMLElement): Element {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    if (
-      node.scrollHeight > node.clientHeight &&
-      /auto|scroll/.test(getComputedStyle(node).overflowY)
-    )
-      return node;
-  }
-  return document.scrollingElement ?? document.documentElement;
-}
-
-/** Le haut de `el` à l'écran, sans l'effet d'un `scale` (centré) au survol. */
-function layoutTop(el: HTMLElement) {
-  const rect = el.getBoundingClientRect();
-  return rect.top - (el.offsetHeight - rect.height) / 2;
-}
-
-/**
- * Garde `el` à la même hauteur dans l'écran pendant `ms`, quand du contenu se
- * replie au-dessus (l'ancrage natif est coupé, et absent de certains
- * navigateurs). S'arrête dès que l'utilisateur défile lui-même.
- */
-export function holdInPlace(el: HTMLElement, ms: number) {
-  const scroller = scrollParent(el);
-  const top = layoutTop(el);
-  const end = performance.now() + ms;
-  const abort = new AbortController();
-  for (const type of ["wheel", "touchmove", "keydown"])
-    window.addEventListener(type, () => abort.abort(), {
-      passive: true,
-      signal: abort.signal,
-    });
-  function tick() {
-    if (abort.signal.aborted || !el.isConnected) return;
-    const shift = layoutTop(el) - top;
-    if (Math.abs(shift) >= 1)
-      scroller.scrollBy({ top: shift, behavior: "instant" });
-    if (performance.now() < end) requestAnimationFrame(tick);
-    else abort.abort();
-  }
-  requestAnimationFrame(tick);
-}
-
 /** Clé sessionStorage de la position de scroll de /work (save au clic card). */
 export const WORK_SCROLL_KEY = "work:scrollY";
 

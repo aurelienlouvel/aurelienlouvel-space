@@ -5,11 +5,8 @@ import {
   useContext,
   useEffect,
   useId,
-  useRef,
   useState,
-  type Dispatch,
   type ReactNode,
-  type SetStateAction,
 } from "react";
 import { PortableText } from "@portabletext/react";
 import {
@@ -25,18 +22,14 @@ import posthog from "posthog-js";
 import { portableComponents } from "@/components/blocks/TextBlock";
 import { LogoTile } from "@/components/blocks/LogoTile";
 import { brandTint, colorFromImageUrl } from "@/lib/dominant-color";
-import { holdInPlace, refreshScrollLimit } from "@/lib/scroll";
+import { refreshScrollLimit } from "@/lib/scroll";
 import { useMessages } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
-/** Une section de la timeline : son nom (PostHog) et l'entrée ouverte (une seule à la fois). */
-const SectionContext = createContext<{
-  section: string;
-  openId: string | null;
-  setOpenId: Dispatch<SetStateAction<string | null>>;
-}>({ section: "info", openId: null, setOpenId: () => {} });
+/** Le nom de la section qui contient l'entrée, pour PostHog. */
+const SectionContext = createContext("info");
 
-/** Une section de la timeline (Experience, Education…) : une seule entrée ouverte à la fois. */
+/** Une section de la timeline (Experience, Education…). */
 export function TimelineSection({
   section,
   className,
@@ -46,9 +39,8 @@ export function TimelineSection({
   className?: string;
   children: ReactNode;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <SectionContext.Provider value={{ section, openId, setOpenId }}>
+    <SectionContext.Provider value={section}>
       <div className={className}>{children}</div>
     </SectionContext.Provider>
   );
@@ -102,8 +94,6 @@ const EASE_CLOSE = [0.4, 0, 0.2, 1] as const;
 const OPEN: Transition = { duration: 0.42, ease: EASE_OPEN };
 const CLOSE: Transition = { duration: 0.3, ease: EASE_CLOSE };
 const INSTANT: Transition = { duration: 0 };
-/** Le temps que les panneaux s'ouvrent et se replient, avec un peu de marge. */
-const HOLD_MS = 550;
 
 /** `https://www.konexio.eu/` → `konexio.eu` */
 function displayUrl(url: string) {
@@ -275,11 +265,11 @@ function RoleDescription({ value }: { value: unknown[] }) {
  * sous le logo s'allonge avec elles.
  *
  * Un bouton disclosure (`aria-expanded`, `aria-controls`) couvre l'en-tête ;
- * Échap ou un clic hors de l'entrée la referme. Une seule entrée ouverte par
- * section ; sans description ni site, l'entrée ne s'ouvre pas.
+ * Chaque entrée est indépendante : elle ne s'ouvre et ne se ferme qu'à son propre
+ * clic, et plusieurs peuvent rester ouvertes. Sans description ni site, elle ne
+ * s'ouvre pas.
  */
 export function TimelineEntry({
-  id,
   trackTitle,
   org,
   roles,
@@ -290,7 +280,6 @@ export function TimelineEntry({
   logoAside,
   className,
 }: {
-  id: string;
   /** Le titre envoyé à PostHog (`info_entry_expanded`). */
   trackTitle: string;
   org: TimelineCardOrg;
@@ -308,16 +297,13 @@ export function TimelineEntry({
   /** Classes du cadre (marges, espacement). */
   className?: string;
 }) {
-  const { section, openId, setOpenId } = useContext(SectionContext);
-  const open = openId === id;
+  const section = useContext(SectionContext);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   const tint = useBrandTint(org.logoUrl);
-  // Le fond reste tant que le panneau n'a pas fini de se replier, quel
-  // que soit le chemin de fermeture (ligne, Échap, clic dehors, autre entrée).
+  // Le fond reste tant que le panneau n'a pas fini de se replier.
   const [expanded, setExpanded] = useState(open);
   if (open && !expanded) setExpanded(true);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const described = roles.filter((role) => hasDescription(role.description));
   // Dans un groupe, les descriptions sont sous leur poste, pas dans le panneau du bas.
@@ -330,38 +316,6 @@ export function TimelineEntry({
   ].join(" ");
   const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
-  // Échap et clic hors de l'entrée la referment. On attend le relâchement :
-  // fermer dès l'appui ferait remonter la page sous le pointeur, et le clic
-  // n'atteindrait plus l'entrée visée.
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpenId(null);
-      buttonRef.current?.focus();
-    }
-    const isOutside = (event: PointerEvent) =>
-      !rootRef.current?.contains(event.target as Node);
-    // Un appui commencé dans l'entrée (sélection de texte) ne la referme pas.
-    let pressedOutside = false;
-    function onPointerDown(event: PointerEvent) {
-      pressedOutside = isOutside(event);
-    }
-    function onPointerUp(event: PointerEvent) {
-      if (!pressedOutside || !isOutside(event)) return;
-      // Ne referme que celle-ci, pas une autre ouverte entre-temps.
-      setOpenId((current) => (current === id ? null : current));
-    }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("pointerup", onPointerUp);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("pointerup", onPointerUp);
-    };
-  }, [open, id, setOpenId]);
-
   function onClosed() {
     setExpanded(false);
     refreshScrollLimit();
@@ -373,19 +327,15 @@ export function TimelineEntry({
     if (!expandable) return;
     if (window.getSelection()?.toString()) return;
     if (open) {
-      setOpenId(null);
+      setOpen(false);
     } else {
-      // Une entrée ouverte plus haut se replie en même temps : la ligne cliquée
-      // reste sous le pointeur au lieu de remonter avec la page.
-      if (rootRef.current) holdInPlace(rootRef.current, HOLD_MS);
-      setOpenId(id);
+      setOpen(true);
       posthog.capture("info_entry_expanded", { section, title: trackTitle });
     }
   }
 
   return (
     <div
-      ref={rootRef}
       data-open={expanded ? "" : undefined}
       onClick={toggle}
       style={open && tint ? { backgroundColor: tint } : undefined}
@@ -399,7 +349,6 @@ export function TimelineEntry({
     >
       <div className="relative">
         <button
-          ref={buttonRef}
           type="button"
           disabled={!expandable}
           aria-expanded={open}

@@ -91,16 +91,26 @@ const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
 const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
 ```
 
-### CV en PDF
-- `/aurelien-louvel-resume-en.pdf` (bouton de /info) est une route, pas un fichier de `public/` : elle génère le CV
-  avec `@react-pdf/renderer` depuis le contenu Sanity de /info, sans les stories (`revalidate` = 60).
-  `lib/resume/data.ts` choisit le contenu, `ResumeDocument.tsx` la mise en page A4 (1 page aujourd'hui, la suite
-  passe sur une 2ᵉ), `render.tsx` charge polices, logos et photo (`portrait.png`).
+### CV en PDF et en Word
+- Le bouton de /info (`components/resume/ResumeDownload.tsx`) se transforme sur place en petite carte : aperçu de
+  160 px, format, langue, téléchargement. C'est un seul conteneur gris qui grandit (ressort de la barre d'action) :
+  le libellé tombe, le contenu de la carte arrive en scale. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
+  bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
+  fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
+  charge rien, le nouveau calque arrive en fondu, du flou au net.
+  Après chaque choix, une fausse génération (`GENERATE_MS`) : loader sur l'aperçu flouté, bouton download désactivé.
+- `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
+  routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
+  (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et
+  `word.ts` (`docx`) le mettent en page, en A4 sur 1 page aujourd'hui. Un changement de mise en page se fait dans les deux.
 - Une section ajoutée à /info s'ajoute aussi dans `data.ts`. Ville, langues et skills ne sont pas dans Sanity : ils
   sont en haut de `data.ts`.
-- Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces.
+- Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces
+  (`rich-text.ts`).
 - Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
-  Sanity en PNG. Tout autre fichier lu sur le disque doit être listé dans `outputFileTracingIncludes`.
+  Sanity en PNG. Le Word est en Arial, présente partout, et prend les logos des réseaux dans `lib/resume/socials/`
+  (PNG de `lib/social-logos.ts`). `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
+  disque doit être listé dans `outputFileTracingIncludes`.
 
 ### /play — DA « Pixels » et scène persistante
 - DA commune (loader, nav, side panel, curseur, éclats) : `src/lib/da.ts` — des carrés unis et rien d'autre :
