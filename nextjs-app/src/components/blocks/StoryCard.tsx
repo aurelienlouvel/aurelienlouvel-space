@@ -970,12 +970,12 @@ function StarRating({ rating }: { rating: number | null }) {
   if (rating == null) return null;
 
   return (
-    <div className="flex gap-[0.8cqw]">
+    <div className="flex gap-[0.6cqw]">
       {Array.from({ length: 5 }, (_, i) => {
         const filled = rating >= i + 1;
         const half = !filled && rating >= i + 0.5;
         return (
-          <div key={i} className="relative size-[5.1cqw] shrink-0">
+          <div key={i} className="relative size-[4cqw] shrink-0">
             <HugeiconsIcon
               icon={StarIcon}
               strokeWidth={1.8}
@@ -994,7 +994,7 @@ function StarRating({ rating }: { rating: number | null }) {
                   icon={StarIcon}
                   strokeWidth={1.8}
                   fill="currentColor"
-                  className="size-[5.1cqw] max-w-none text-amber-400"
+                  className="size-[4cqw] max-w-none text-amber-400"
                 />
               </div>
             )}
