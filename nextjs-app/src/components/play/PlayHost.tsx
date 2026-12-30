@@ -32,9 +32,6 @@ const PlayHostContext = createContext<PlayHostValue | null>(null);
  * de /play, puis il reste en mémoire — invisible, rendu en pause
  * (`frameloop="never"`), sans écouteurs actifs — quand on navigue ailleurs.
  * Revenir sur /play ne recrée ni le contexte WebGL ni les textures.
- *
- * Fournit aussi `data-play` sur <html>, qui active les curseurs SVG de /play
- * (cf. globals.css) uniquement sur cette partie du site.
  */
 export function PlayHostProvider({ children }: { children: ReactNode }) {
   const pathname = stripLocale(usePathname());
@@ -57,11 +54,6 @@ export function PlayHostProvider({ children }: { children: ReactNode }) {
     }),
     [data, active],
   );
-
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-play", active);
-    return () => document.documentElement.removeAttribute("data-play");
-  }, [active]);
 
   return <PlayHostContext.Provider value={value}>{children}</PlayHostContext.Provider>;
 }
