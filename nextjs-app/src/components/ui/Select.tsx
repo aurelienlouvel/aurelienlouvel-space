@@ -72,7 +72,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "flex h-9 items-center justify-between gap-2 rounded-xl px-2.5 text-base outline-none select-none data-highlighted:bg-stone-50",
+        "flex h-9 items-center justify-between gap-2 rounded-xl px-2.5 text-base outline-none select-none data-highlighted:bg-zinc-50",
         className
       )}
       {...props}

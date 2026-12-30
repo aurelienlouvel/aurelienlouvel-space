@@ -142,39 +142,40 @@
     --color-main-950: oklch(29.6532% 0.05533 237.8739);
 }
 
+/* Un seul gris sur le site : le zinc de la barre d'action. */
 :root {
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: var(--color-zinc-950);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --popover-foreground: var(--color-zinc-950);
+    --primary: var(--color-zinc-900);
+    --primary-foreground: var(--color-zinc-50);
+    --secondary: var(--color-zinc-100);
+    --secondary-foreground: var(--color-zinc-900);
+    --muted: var(--color-zinc-100);
+    --muted-foreground: var(--color-zinc-500);
+    --accent: var(--color-zinc-100);
+    --accent-foreground: var(--color-zinc-900);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    --border: var(--color-zinc-200);
+    --input: var(--color-zinc-200);
+    --ring: var(--color-zinc-400);
+    --chart-1: var(--color-zinc-300);
+    --chart-2: var(--color-zinc-500);
+    --chart-3: var(--color-zinc-600);
+    --chart-4: var(--color-zinc-700);
+    --chart-5: var(--color-zinc-800);
     --radius: 0.875rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: var(--color-zinc-50);
+    --sidebar-foreground: var(--color-zinc-950);
+    --sidebar-primary: var(--color-zinc-900);
+    --sidebar-primary-foreground: var(--color-zinc-50);
+    --sidebar-accent: var(--color-zinc-100);
+    --sidebar-accent-foreground: var(--color-zinc-900);
+    --sidebar-border: var(--color-zinc-200);
+    --sidebar-ring: var(--color-zinc-400);
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: var(--color-zinc-950);
 }
 
 .dark {
@@ -264,7 +265,7 @@
         font-weight: 640;
         --font-wght: 640;
         letter-spacing: var(--tracking-tight);
-        color: var(--color-stone-800);
+        color: var(--color-zinc-800);
     }
     h2 {
         font-size: var(--text-xl);
@@ -272,21 +273,21 @@
         --font-wght: 640;
         line-height: var(--text-xl--line-height);
         letter-spacing: var(--tracking-tight);
-        color: var(--color-stone-400);
+        color: var(--color-zinc-400);
     }
     h3 {
         font-size: var(--text-3xl);
         font-weight: 640;
         --font-wght: 640;
         letter-spacing: var(--tracking-tight);
-        color: var(--color-stone-800);
+        color: var(--color-zinc-800);
     }
     h4 {
         font-size: var(--text-lg);
         font-weight: 600;
         --font-wght: 600;
         letter-spacing: var(--tracking-tight);
-        color: var(--color-stone-500);
+        color: var(--color-zinc-500);
     }
 }
 
@@ -296,7 +297,17 @@
     font-weight: 520;
     --font-wght: 520;
     letter-spacing: var(--tracking-tight);
-    color: var(--color-stone-800);
+    color: var(--color-zinc-800);
+}
+/* Gras et liens des articles : la police variable suit --font-wght, pas
+   font-weight, d'où les deux à la fois. */
+.text-block strong,
+.text-block b {
+    font-weight: 640;
+    --font-wght: 640;
+}
+.text-block a {
+    font-weight: inherit;
 }
 
 /* ─── View Transitions — Drawer (style sheet iOS) ───────────────────────────
@@ -569,10 +580,10 @@ html[data-language-swap="show"] body [data-swap-text] {
   transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
-/* Pixels gris de la pastille « play » (PlayPillPixels) et de BuildProgress : des carrés de
-   --da-cell de côté, dont l'opacité est écrite en JS. Au survol de la pastille, une vague
-   balaie le champ de gauche à droite (--x décale chaque pixel) : chacun s'allume à sa force
-   (--a), puis s'éteint. */
+/* Pixels des onglets de la barre d'action (PillPixels) et de BuildProgress : des carrés de
+   --da-cell de côté, dont l'opacité est écrite en JS. Au survol d'un onglet, une vague balaie le
+   champ de gauche à droite (--x décale chaque pixel) : chacun s'allume à sa force (--a), puis
+   s'éteint. */
 @keyframes da-cell-wave {
   0% { opacity: 0; transform: scale(0.4); }
   30% { opacity: var(--lit); transform: scale(1); }
@@ -646,7 +657,16 @@ html[data-language-swap="show"] body [data-swap-text] {
   }
 }
 
+@keyframes slow-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
 @layer utilities {
+    .animate-slow-blink {
+        animation: slow-blink 2.8s ease-in-out infinite;
+    }
     .animate-slow-ping {
         animation: slow-ping 2.8s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
     }
@@ -799,4 +819,14 @@ html[data-language-swap="show"] body [data-swap-text] {
   .play-sticker > video {
     transition: none;
   }
+}
+
+/* Fausse génération du CV (`components/resume`) : un reflet traverse l'aperçu. */
+@keyframes resume-sheen {
+  to {
+    transform: translateX(200%);
+  }
+}
+.resume-sheen {
+  animation: resume-sheen 280ms linear infinite;
 }

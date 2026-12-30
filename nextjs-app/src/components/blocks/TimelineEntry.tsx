@@ -125,7 +125,7 @@ export function WebsiteLink({
         event.stopPropagation();
         posthog.capture("organization_website_clicked");
       }}
-      className="group/link relative inline-flex items-center gap-0.5 self-start rounded-md text-sm font-medium text-stone-500 underline decoration-transparent underline-offset-4 transition-colors duration-150 outline-none hover:text-stone-900 hover:decoration-stone-300 focus-visible:ring-2 focus-visible:ring-stone-300"
+      className="group/link relative inline-flex items-center gap-0.5 self-start rounded-md text-sm font-medium text-zinc-500 underline decoration-transparent underline-offset-4 transition-colors duration-150 outline-none hover:text-zinc-900 hover:decoration-zinc-300 focus-visible:ring-2 focus-visible:ring-zinc-300"
     >
       {displayUrl(url)}
       <HugeiconsIcon
@@ -133,7 +133,7 @@ export function WebsiteLink({
         size={14}
         strokeWidth={2}
         aria-hidden="true"
-        className="text-stone-400 transition-[color,translate] duration-150 group-hover/link:-translate-y-px group-hover/link:translate-x-px group-hover/link:text-stone-800"
+        className="text-zinc-400 transition-[color,translate] duration-150 group-hover/link:-translate-y-px group-hover/link:translate-x-px group-hover/link:text-zinc-800"
       />
       <span className="sr-only">{t.newTab}</span>
     </a>
@@ -246,7 +246,7 @@ function PanelItem({ children }: { children: ReactNode }) {
 
 function RoleDescription({ value }: { value: unknown[] }) {
   return (
-    <div className="text-base leading-relaxed text-stone-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-stone-800">
+    <div className="text-base leading-relaxed text-zinc-600 [&_p+p]:mt-3 [&_strong]:font-semibold [&_strong]:text-zinc-800">
       <PortableText
         value={value as Parameters<typeof PortableText>[0]["value"]}
         components={portableComponents}
@@ -342,7 +342,7 @@ export function TimelineEntry({
       className={cn(
         expandable && "cursor-pointer",
         "group/entry relative rounded-2xl transition-[background-color,scale] duration-300",
-        "hover:bg-stone-50 data-[open]:bg-stone-50",
+        "hover:bg-zinc-50 data-[open]:bg-zinc-50",
         "not-data-[open]:hover:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:scale-100",
         className,
       )}
@@ -354,7 +354,7 @@ export function TimelineEntry({
           aria-expanded={open}
           aria-controls={controls || undefined}
           aria-label={trackTitle}
-          className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-stone-300 disabled:cursor-default"
+          className="absolute -inset-4 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:cursor-default"
         />
         {/* Le clic remonte jusqu'au cadre ; le bouton porte l'état pour le clavier et les lecteurs d'écran. */}
         <div className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4">
@@ -367,7 +367,7 @@ export function TimelineEntry({
             )}
           </span>
           <span className="col-start-2 row-start-1 flex min-w-0 items-center self-start">
-            <span className="min-w-0 text-lg font-bold text-stone-900">
+            <span className="min-w-0 text-lg font-bold text-zinc-900">
               {primary ?? org.name}
             </span>
           </span>

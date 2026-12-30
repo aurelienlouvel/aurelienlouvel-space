@@ -1,5 +1,6 @@
 import { client } from "@/sanity/client";
 import { playArtifactsQuery, playCompositionQuery, type PlayArtifact } from "@/sanity/queries";
+import { Copyright } from "@/components/layout/Copyright";
 import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { PlayMount } from "@/components/play/PlayHost";
 import { normalizeComposition, type PlayCompositionDoc } from "@/components/play/play-composition";
@@ -20,6 +21,7 @@ export async function PlayPage({ locale }: { locale: Locale }) {
       <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
         <p className="text-muted-foreground">{getMessages(locale).buildInProgress}</p>
         <BuildProgress />
+        <Copyright />
         <LanguageMenu />
       </main>
     );
@@ -34,6 +36,7 @@ export async function PlayPage({ locale }: { locale: Locale }) {
   return (
     <>
       <PlayMount scene={buildPlayScene(localize(artifacts, locale), composition)} />
+      <Copyright />
       <LanguageMenu />
     </>
   );

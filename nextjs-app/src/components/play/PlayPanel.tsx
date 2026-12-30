@@ -201,11 +201,11 @@ export function PlayPanel({
                     <motion.div variants={ITEM}>
                       <MetaLabel icon={Calendar02Icon}>{t.timeline}</MetaLabel>
                       <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
-                        <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
+                        <p className="text-lg font-semibold whitespace-nowrap text-zinc-700">
                           {start}
                           {start !== end && (
                             <>
-                              <span className="px-2 text-stone-400">→</span>
+                              <span className="px-2 text-zinc-400">→</span>
                               {end}
                             </>
                           )}

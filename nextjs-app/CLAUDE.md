@@ -33,11 +33,14 @@ src/
 - **Jamais de composant custom si shadcn en a un** — toujours vérifier d'abord
 - Ajouter un composant shadcn : `pnpm dlx shadcn@latest add <component>`
 - Icons : imports nommés depuis `@hugeicons/core-free-icons`
+- Gris : `zinc` partout, comme la barre d'action (fond `zinc-50`, texte `zinc-600`, actif `zinc-950`), jamais `stone`,
+  `gray` ni `neutral`. Seule exception : les fonds volontairement teintés des médias et des story cards.
 - Tailwind : pas de valeurs px en dur, mobile-first, couleurs via CSS variables
 
 ## Patterns clés
 
 ### Langues (français / anglais)
+
 - Une route de `app/(en)` ou `app/(fr)/fr` ne contient que son enveloppe (metadata, `revalidate`, la langue) ;
   la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
 - Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
@@ -54,6 +57,8 @@ src/
 - Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
   compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
+- En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
+  Il passe au-dessus de l'ActionBar sous `xl`, faute de place à côté.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
@@ -65,40 +70,51 @@ src/
 - Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
 
 ### Thumbnail Sanity
+
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
+
 ```ts
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 const url = fileRefToUrl(project.thumbnailRef);
 ```
 
 ### ActionBar
+
 Deux modes : `"nav"` (par défaut) et `"project"` (page projet).
 Pour passer en mode projet, placer dans la page :
+
 ```tsx
 <ProjectPageClient title={project.title} redirectUrl={project.redirectUrl} />
 ```
+
 Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 
 ### Navigation d'une page projet
+
 `src/components/project/` : la croix (`CloseProjectButton`, dans le layout pour s'afficher avant le contenu ; elle
 partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
 
 ### Fetches Sanity typés
+
 ```ts
 const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
-const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
+const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
+  slug,
+});
 ```
 
 ### CV en PDF et en Word
+
 - Le bouton de /info (`components/resume/ResumeDownload.tsx`) se transforme sur place en petite carte : aperçu de
   160 px, format, langue, téléchargement. C'est un seul conteneur gris qui grandit (ressort de la barre d'action) :
   le libellé tombe, le contenu de la carte arrive en scale. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
   bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
   fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
   charge rien, le nouveau calque arrive en fondu, du flou au net.
-  Après chaque choix, une fausse génération (`GENERATE_MS`) : loader sur l'aperçu flouté, bouton download désactivé.
+  Après chaque choix, une fausse génération courte (`GENERATE_MS`, 280 ms) : un reflet traverse l'aperçu flouté (classe
+  `resume-sheen`). Rien sur le bouton download, qui reste actif (oré, 30/12). Pas de spinner ni de pastille sur l'image : oré les a refusés.
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
   (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et
@@ -108,8 +124,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 - Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces
   (`rich-text.ts`).
 - Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
-  Sanity en PNG. Le Word est en Arial, présente partout, et prend les logos des réseaux dans `lib/resume/socials/`
-  (PNG de `lib/social-logos.ts`). `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
+  Sanity en PNG. Le Word est en Arial, présente partout, et ne contient que du texte (demande d'oré, 30/12) :
+  ni portrait, ni logos d'organisations, ni logos de réseaux (écrits en liens). Ne pas y remettre d'image. `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
   disque doit être listé dans `outputFileTracingIncludes`.
 
 ### /play — playground de PNG
@@ -158,8 +174,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   auto (`BASE_MAX_WIDTH` × `BASE_MAX_HEIGHT`).
 - DA « Pixels » (`src/lib/da.ts`) : des carrés unis à coins à peine adoucis (`DA_RADIUS`, `--da-radius`), une
   couleur par pixel, sans flou. Elle sert au loader (`PlayLoader`, grille grise balayée par une vague), à la
-  pastille « play » de la nav (`PlayPillPixels`, **grise** : oré la veut en niveaux de gris ; quand /play est
-  ouvert, des pixels s'allument au hasard, dans la matière de la barre `BuildProgress`) et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
+  barre d'action (`nav/PillPixels.tsx`, tous les onglets sauf « let's chat », refusé par oré ; **gris** : des pixels
+  s'allument au hasard derrière l'onglet actif, dans la matière de `BuildProgress`, et une vague passe au survol) et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
 - En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
   « build in progress » à la place de la scène (`components/pages/PlayPage.tsx`) ; le staging, les previews et le dev
   gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un

@@ -25,7 +25,7 @@ export function ToolIcon({
   return (
     <div
       className={cn(
-        "flex h-7 w-7 items-center justify-center rounded-lg border border-dashed border-stone-200 text-stone-300",
+        "flex h-7 w-7 items-center justify-center rounded-lg border border-dashed border-zinc-200 text-zinc-300",
         className,
       )}
     >
