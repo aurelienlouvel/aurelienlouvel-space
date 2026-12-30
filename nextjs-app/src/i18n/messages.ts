@@ -58,7 +58,7 @@ const en = {
     movies: "Movies",
     boardGames: "fav board games",
     videoGames: "fav video games",
-    videoGame: "fav video game",
+    videoGame: "my fav video game",
     fact: "Fact",
     activity: "Activity",
     latestActivity: "Latest activity",
