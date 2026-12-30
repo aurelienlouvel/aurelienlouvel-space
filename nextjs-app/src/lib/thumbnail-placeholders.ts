@@ -5,7 +5,7 @@ export type ThumbnailPlaceholder = { width: number; height: number; color: strin
 
 /**
  * Par ref d'asset, donc jamais faux : un thumbnail remplacé dans Sanity change de ref et n'a plus de
- * mesure tant que `scripts/measure-thumbnails.mjs` n'est pas relancé.
+ * mesure jusqu'au prochain build, qui lance `scripts/measure-thumbnails.mjs`.
  */
 export function thumbnailPlaceholder(
   ref: string | null | undefined,
