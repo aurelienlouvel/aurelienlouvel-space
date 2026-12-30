@@ -730,12 +730,11 @@ html[data-language-swap="show"] body [data-swap-text] {
     }
 }
 
-/* Hors /play, la flèche partout (choix d'oré) : liens internes, boutons et éléments
+/* La flèche partout (choix d'oré) : liens internes, boutons et éléments
    cliquables compris. Seuls les liens externes (http, mailto, tel ou nouvel onglet)
    gardent la main. Hors `@layer` exprès, pour passer devant les classes `cursor-pointer`
    de Tailwind ; les `cursor-*` spéciaux (resize, grab…) ne sont pas touchés. */
-html:not([data-play])
-  :is(
+:is(
     a,
     button,
     select,
@@ -749,54 +748,10 @@ html:not([data-play])
   ) {
   cursor: default;
 }
-html:not([data-play])
-  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"]),
-html:not([data-play])
-  :is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"])
+:is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"]),
+:is(a[href^="http"], a[href^="//"], a[href^="mailto:"], a[href^="tel:"], a[target="_blank"])
   * {
   cursor: pointer;
-}
-
-/* Curseurs de /play : des SVG dans /public/cursors (flèche, main, poing, I-beam).
-   Les deux nombres sont le point actif (hotspot) dans l'image de 32px.
-   Réservés à /play (`html[data-play]`, posé par PlayHost) : ailleurs, le curseur système. */
-html[data-play] {
-  cursor: url("/cursors/default.svg") 4 2, auto;
-}
-html[data-play]
-  :is(
-    a,
-    button,
-    select,
-    summary,
-    label[for],
-    [role="button"],
-    [data-cursor="link"],
-    [class*="cursor-pointer"]
-  ) {
-  /* Pas de main sur /play (choix d'oré) : la flèche partout, liens et boutons compris.
-     Ce sélecteur passe devant les classes `cursor-pointer` de Tailwind. */
-  cursor: url("/cursors/default.svg") 4 2, auto;
-}
-html[data-play]
-  :is(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-    textarea,
-    [contenteditable="true"]
-  ) {
-  cursor: url("/cursors/text.svg") 16 16, text;
-}
-
-/* Sur /play, le curseur est dessiné par PlayCursor (il s'incline, grossit au survol
-   et rétrécit au clic) : le curseur natif est masqué tant qu'il est actif, sauf
-   sur le panneau de debug. L'attribut est posé par PlayCursor. */
-html[data-play-cursor],
-html[data-play-cursor] * {
-  cursor: none !important;
-}
-html[data-play-cursor] #leva__root,
-html[data-play-cursor] #leva__root * {
-  cursor: auto !important;
 }
 
 /* Debug de /play : les libellés des réglages passent à la ligne au lieu d'être coupés

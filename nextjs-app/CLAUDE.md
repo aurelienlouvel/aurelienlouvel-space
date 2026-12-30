@@ -291,9 +291,9 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   l'inverse (les bords partent d'abord), puis la surface s'efface par-dessus la page qui arrive, déjà
   cliquable. `shown` (PlayCanvas) garde le rendu actif le temps de la sortie ; la scène n'est remise au
   repos qu'une fois la surface masquée, et revenir en pleine sortie repart de l'état courant. Réglages :
-  Global › « Transition de page » (`page.*`) ; `prefers-reduced-motion` coupe l'animation. `html[data-play]` n'active les curseurs SVG de `/public/cursors`
-  (`globals.css`) que sur `/play` : partout ailleurs, curseur système, en flèche partout (liens internes et
-  boutons compris) ; seuls les liens externes (`http`, `mailto:`, `tel:`, `target="_blank"`) gardent la main.
+  Global › « Transition de page » (`page.*`) ; `prefers-reduced-motion` coupe l'animation. Curseur système partout, /play
+  compris (retrait demandé par oré le 2026-12-30), en flèche (liens internes et boutons compris) ; seuls les liens
+  externes (`http`, `mailto:`, `tel:`, `target="_blank"`) gardent la main.
 - Empilement des cartes : au seul `renderOrder`, jamais à la profondeur. Les matériaux des cartes (mosaïque,
   deck) n'ont ni `depthTest` ni `depthWrite`, et `applyCardTilt` reste un warp 2D (z = 0) : un z réel
   ferait se découper deux cartes inclinées voisines. Ordre : contour de chaque carte = le rang de sa carte
@@ -333,7 +333,3 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   opaque, les autres restent blanches) mi-progress mi-loader, qui se remplit de gauche à droite (front vif,
   traîne qui retombe et scintille) avec un front tiré au hasard (motif « scatter », « columns », « diagonal » ou « rows », largeur et
   rythme aléatoires), une vague sur les pixels allumés, puis se vide et repart sur un nouveau tirage.
-- Pas de main (pointer) sur /play : la flèche partout, liens et boutons compris (`globals.css`).
-- Le curseur de /play est dessiné par `PlayCursor` (46 px par défaut, incliné selon la vitesse du pointeur par un ressort
-  amorti sans retard, grossit au survol, rétrécit au clic). Il est rendu en portail dans `<body>` : la
-  surface de /play est un contexte d'empilement, un curseur placé dedans passerait sous l'ActionBar.
