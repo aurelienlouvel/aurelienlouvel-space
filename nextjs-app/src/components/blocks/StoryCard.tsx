@@ -1218,7 +1218,9 @@ const BoardGamesCard = memo(function BoardGamesCard({
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 p-4 text-white drop-shadow">
         <StoryIcon name={slide.icon} fallback={Cards02Icon} />
-        <span className="text-xs font-medium uppercase tracking-wide text-white/80">
+        {/* Pas de `tracking-wide` ici : « mes jeux de société favoris » toucherait
+            le compteur (CountdownRing) sur une carte de 256 px. */}
+        <span className="whitespace-nowrap text-xs font-medium uppercase text-white/80">
           {slide.cardTitle || t.boardGames}
         </span>
       </div>
