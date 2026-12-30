@@ -44,7 +44,12 @@ export const blockText = defineType({
                 type: 'object',
                 title: 'Link',
                 fields: [
-                  defineField({name: 'href', title: 'URL', type: 'url'}),
+                  defineField({
+                    name: 'href',
+                    title: 'URL',
+                    type: 'url',
+                    validation: (rule) => rule.uri({scheme: ['http', 'https', 'mailto']}),
+                  }),
                   defineField({
                     name: 'blank',
                     title: 'Open in new tab',
