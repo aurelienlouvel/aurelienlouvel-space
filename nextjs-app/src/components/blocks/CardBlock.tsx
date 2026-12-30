@@ -4,15 +4,6 @@ import { PortableText } from "@portabletext/react";
 import type { BlockCard, CardItem } from "@/sanity/queries";
 import { Icon } from "@/components/primitives/Icon";
 
-// Spreads N cards symmetrically around 0deg, STEP degrees apart — no lookup
-// table needed, works for any item count (Sanity allows any N >= 1).
-function rotationFor(i: number, n: number): number {
-  if (n <= 1) return 0;
-  const STEP = 1.5; // degrees
-  const mid = (n - 1) / 2;
-  return Number(((i - mid) * STEP).toFixed(2));
-}
-
 const descMarks = {
     strong: ({ children }: { children?: React.ReactNode }) => (
       <strong className="font-[640] [--font-wght:640]">{children}</strong>
@@ -38,7 +29,7 @@ const descListComponents = {
       <span className="flex gap-3 leading-[1.4] text-balance">
         <span
           aria-hidden
-          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-current"
+          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-zinc-400"
         />
         <span>{children}</span>
       </span>
@@ -48,60 +39,56 @@ const descListComponents = {
 };
 
 function CardItemComponent({ item }: { item: CardItem }) {
-  const c = item.color ?? "stone";
+  const c = item.color ?? "zinc";
 
   return (
     <div
-      className={`
-        w-full h-full break-words
-        bg-gradient-to-b from-${c}-50 to-${c}-100
-        border border-${c}-200
-        rounded-3xl p-8
-        flex flex-col gap-2
-      `}
-      style={{
-        boxShadow:
-          "inset 0 0 0 4px rgba(255,255,255,0.5), 0 2px 6px rgba(80,70,60,0.07), 0 6px 20px rgba(80,70,60,0.05)",
-        isolation: "isolate",
-      }}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl border border-${c}-200 bg-${c}-50 p-8 break-words ${item.icon ? "pb-26" : ""}`}
     >
       {item.icon && (
-        <div className={`mb-2 text-${c}-600 mix-blend-multiply opacity-30`}>
-          <Icon name={item.icon} size={48} strokeWidth={1.6} />
+        // Picto en filigrane en bas à droite (choix d'oré, 30/12)
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute -right-5 -bottom-5 -z-10 text-${c}-200`}
+        >
+          <Icon name={item.icon} size={128} strokeWidth={1.4} />
         </div>
       )}
 
       {(item.value || item.unit) && (
-        <div
-          className={`flex items-baseline gap-2 text-${c}-600 mix-blend-multiply`}
-        >
+        <div className="flex items-baseline gap-2">
           {item.value && (
-            <span className="text-4xl font-[640] tracking-tight [--font-wght:640]">
+            <span className={`text-4xl font-[640] tracking-tight text-${c}-700 [--font-wght:640]`}>
               {item.value}
             </span>
           )}
           {item.unit && (
-            <span className="text-md font-[520] opacity-60 [--font-wght:520]">{item.unit}</span>
+            <span className="text-md font-[520] text-zinc-500 [--font-wght:520]">{item.unit}</span>
           )}
         </div>
       )}
 
       {item.title && (
-        <p
-          className={`text-2xl font-[640] [--font-wght:640] text-balance text-${c}-600 mix-blend-multiply`}
-        >
-          {item.title.split("\n").map((line, i) => (
-            <span key={i} className="block">
-              {line}
-            </span>
-          ))}
-        </p>
+        <div className="flex items-center gap-3">
+          <p
+            className={
+              item.value
+                ? "text-xl font-[520] text-balance text-zinc-700 [--font-wght:520]"
+                : `text-2xl font-[640] text-balance text-${c}-700 [--font-wght:640]`
+            }
+          >
+            {item.title.split("\n").map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
+        </div>
       )}
 
       {item.description && (
-        <div
-          className={`mt-1 flex flex-col gap-3 text-xl font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply`}
-        >
+        <div className={`mt-1 flex flex-col gap-3 text-xl font-[520] text-zinc-700 [--font-wght:520] [&_strong]:text-(--card-strong)`}
+          style={{ "--card-strong": `var(--color-${c}-800)` } as React.CSSProperties}>
           <PortableText
             value={
               item.description as Parameters<typeof PortableText>[0]["value"]
@@ -129,13 +116,9 @@ export function CardBlock({ block }: { block: BlockCard }) {
           passent à la ligne sous 16 rem, sans déborder ; une carte seule sur
           sa ligne garde la largeur d'une colonne. */}
       <div className="grid w-full gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
-        {items.map((item, i) => (
+        {items.map((item) => (
           <div
             key={item._key}
-            style={{
-              transform: `rotate(${rotationFor(i, items.length)}deg)`,
-              zIndex: i + 1,
-            }}
             className="relative min-w-0"
           >
             <CardItemComponent item={item} />
