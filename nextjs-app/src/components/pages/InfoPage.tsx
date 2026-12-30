@@ -41,6 +41,7 @@ import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
 import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
+import { AvailabilityDot } from "@/components/AvailabilityDot";
 import { ResumeDownload } from "@/components/resume/ResumeDownload";
 import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
@@ -401,9 +402,12 @@ export async function InfoPage({ locale }: { locale: Locale }) {
               <AnimatedItem delay={0.04} className="flex flex-col gap-6">
                 <div className="flex items-start justify-between align-items gap-4 mx-2">
                   <div>
-                    <h1 className="text-lg! leading-tight! font-bold tracking-tight text-stone-900">
-                      {profile.firstName} {profile.lastName}
-                    </h1>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-lg! leading-tight! font-bold tracking-tight whitespace-nowrap text-stone-900">
+                        {profile.firstName} {profile.lastName}
+                      </h1>
+                      <AvailabilityDot label={getMessages(locale).available} />
+                    </div>
                     {profile.jobTitle && (
                       <p className="mt-0.5 text-base text-stone-500">
                         {profile.jobTitle}
