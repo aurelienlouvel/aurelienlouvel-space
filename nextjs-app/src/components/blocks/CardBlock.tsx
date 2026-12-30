@@ -63,7 +63,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
             </span>
           )}
           {item.unit && (
-            <span className="text-md font-[520] text-zinc-500 [--font-wght:520]">{item.unit}</span>
+            <span className="text-xl font-[520] text-zinc-700 [--font-wght:520]">{item.unit}</span>
           )}
         </div>
       )}
