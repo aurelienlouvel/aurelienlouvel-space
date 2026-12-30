@@ -4,92 +4,106 @@ import { PortableText } from "@portabletext/react";
 import type { BlockCard, CardItem } from "@/sanity/queries";
 import { Icon } from "@/components/primitives/Icon";
 
-// Spreads N cards symmetrically around 0deg, STEP degrees apart — no lookup
-// table needed, works for any item count (Sanity allows any N >= 1).
-function rotationFor(i: number, n: number): number {
-  if (n <= 1) return 0;
-  const STEP = 1.5; // degrees
-  const mid = (n - 1) / 2;
-  return Number(((i - mid) * STEP).toFixed(2));
-}
-
-const descComponents = {
-  block: {
-    // Chaque bloc = une ligne — Enter dans Sanity = saut de ligne visuel
-    normal: ({ children }: { children?: React.ReactNode }) => (
-      <span className="block leading-[1.4] font-[580]">{children}</span>
-    ),
-  },
-  marks: {
+const descMarks = {
     strong: ({ children }: { children?: React.ReactNode }) => (
-      <strong className="font-[680]">{children}</strong>
+      <strong className="font-[640] [--font-wght:640]">{children}</strong>
     ),
     em: ({ children }: { children?: React.ReactNode }) => (
-      <em className="font-[480]">{children}</em>
+      <em className="font-[480] [--font-wght:480]">{children}</em>
+    ),
+};
+
+// Chaque bloc Sanity = une ligne (Enter = nouvelle ligne). Plusieurs lignes =
+// plusieurs caractéristiques : on les montre en points, espacés.
+const descComponents = {
+  block: {
+    normal: ({ children }: { children?: React.ReactNode }) => (
+      <span className="block leading-[1.4] text-pretty">{children}</span>
     ),
   },
+  marks: descMarks,
+};
+const descListComponents = {
+  block: {
+    normal: ({ children }: { children?: React.ReactNode }) => (
+      <span className="flex gap-3 leading-[1.4] text-balance">
+        <span
+          aria-hidden
+          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-(--card-dot)"
+        />
+        <span>{children}</span>
+      </span>
+    ),
+  },
+  marks: descMarks,
 };
 
 function CardItemComponent({ item }: { item: CardItem }) {
-  const c = item.color ?? "stone";
+  const c = item.color ?? "zinc";
 
   return (
     <div
-      className={`
-        w-fit max-w-xs h-full break-words
-        bg-gradient-to-b from-${c}-50 to-${c}-100
-        border border-${c}-200
-        rounded-3xl p-8
-        flex flex-col gap-2
-      `}
-      style={{
-        boxShadow:
-          "inset 0 0 0 4px rgba(255,255,255,0.5), 0 2px 6px rgba(80,70,60,0.07), 0 6px 20px rgba(80,70,60,0.05)",
-        isolation: "isolate",
-      }}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-clip rounded-[40px] bg-${c}-50 p-8 break-words ${item.description ? "" : "justify-center"}`}
+      style={
+        {
+          "--card-text": `var(--color-${c}-900)`,
+          "--card-strong": `var(--color-${c}-900)`,
+          "--card-dot": `var(--color-${c}-300)`,
+        } as React.CSSProperties
+      }
     >
       {item.icon && (
-        <div className={`mb-2 text-${c}-600 mix-blend-multiply opacity-30`}>
-          <Icon name={item.icon} size={48} strokeWidth={1.6} />
+        // Picto en filigrane en bas à droite (choix d'oré, 30/12)
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute -right-10 -bottom-10 -z-10 text-${c}-100 opacity-50`}
+        >
+          <Icon name={item.icon} size={200} strokeWidth={1.4} />
         </div>
       )}
 
       {(item.value || item.unit) && (
-        <div
-          className={`flex items-baseline gap-2 text-${c}-600 mix-blend-multiply`}
-        >
+        <div className="flex items-baseline gap-2">
           {item.value && (
-            <span className="text-4xl font-bold tracking-tight opacity-80">
+            <span className={`text-4xl font-[640] tracking-tight text-${c}-800 [--font-wght:640]`}>
               {item.value}
             </span>
           )}
           {item.unit && (
-            <span className="text-md font-medium opacity-60">{item.unit}</span>
+            <span className="text-xl font-[520] text-(--card-text) [--font-wght:520]">{item.unit}</span>
           )}
         </div>
       )}
 
       {item.title && (
-        <p
-          className={`text-2xl font-semibold text-${c}-600 mix-blend-multiply opacity-80`}
-        >
-          {item.title.split("\n").map((line, i) => (
-            <span key={i} className="block">
-              {line}
-            </span>
-          ))}
-        </p>
+        <div className="flex items-center gap-3">
+          <p
+            className={
+              item.value
+                ? "text-xl font-[520] text-balance text-(--card-text) [--font-wght:520]"
+                : `text-2xl font-[640] text-balance text-${c}-800 [--font-wght:640]`
+            }
+          >
+            {item.title.split("\n").map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
+        </div>
       )}
 
       {item.description && (
-        <div
-          className={`text-md font-[200] text-${c}-700 mix-blend-multiply opacity-60`}
-        >
+        <div className={`mt-1 flex flex-col gap-3 text-xl font-[520] text-(--card-text) [--font-wght:520] [&_strong]:text-(--card-strong)`}>
           <PortableText
             value={
               item.description as Parameters<typeof PortableText>[0]["value"]
             }
-            components={descComponents}
+            components={
+              Array.isArray(item.description) && item.description.length > 1
+                ? descListComponents
+                : descComponents
+            }
           />
         </div>
       )}
@@ -104,15 +118,14 @@ export function CardBlock({ block }: { block: BlockCard }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap justify-start gap-6 w-full">
-        {items.map((item, i) => (
+      {/* Cartes flexibles : elles se partagent la largeur à parts égales et
+          passent à la ligne sous 16 rem, sans déborder ; une carte seule sur
+          sa ligne garde la largeur d'une colonne. */}
+      <div className="grid w-full gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
+        {items.map((item) => (
           <div
             key={item._key}
-            style={{
-              transform: `rotate(${rotationFor(i, items.length)}deg)`,
-              zIndex: i + 1,
-            }}
-            className="relative"
+            className="relative min-w-0"
           >
             <CardItemComponent item={item} />
           </div>
@@ -120,7 +133,7 @@ export function CardBlock({ block }: { block: BlockCard }) {
       </div>
 
       {block.caption && (
-        <p className="text-sm text-zinc-600 text-center">{block.caption}</p>
+        <p className="text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">{block.caption}</p>
       )}
     </div>
   );
