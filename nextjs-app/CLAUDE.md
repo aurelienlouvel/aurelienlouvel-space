@@ -98,7 +98,7 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
   bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
   fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
   charge rien, le nouveau calque arrive en fondu, du flou au net.
-  Après chaque choix, une fausse génération courte (`GENERATE_MS`, 500 ms) : un reflet traverse l'aperçu flouté et le
+  Après chaque choix, une fausse génération courte (`GENERATE_MS`, 280 ms) : un reflet traverse l'aperçu flouté et le
   bouton download, désactivé (classe `resume-sheen`). Pas de spinner ni de pastille sur l'image : oré les a refusés.
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
@@ -109,8 +109,8 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 - Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces
   (`rich-text.ts`).
 - Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
-  Sanity en PNG. Le Word est en Arial, présente partout, et prend les logos des réseaux dans `lib/resume/socials/`
-  (PNG de `lib/social-logos.ts`). `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
+  Sanity en PNG. Le Word est en Arial, présente partout, et ne contient que du texte (demande d'oré, 30/12) :
+  ni portrait, ni logos d'organisations, ni logos de réseaux (écrits en liens). Ne pas y remettre d'image. `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
   disque doit être listé dans `outputFileTracingIncludes`.
 
 ### /play — DA « Pixels » et scène persistante

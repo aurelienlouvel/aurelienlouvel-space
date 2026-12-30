@@ -52,7 +52,7 @@ const VARIANTS: ResumeVariant[] = LOCALES.flatMap((locale) =>
 );
 
 // Les fichiers existent déjà : ce délai joue leur génération après chaque choix.
-const GENERATE_MS = 500;
+const GENERATE_MS = 280;
 
 // La carte ouverte, en pixels : `w-78 h-46`.
 const CARD = { width: 312, height: 184 };

@@ -66,7 +66,7 @@ const DRAW: Record<ResumeFormat, typeof drawPdf> = {
 };
 
 const BLUR = "blur(6px)";
-const FADE_MS = 350;
+const FADE_MS = 220;
 
 export type ResumeVariant = { src: string; format: ResumeFormat };
 

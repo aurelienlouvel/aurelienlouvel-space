@@ -836,5 +836,5 @@ html[data-play-cursor] #leva__root * {
   }
 }
 .resume-sheen {
-  animation: resume-sheen 500ms linear infinite;
+  animation: resume-sheen 280ms linear infinite;
 }

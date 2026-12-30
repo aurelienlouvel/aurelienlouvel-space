@@ -4,7 +4,6 @@ import {
   BorderStyle,
   Document,
   ExternalHyperlink,
-  ImageRun,
   Packer,
   Paragraph,
   Table,
@@ -22,12 +21,6 @@ import {
 import { getMessages } from "@/i18n/messages";
 import { SOCIAL_LOGOS } from "@/lib/social-logos";
 import type { ResumeData, ResumeEntry, ResumeLink } from "./data";
-import {
-  loadLogos,
-  loadPortrait,
-  loadSocialLogo,
-  type LogoImages,
-} from "./images";
 import { richLines } from "./rich-text";
 
 // Les gris `stone` du site.
@@ -69,26 +62,10 @@ function line(
   children: ParagraphChild[],
   { before = 0, ...options }: IParagraphOptions & { before?: number } = {},
 ): Paragraph {
-  return new Paragraph({ spacing: { before: pt(before) }, ...options, children });
-}
-
-/** Largeur et hauteur d'un PNG, lues dans son en-tête. */
-function pngSize(image: Buffer) {
-  return { width: image.readUInt32BE(16), height: image.readUInt32BE(20) };
-}
-
-/** Une image contenue dans un carré de `box` points. */
-function picture(image: Buffer, box: number, name: string): ImageRun {
-  const { width, height } = pngSize(image);
-  const scale = (box * (96 / 72)) / Math.max(width, height);
-  return new ImageRun({
-    type: "png",
-    data: image,
-    transformation: {
-      width: Math.round(width * scale),
-      height: Math.round(height * scale),
-    },
-    altText: { name, title: name, description: name },
+  return new Paragraph({
+    spacing: { before: pt(before) },
+    ...options,
+    children,
   });
 }
 
@@ -150,9 +127,7 @@ function datedLine(
   before = 0,
 ): Paragraph {
   return line(
-    dates
-      ? [...children, run(`\t${dates}`, { color: STONE[500] })]
-      : children,
+    dates ? [...children, run(`\t${dates}`, { color: STONE[500] })] : children,
     { before, keepNext: true, style: dates ? DATED : undefined },
   );
 }
@@ -193,25 +168,22 @@ function title(text: string, before: number): Paragraph {
   });
 }
 
-async function header(data: ResumeData, portrait: Buffer): Promise<Table> {
-  const socials = await Promise.all(
-    data.socials.map(async ({ platform, url }) => {
-      const logo = await loadSocialLogo(platform);
-      return new ExternalHyperlink({
-        link: url,
-        children: [picture(logo, 10, SOCIAL_LOGOS[platform].label)],
-      });
-    }),
+function header(data: ResumeData): Table {
+  // Que du texte dans le Word (oré, 30/12) : les réseaux sont des liens écrits, sans logo ni portrait.
+  const socials = data.socials.map(({ platform, url }) =>
+    link(
+      { label: SOCIAL_LOGOS[platform].label, url },
+      { size: 16, color: STONE[900] },
+    ),
   );
   const right = { alignment: AlignmentType.RIGHT };
   const separator = () => run("  ·  ", { color: STONE[500] });
 
   return table(
-    [60, 195, WIDTH - 255],
+    [195, WIDTH - 195],
     [
       new TableRow({
         children: [
-          cell(60, [line([picture(portrait, 48, data.name)])], { middle: true }),
           cell(
             195,
             [
@@ -237,7 +209,7 @@ async function header(data: ResumeData, portrait: Buffer): Promise<Table> {
             { middle: true },
           ),
           cell(
-            WIDTH - 255,
+            WIDTH - 195,
             [
               line(
                 [
@@ -258,10 +230,19 @@ async function header(data: ResumeData, portrait: Buffer): Promise<Table> {
                     size: 16,
                     color: STONE[900],
                   }),
-                  ...socials.flatMap((social) => [run("   "), social]),
                 ],
                 { ...right, before: 5 },
               ),
+              ...(socials.length > 0
+                ? [
+                    line(
+                      socials.flatMap((social, i) =>
+                        i > 0 ? [separator(), social] : [social],
+                      ),
+                      { ...right, before: 5 },
+                    ),
+                  ]
+                : []),
             ],
             { middle: true },
           ),
@@ -297,32 +278,21 @@ function aside(data: ResumeData): Paragraph[] {
 }
 
 /** Le parcours, une ligne de tableau par entrée ; la colonne de droite les longe toutes. */
-function columns(data: ResumeData, logos: LogoImages): Table {
-  const { logo, main, gutter } = COLUMNS;
+function columns(data: ResumeData): Table {
+  const { gutter } = COLUMNS;
+  const main = COLUMNS.logo + COLUMNS.main;
   const rows = data.sections.flatMap((section, i) => [
-    [cell(logo + main, [title(section.title, i > 0 ? 15 : 0)], { columnSpan: 2 })],
+    [cell(main, [title(section.title, i > 0 ? 15 : 0)])],
     ...section.entries.map((entry, j) => {
-      const image = entry.logoUrl ? logos.get(entry.logoUrl) : null;
       const before = j > 0 ? 9 : 0;
-      const [first, ...rest] = entryText(entry);
       return [
-        cell(logo, [
-          line(
-            [
-              image
-                ? picture(image, 20, entry.name)
-                : run(entry.name.charAt(0), { bold: true, size: 20 }),
-            ],
-            { before },
-          ),
-        ]),
-        cell(main, [...(before ? [spacer(before)] : []), first, ...rest]),
+        cell(main, [...(before ? [spacer(before)] : []), ...entryText(entry)]),
       ];
     }),
   ]);
 
   return table(
-    [logo, main, gutter, COLUMNS.aside],
+    [main, gutter, COLUMNS.aside],
     rows.map(
       (cells, i) =>
         new TableRow({
@@ -350,8 +320,6 @@ function spacer(height: number): Paragraph {
 
 /** Le CV en Word : le contenu et la grille du PDF, dans un fichier qui se modifie. */
 export async function renderWord(data: ResumeData): Promise<Buffer> {
-  const [logos, portrait] = await Promise.all([loadLogos(data), loadPortrait()]);
-
   return Packer.toBuffer(
     new Document({
       title: `${data.name} · ${data.locale === "fr" ? "CV" : "Resume"}`,
@@ -364,7 +332,7 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
             name: "Dated line",
             paragraph: {
               tabStops: [
-                { type: TabStopType.RIGHT, position: pt(COLUMNS.main) },
+                { type: TabStopType.RIGHT, position: pt(COLUMNS.logo + COLUMNS.main) },
               ],
             },
           },
@@ -377,7 +345,7 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
               color: STONE[600],
               language: { value: data.locale === "fr" ? "fr-FR" : "en-US" },
             },
-            paragraph: { 
+            paragraph: {
               // Interligne en 240ᵉˢ de ligne. Sans `auto`, Word le lirait en hauteur fixe et rognerait les logos.
               spacing: { before: 0, after: 0, line: 304, lineRule: "auto" },
             },
@@ -398,7 +366,7 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
             },
           },
           children: [
-            await header(data, portrait),
+            header(data),
             spacer(12),
             ...(data.bio
               ? [
@@ -408,7 +376,7 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
                   spacer(14),
                 ]
               : []),
-            columns(data, logos),
+            columns(data),
             // Word exige un paragraphe après un tableau : réduit, il ne crée pas de page.
             spacer(1),
           ],
