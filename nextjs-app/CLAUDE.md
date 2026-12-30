@@ -33,6 +33,8 @@ src/
 - **Jamais de composant custom si shadcn en a un** — toujours vérifier d'abord
 - Ajouter un composant shadcn : `pnpm dlx shadcn@latest add <component>`
 - Icons : imports nommés depuis `@hugeicons/core-free-icons`
+- Gris : `zinc` partout, comme la barre d'action (fond `zinc-50`, texte `zinc-600`, actif `zinc-950`), jamais `stone`,
+  `gray` ni `neutral`. Seule exception : les fonds volontairement teintés des médias et des story cards.
 - Tailwind : pas de valeurs px en dur, mobile-first, couleurs via CSS variables
 
 ## Patterns clés

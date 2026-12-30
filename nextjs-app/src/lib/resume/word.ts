@@ -23,8 +23,8 @@ import { SOCIAL_LOGOS } from "@/lib/social-logos";
 import type { ResumeData, ResumeEntry, ResumeLink } from "./data";
 import { richLines } from "./rich-text";
 
-// Les gris `stone` du site.
-const STONE = { 500: "79716B", 600: "57534D", 900: "1C1917" };
+// Les gris `zinc` du site.
+const ZINC = { 500: "71717B", 600: "52525C", 900: "18181B" };
 
 // Présente sur tous les postes : la police du site ne le serait pas chez qui ouvre le fichier.
 const FONT = "Arial";
@@ -127,7 +127,7 @@ function datedLine(
   before = 0,
 ): Paragraph {
   return line(
-    dates ? [...children, run(`\t${dates}`, { color: STONE[500] })] : children,
+    dates ? [...children, run(`\t${dates}`, { color: ZINC[500] })] : children,
     { before, keepNext: true, style: dates ? DATED : undefined },
   );
 }
@@ -136,9 +136,9 @@ function entryText(entry: ResumeEntry): Paragraph[] {
   return [
     datedLine(
       [
-        run(entry.name, { bold: true, size: 16, color: STONE[900] }),
+        run(entry.name, { bold: true, size: 16, color: ZINC[900] }),
         ...(entry.link
-          ? [run("  "), link(entry.link, { color: STONE[500] })]
+          ? [run("  "), link(entry.link, { color: ZINC[500] })]
           : []),
       ],
       entry.dates,
@@ -148,7 +148,7 @@ function entryText(entry: ResumeEntry): Paragraph[] {
         [
           run(role.title),
           ...(role.detail
-            ? [run(` · ${role.detail}`, { color: STONE[500] })]
+            ? [run(` · ${role.detail}`, { color: ZINC[500] })]
             : []),
         ],
         role.dates,
@@ -161,7 +161,7 @@ function entryText(entry: ResumeEntry): Paragraph[] {
 }
 
 function title(text: string, before: number): Paragraph {
-  return line([run(text, { bold: true, color: STONE[500] })], {
+  return line([run(text, { bold: true, color: ZINC[500] })], {
     before,
     keepNext: true,
     spacing: { before: pt(before), after: pt(4) },
@@ -173,11 +173,11 @@ function header(data: ResumeData): Table {
   const socials = data.socials.map(({ platform, url }) =>
     link(
       { label: SOCIAL_LOGOS[platform].label, url },
-      { size: 16, color: STONE[900] },
+      { size: 16, color: ZINC[900] },
     ),
   );
   const right = { alignment: AlignmentType.RIGHT };
-  const separator = () => run("  ·  ", { color: STONE[500] });
+  const separator = () => run("  ·  ", { color: ZINC[500] });
 
   return table(
     [195, WIDTH - 195],
@@ -188,9 +188,9 @@ function header(data: ResumeData): Table {
             195,
             [
               line([
-                run(data.name.toLowerCase(), { size: 28, color: STONE[900] }),
+                run(data.name.toLowerCase(), { size: 28, color: ZINC[900] }),
                 ...(data.alias
-                  ? [run(` — ${data.alias}`, { size: 28, color: STONE[500] })]
+                  ? [run(` — ${data.alias}`, { size: 28, color: ZINC[500] })]
                   : []),
               ]),
               ...(data.jobTitle
@@ -200,7 +200,7 @@ function header(data: ResumeData): Table {
                         font: "Georgia",
                         italics: true,
                         size: 28,
-                        color: STONE[500],
+                        color: ZINC[500],
                       }),
                     ]),
                   ]
@@ -213,22 +213,22 @@ function header(data: ResumeData): Table {
             [
               line(
                 [
-                  link(data.website, { size: 16, color: STONE[900] }),
+                  link(data.website, { size: 16, color: ZINC[900] }),
                   separator(),
                   link(
                     { label: data.email, url: `mailto:${data.email}` },
-                    { size: 16, color: STONE[900] },
+                    { size: 16, color: ZINC[900] },
                   ),
                 ],
                 right,
               ),
               line(
                 [
-                  run(data.location, { size: 16, color: STONE[900] }),
+                  run(data.location, { size: 16, color: ZINC[900] }),
                   separator(),
                   run(data.languages.join(", "), {
                     size: 16,
-                    color: STONE[900],
+                    color: ZINC[900],
                   }),
                 ],
                 { ...right, before: 5 },
@@ -263,7 +263,7 @@ function aside(data: ResumeData): Paragraph[] {
       ? [
           title(t.awards, 16),
           ...data.awards.flatMap((award, i) => [
-            line([run(award.name, { bold: true, color: STONE[900] })], {
+            line([run(award.name, { bold: true, color: ZINC[900] })], {
               before: i > 0 ? 5 : 0,
             }),
             ...award.roles.map((role) =>
@@ -345,7 +345,7 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
             run: {
               font: FONT,
               size: 14,
-              color: STONE[600],
+              color: ZINC[600],
               language: { value: data.locale === "fr" ? "fr-FR" : "en-US" },
             },
             paragraph: {

@@ -121,12 +121,12 @@ export function MediaCarousel({
               {(item.caption || item.description) && (
                 <div className="mt-4 flex max-w-xl flex-col gap-1 pr-4 text-left">
                   {item.caption && (
-                    <p className="text-base font-semibold text-stone-900">
+                    <p className="text-base font-semibold text-zinc-900">
                       {item.caption}
                     </p>
                   )}
                   {item.description && (
-                    <p className="text-sm text-stone-500">{item.description}</p>
+                    <p className="text-sm text-zinc-500">{item.description}</p>
                   )}
                 </div>
               )}

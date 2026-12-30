@@ -56,7 +56,7 @@ const FAVORITES_STYLE = {
   },
   foundries: {
     icon: TextFontIcon,
-    card: "bg-stone-100 text-stone-900",
+    card: "bg-stone-100 text-zinc-900",
     tile: "rounded-lg bg-white shadow-sm",
     logo: "h-full w-full object-cover",
     initial: "opacity-70",
@@ -170,7 +170,7 @@ export function FavoritesCard({ slide }: { slide: FavoritesSlide }) {
               </div>
               <div className="min-w-0">
                 <p className="truncate text-base font-semibold leading-tight">{item.name}</p>
-                {item.note && <p className="mt-0.5 truncate text-xs text-stone-500">{item.note}</p>}
+                {item.note && <p className="mt-0.5 truncate text-xs text-zinc-500">{item.note}</p>}
               </div>
             </>
           );
