@@ -87,7 +87,11 @@ export function MediaCarousel({
   return (
     <div ref={rootRef} className="w-full">
       <div className="mb-4 flex items-end justify-between gap-6">
-        {title ? <h3>{title}</h3> : <span />}
+        {title ? (
+          <h3 className="pb-1.5 leading-9 text-balance sm:pb-3">{title}</h3>
+        ) : (
+          <span />
+        )}
         <div className="flex shrink-0 gap-2">
           <RoundButton
             icon={ArrowLeft02Icon}
@@ -133,7 +137,7 @@ export function MediaCarousel({
                     </p>
                   )}
                   {item.description && (
-                    <p className="text-xl font-[520] text-stone-500 [--font-wght:520]">
+                    <p className="text-xl font-[520] text-pretty text-stone-500 [--font-wght:520]">
                       {item.description}
                     </p>
                   )}
