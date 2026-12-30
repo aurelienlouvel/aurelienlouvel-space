@@ -46,7 +46,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
       className={`relative isolate flex h-full w-full flex-col gap-2 overflow-clip rounded-[40px] bg-${c}-50 p-8 break-words ${item.description ? "" : "justify-center"}`}
       style={
         {
-          "--card-text": `var(--color-${c}-950)`,
+          "--card-text": `var(--color-${c}-900)`,
           "--card-strong": `var(--color-${c}-900)`,
           "--card-dot": `var(--color-${c}-300)`,
         } as React.CSSProperties
