@@ -49,7 +49,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
         // Picto en filigrane en bas à droite (choix d'oré, 30/12)
         <div
           aria-hidden
-          className={`pointer-events-none absolute -right-10 -bottom-10 -z-10 text-${c}-100`}
+          className={`pointer-events-none absolute -right-10 -bottom-10 -z-10 text-${c}-100 opacity-50`}
         >
           <Icon name={item.icon} size={200} strokeWidth={1.4} />
         </div>
