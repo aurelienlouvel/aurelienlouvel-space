@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/i18n/LocaleContext";
 import type { ResumeFormat } from "@/lib/resume/path";
 import { cn } from "@/lib/utils";
-import { Spinner } from "./Spinner";
 
 /** Dessine la première page du PDF dans un canvas : le lecteur du navigateur n'existe pas sur mobile. */
 async function drawPdf(file: ArrayBuffer, target: HTMLElement) {
@@ -67,7 +66,7 @@ const DRAW: Record<ResumeFormat, typeof drawPdf> = {
 };
 
 const BLUR = "blur(6px)";
-const FADE_MS = 450;
+const FADE_MS = 350;
 
 export type ResumeVariant = { src: string; format: ResumeFormat };
 
@@ -178,16 +177,15 @@ export function ResumePreview({
     >
       {/* L'aperçu se regarde : ses liens ne se cliquent pas. */}
       <div ref={ref} inert className="absolute inset-0" />
+      {/* Le loader du site : un reflet qui traverse la feuille, sans pastille par-dessus. */}
       <div
         aria-hidden="true"
         className={cn(
-          "absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          "pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-150 ease-out motion-reduce:hidden",
           !busy && "opacity-0",
         )}
       >
-        <span className="flex size-7 items-center justify-center rounded-full bg-white text-stone-600 shadow-sm ring-1 ring-foreground/5">
-          <Spinner />
-        </span>
+        <div className="resume-sheen absolute inset-y-0 -left-full w-full bg-linear-to-r from-transparent via-stone-400/25 to-transparent" />
       </div>
     </div>
   );

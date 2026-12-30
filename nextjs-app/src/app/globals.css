@@ -828,3 +828,13 @@ html[data-play-cursor] #leva__root * {
   inherits: false;
   initial-value: rgb(255 255 255);
 }
+
+/* Fausse génération du CV (`components/resume`) : un reflet traverse l'aperçu et le bouton. */
+@keyframes resume-sheen {
+  to {
+    transform: translateX(200%);
+  }
+}
+.resume-sheen {
+  animation: resume-sheen 500ms linear infinite;
+}
