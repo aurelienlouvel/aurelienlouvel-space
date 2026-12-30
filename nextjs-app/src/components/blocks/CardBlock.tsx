@@ -29,7 +29,7 @@ const descListComponents = {
       <span className="flex gap-3 leading-[1.4] text-balance">
         <span
           aria-hidden
-          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-zinc-400"
+          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-(--card-dot)"
         />
         <span>{children}</span>
       </span>
@@ -43,7 +43,14 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
   return (
     <div
-      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-clip rounded-3xl bg-${c}-50 p-8 break-words ${item.description ? "" : "justify-center"}`}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-clip rounded-[40px] bg-${c}-50 p-8 break-words ${item.description ? "" : "justify-center"}`}
+      style={
+        {
+          "--card-text": `var(--color-${c}-950)`,
+          "--card-strong": `var(--color-${c}-900)`,
+          "--card-dot": `var(--color-${c}-300)`,
+        } as React.CSSProperties
+      }
     >
       {item.icon && (
         // Picto en filigrane en bas à droite (choix d'oré, 30/12)
@@ -63,7 +70,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
             </span>
           )}
           {item.unit && (
-            <span className="text-xl font-[520] text-zinc-700 [--font-wght:520]">{item.unit}</span>
+            <span className="text-xl font-[520] text-(--card-text) [--font-wght:520]">{item.unit}</span>
           )}
         </div>
       )}
@@ -73,7 +80,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
           <p
             className={
               item.value
-                ? "text-xl font-[520] text-balance text-zinc-700 [--font-wght:520]"
+                ? "text-xl font-[520] text-balance text-(--card-text) [--font-wght:520]"
                 : `text-2xl font-[640] text-balance text-${c}-800 [--font-wght:640]`
             }
           >
@@ -87,8 +94,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
       )}
 
       {item.description && (
-        <div className={`mt-1 flex flex-col gap-3 text-xl font-[520] text-zinc-700 [--font-wght:520] [&_strong]:text-(--card-strong)`}
-          style={{ "--card-strong": `var(--color-${c}-900)` } as React.CSSProperties}>
+        <div className={`mt-1 flex flex-col gap-3 text-xl font-[520] text-(--card-text) [--font-wght:520] [&_strong]:text-(--card-strong)`}>
           <PortableText
             value={
               item.description as Parameters<typeof PortableText>[0]["value"]
