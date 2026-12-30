@@ -13,21 +13,38 @@ function rotationFor(i: number, n: number): number {
   return Number(((i - mid) * STEP).toFixed(2));
 }
 
-const descComponents = {
-  block: {
-    // Chaque bloc = une ligne — Enter dans Sanity = saut de ligne visuel
-    normal: ({ children }: { children?: React.ReactNode }) => (
-      <span className="block leading-[1.4] text-pretty">{children}</span>
-    ),
-  },
-  marks: {
+const descMarks = {
     strong: ({ children }: { children?: React.ReactNode }) => (
       <strong className="font-[640] [--font-wght:640]">{children}</strong>
     ),
     em: ({ children }: { children?: React.ReactNode }) => (
       <em className="font-[480] [--font-wght:480]">{children}</em>
     ),
+};
+
+// Chaque bloc Sanity = une ligne (Enter = nouvelle ligne). Plusieurs lignes =
+// plusieurs caractéristiques : on les montre en points, espacés.
+const descComponents = {
+  block: {
+    normal: ({ children }: { children?: React.ReactNode }) => (
+      <span className="block leading-[1.4] text-pretty">{children}</span>
+    ),
   },
+  marks: descMarks,
+};
+const descListComponents = {
+  block: {
+    normal: ({ children }: { children?: React.ReactNode }) => (
+      <span className="flex gap-3 leading-[1.4] text-pretty">
+        <span
+          aria-hidden
+          className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-current"
+        />
+        <span>{children}</span>
+      </span>
+    ),
+  },
+  marks: descMarks,
 };
 
 function CardItemComponent({ item }: { item: CardItem }) {
@@ -83,13 +100,17 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.description && (
         <div
-          className={`text-md font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply opacity-60`}
+          className={`flex flex-col gap-2.5 text-lg font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply opacity-80 sm:text-xl`}
         >
           <PortableText
             value={
               item.description as Parameters<typeof PortableText>[0]["value"]
             }
-            components={descComponents}
+            components={
+              Array.isArray(item.description) && item.description.length > 1
+                ? descListComponents
+                : descComponents
+            }
           />
         </div>
       )}
