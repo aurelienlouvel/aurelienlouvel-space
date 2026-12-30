@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 import { useLocale } from "@/i18n/LocaleContext";
 import {
+  LOCALE_COOKIE,
   LOCALE_NAMES,
   localizePath,
   stripLocale,
@@ -13,8 +14,9 @@ import {
 import { canSwapLanguage, swapLanguage } from "@/lib/language-swap";
 
 /**
- * Lien vers la même page dans une autre langue, sans rien changer au reste du site.
- * Pas de <Link> : le document entier se recharge (voir `RootShell`). Un clic simple passe par
+ * Lien vers la même page dans une autre langue, dont le choix est retenu. Pas de
+ * <Link> : chaque langue a son layout racine, donc le document entier change et
+ * un préchargement serait perdu (voir `RootShell`). Un clic simple passe par
  * l'animation des textes (`language-swap.ts`).
  */
 export function LanguageLink({
@@ -32,13 +34,14 @@ export function LanguageLink({
       aria-label={LOCALE_NAMES[language]}
       aria-current={active ? "true" : undefined}
       onClick={(event) => {
+        document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax`;
         if (active) {
           event.preventDefault();
           return;
         }
         posthog.capture("language_changed", { language });
         const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-        if (newTab || !canSwapLanguage()) return;
+        if (newTab || !canSwapLanguage(pathname)) return;
         event.preventDefault();
         void swapLanguage(href);
       }}
