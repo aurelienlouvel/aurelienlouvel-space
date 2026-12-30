@@ -43,7 +43,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
   return (
     <div
-      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl border border-${c}-200 bg-${c}-50 p-8 break-words ${item.icon ? "pb-26" : ""}`}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl bg-${c}-50 p-8 break-words ${item.icon ? "pb-26" : ""}`}
     >
       {item.icon && (
         // Picto en filigrane en bas à droite (choix d'oré, 30/12)
