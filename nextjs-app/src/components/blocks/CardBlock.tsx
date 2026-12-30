@@ -17,15 +17,15 @@ const descComponents = {
   block: {
     // Chaque bloc = une ligne — Enter dans Sanity = saut de ligne visuel
     normal: ({ children }: { children?: React.ReactNode }) => (
-      <span className="block leading-[1.4] font-[580]">{children}</span>
+      <span className="block leading-[1.4]">{children}</span>
     ),
   },
   marks: {
     strong: ({ children }: { children?: React.ReactNode }) => (
-      <strong className="font-[680]">{children}</strong>
+      <strong className="font-[640] [--font-wght:640]">{children}</strong>
     ),
     em: ({ children }: { children?: React.ReactNode }) => (
-      <em className="font-[480]">{children}</em>
+      <em className="font-[480] [--font-wght:480]">{children}</em>
     ),
   },
 };
@@ -59,19 +59,19 @@ function CardItemComponent({ item }: { item: CardItem }) {
           className={`flex items-baseline gap-2 text-${c}-600 mix-blend-multiply`}
         >
           {item.value && (
-            <span className="text-4xl font-bold tracking-tight opacity-80">
+            <span className="text-4xl font-[640] tracking-tight [--font-wght:640] opacity-80">
               {item.value}
             </span>
           )}
           {item.unit && (
-            <span className="text-md font-medium opacity-60">{item.unit}</span>
+            <span className="text-md font-[520] opacity-60 [--font-wght:520]">{item.unit}</span>
           )}
         </div>
       )}
 
       {item.title && (
         <p
-          className={`text-2xl font-semibold text-${c}-600 mix-blend-multiply opacity-80`}
+          className={`text-2xl font-[640] [--font-wght:640] text-${c}-600 mix-blend-multiply opacity-80`}
         >
           {item.title.split("\n").map((line, i) => (
             <span key={i} className="block">
@@ -83,7 +83,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.description && (
         <div
-          className={`text-md font-[200] text-${c}-700 mix-blend-multiply opacity-60`}
+          className={`text-md font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply opacity-60`}
         >
           <PortableText
             value={
