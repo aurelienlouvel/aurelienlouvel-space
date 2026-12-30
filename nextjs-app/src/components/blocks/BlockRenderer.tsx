@@ -34,7 +34,7 @@ export function BlockRenderer({ block }: { block: Block }) {
       );
     case "blockFeatures":
       return (
-        <div className="py-4 px-4 sm:px-16">
+        <div className="py-4 px-4 sm:px-6 min-[67rem]:px-0">
           <FeaturesBlock block={block} />
         </div>
       );
