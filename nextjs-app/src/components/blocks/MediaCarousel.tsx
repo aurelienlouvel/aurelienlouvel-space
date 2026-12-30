@@ -116,7 +116,8 @@ export function MediaCarousel({
   const vw = bleedL + W + bleed;
   // Sur téléphone, le média garde toute la place : le texte dessous resterait trop étroit.
   const mediaW = Math.min(W, vw * 0.88) * (vw < 640 ? 1 : SCALE);
-  const h = W ? mediaW / (16 / 9) : 0;
+  // Sur téléphone, le média prend toute la largeur dans le format du premier.
+  const h = W ? mediaW / (vw < 640 && items.length ? nativeRatio(items[0]) : 16 / 9) : 0;
   // Les flèches et la fin de la piste s'alignent sur le bord droit du premier
   // média, quel que soit son format.
   const alignW = items.length ? Math.min(W, nativeRatio(items[0]) * h) : mediaW;
@@ -177,12 +178,12 @@ export function MediaCarousel({
                     </p>
                   )}
                   {item.body ? (
-                    <div className="flex flex-col gap-2 text-xl font-[520] text-balance text-zinc-500 [--font-wght:520]">
+                    <div className="flex max-w-md flex-col gap-2 text-xl font-[520] text-balance text-zinc-500 [--font-wght:520]">
                       {item.body}
                     </div>
                   ) : (
                     item.description && (
-                      <p className="text-xl font-[520] text-balance text-zinc-500 [--font-wght:520]">
+                      <p className="max-w-[39rem] text-xl font-[520] text-balance text-zinc-500 [--font-wght:520]">
                         {item.description}
                       </p>
                     )
