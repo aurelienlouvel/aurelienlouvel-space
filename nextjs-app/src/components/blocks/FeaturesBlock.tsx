@@ -83,7 +83,7 @@ export function FeaturesBlock({ block }: { block: BlockFeatures }) {
             )}
             <div className="flex flex-col gap-3">
               {item.title && (
-                <h3 className="text-lg font-semibold text-zinc-900">{item.title}</h3>
+                <h3 className="text-lg font-[640] [--font-wght:640] text-zinc-900">{item.title}</h3>
               )}
               {item.shortcuts && item.shortcuts.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
