@@ -14,7 +14,7 @@ const GAP = 16;
 
 /**
  * Carrousel de médias réutilisable : tous les items à la même hauteur, la piste
- * part de la colonne de texte et déborde jusqu'au bord droit de l'écran. Deux
+ * part de la colonne de texte et s'étend jusqu'aux deux bords de l'écran : en défilant, les médias passent sous la marge gauche sans être coupés. Deux
  * flèches, en haut à droite du bloc, font défiler d'un média à la fois ; le
  * glisser (trackpad, doigt) marche aussi, avec un aimant sur chaque média.
  * Titre du bloc et légende de chaque média (titre + description) facultatifs :
@@ -32,10 +32,12 @@ export function MediaCarousel({
   const trackRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0); // largeur de la colonne
   const [bleed, setBleed] = useState(0); // espace entre la colonne et le bord droit
+  const [bleedL, setBleedL] = useState(0); // espace entre le bord gauche et la colonne
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
 
-  // Mesure de la colonne et de la marge à droite jusqu'au bord de l'écran.
+  // Mesure de la colonne et des marges jusqu'aux bords de l'écran : la piste
+  // s'étend d'un bord à l'autre, le premier média calé sur la colonne.
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -43,6 +45,7 @@ export function MediaCarousel({
       const r = el.getBoundingClientRect();
       setW(r.width);
       setBleed(Math.max(0, document.documentElement.clientWidth - r.right));
+      setBleedL(Math.max(0, r.left));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -61,7 +64,7 @@ export function MediaCarousel({
     setCanNext(t.scrollLeft + t.clientWidth < t.scrollWidth - 4);
   }, []);
 
-  useEffect(update, [update, W, bleed]);
+  useEffect(update, [update, W, bleed, bleedL]);
 
   // Défile jusqu'au média suivant (ou précédent) non entièrement visible.
   const step = (dir: 1 | -1) => {
@@ -71,9 +74,9 @@ export function MediaCarousel({
     const x = t.scrollLeft;
     const target =
       dir === 1
-        ? cells.find((c) => c.offsetLeft > x + 4)
-        : [...cells].reverse().find((c) => c.offsetLeft < x - 4);
-    t.scrollTo({ left: target ? target.offsetLeft : dir === 1 ? t.scrollWidth : 0, behavior: "smooth" });
+        ? cells.find((c) => c.offsetLeft - bleedL > x + 4)
+        : [...cells].reverse().find((c) => c.offsetLeft - bleedL < x - 4);
+    t.scrollTo({ left: target ? target.offsetLeft - bleedL : dir === 1 ? t.scrollWidth : 0, behavior: "smooth" });
   };
 
   // Hauteur commune : un média 16:9 occupe ~70 % de la colonne (88 % sur téléphone).
@@ -109,7 +112,14 @@ export function MediaCarousel({
           ref={trackRef}
           onScroll={update}
           className="relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ gap: GAP, marginRight: -bleed, paddingRight: bleed }}
+          style={{
+            gap: GAP,
+            marginLeft: -bleedL,
+            paddingLeft: bleedL,
+            scrollPaddingLeft: bleedL,
+            marginRight: -bleed,
+            paddingRight: bleed,
+          }}
         >
           {items.map((item) => (
             <div
