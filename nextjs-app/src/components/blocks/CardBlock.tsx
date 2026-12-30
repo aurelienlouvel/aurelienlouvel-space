@@ -43,15 +43,15 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
   return (
     <div
-      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl bg-${c}-50 p-8 break-words ${item.icon ? "pb-26" : ""}`}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl bg-${c}-50 p-8 break-words`}
     >
       {item.icon && (
         // Picto en filigrane en bas à droite (choix d'oré, 30/12)
         <div
           aria-hidden
-          className={`pointer-events-none absolute -right-5 -bottom-5 -z-10 text-${c}-200`}
+          className={`pointer-events-none absolute -right-10 -bottom-10 -z-10 text-${c}-100`}
         >
-          <Icon name={item.icon} size={128} strokeWidth={1.4} />
+          <Icon name={item.icon} size={200} strokeWidth={1.4} />
         </div>
       )}
 
