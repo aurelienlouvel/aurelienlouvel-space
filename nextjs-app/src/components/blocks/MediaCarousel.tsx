@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
 } from "@hugeicons/core-free-icons";
 import type { MediaItem } from "@/sanity/queries";
-import { Button } from "@/components/ui/Button";
+import { RoundButton } from "@/components/project/RoundButton";
 import { MediaCell, nativeRatio } from "@/components/blocks/MediaBlock";
 
 const GAP = 16;
@@ -79,32 +78,26 @@ export function MediaCarousel({
     t.scrollTo({ left: target ? target.offsetLeft - bleedL : dir === 1 ? t.scrollWidth : 0, behavior: "smooth" });
   };
 
-  // Hauteur commune : un média 16:9 occupe ~70 % de la colonne (88 % sur téléphone).
-  const h = W ? (W * (W < 560 ? 0.88 : 0.7)) / (16 / 9) : 0;
+  // Hauteur commune : un média 16:9 occupe ~85 % de la colonne (90 % sur téléphone).
+  const h = W ? (W * (W < 560 ? 0.9 : 0.85)) / (16 / 9) : 0;
 
   return (
     <div ref={rootRef} className="w-full">
-      <div className="mb-6 flex items-center justify-between gap-6">
+      <div className="mb-4 flex items-end justify-between gap-6">
         {title ? <h3>{title}</h3> : <span />}
         <div className="flex shrink-0 gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Média précédent"
-          disabled={!canPrev}
-          onClick={() => step(-1)}
-        >
-          <HugeiconsIcon icon={ArrowLeft01Icon} />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Média suivant"
-          disabled={!canNext}
-          onClick={() => step(1)}
-        >
-          <HugeiconsIcon icon={ArrowRight01Icon} />
-        </Button>
+          <RoundButton
+            icon={ArrowLeft01Icon}
+            aria-label="Média précédent"
+            disabled={!canPrev}
+            onClick={() => step(-1)}
+          />
+          <RoundButton
+            icon={ArrowRight01Icon}
+            aria-label="Média suivant"
+            disabled={!canNext}
+            onClick={() => step(1)}
+          />
         </div>
       </div>
       {W > 0 && (
@@ -129,14 +122,17 @@ export function MediaCarousel({
             >
               <MediaCell item={item} height={h} hideCaption />
               {(item.caption || item.description) && (
-                <div className="mt-4 flex max-w-xl flex-col gap-1 pr-4 text-left">
+                <div className="mt-6 flex max-w-3xl flex-col gap-2 pr-6 text-left tracking-tight">
+                  {/* Même échelle que le texte des articles (text-block, 2xl) */}
                   {item.caption && (
-                    <p className="text-base font-semibold text-stone-900">
+                    <p className="text-xl font-[640] text-stone-800 [--font-wght:640] sm:text-2xl">
                       {item.caption}
                     </p>
                   )}
                   {item.description && (
-                    <p className="text-sm text-stone-500">{item.description}</p>
+                    <p className="text-lg font-[520] text-stone-500 [--font-wght:520] sm:text-xl">
+                      {item.description}
+                    </p>
                   )}
                 </div>
               )}
