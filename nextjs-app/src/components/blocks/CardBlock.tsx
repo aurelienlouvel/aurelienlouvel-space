@@ -36,7 +36,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
   return (
     <div
       className={`
-        w-fit max-w-xs h-full break-words
+        w-full h-full break-words
         bg-gradient-to-b from-${c}-50 to-${c}-100
         border border-${c}-200
         rounded-3xl p-8
@@ -104,6 +104,8 @@ export function CardBlock({ block }: { block: BlockCard }) {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Cartes flexibles : elles se partagent la largeur à parts égales
+          (flex-1, base 0) et passent à la ligne sous 16 rem, sans déborder. */}
       <div className="flex flex-wrap justify-start gap-6 w-full">
         {items.map((item, i) => (
           <div
@@ -112,7 +114,7 @@ export function CardBlock({ block }: { block: BlockCard }) {
               transform: `rotate(${rotationFor(i, items.length)}deg)`,
               zIndex: i + 1,
             }}
-            className="relative"
+            className="relative min-w-0 flex-1 basis-64"
           >
             <CardItemComponent item={item} />
           </div>
