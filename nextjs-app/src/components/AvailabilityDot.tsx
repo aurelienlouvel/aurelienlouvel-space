@@ -54,7 +54,8 @@ export function AvailabilityDot({ label }: { label: string }) {
         >
           <span className="block size-2 animate-slow-blink rounded-full bg-emerald-500 motion-reduce:animate-none" />
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={10}>
+        {/* Penchée vers la droite, autour de la pointe du triangle. */}
+        <TooltipContent side="top" sideOffset={10} className="rotate-6">
           {label}
         </TooltipContent>
       </Tooltip>
