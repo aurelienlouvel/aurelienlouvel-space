@@ -3,24 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import { daHash } from "@/lib/da";
 
-/** Quatre rangées de 0.5rem (écarts compris, 38 px) dans la hauteur d'une pastille. */
+/** Côté d'un pixel et écart entre deux (rem). */
+const CELL = 0.875;
+const GAP = 0.125;
+/**
+ * Quatre rangées (62 px) dans les 44 px d'une pastille : la grille, centrée, déborde de tous les
+ * côtés et les pixels du bord sont coupés par le cadre (demande d'oré).
+ */
 const ROWS = 4;
 /** Colonnes avant la mesure de la pastille : celles de « play ». */
-const DEFAULT_COLS = 5;
-/** L'écart entre deux pixels (rem) ; leur côté vient de `--da-cell` (0.5rem par défaut). */
-const GAP = 0.125;
+const DEFAULT_COLS = 4;
 /** Arrondi des pixels au hasard : celui de `BuildProgress`. */
 const RADIUS = "30%";
 
 const grid = (cols: number) => ({
-  gridTemplateColumns: `repeat(${cols}, var(--da-cell, 0.5rem))`,
-  gridTemplateRows: `repeat(${ROWS}, var(--da-cell, 0.5rem))`,
+  gridTemplateColumns: `repeat(${cols}, ${CELL}rem)`,
+  gridTemplateRows: `repeat(${ROWS}, ${CELL}rem)`,
   gap: `${GAP}rem`,
 });
-
-/** Les quatre coins restent blancs : la forme n'est pas un rectangle et suit l'arrondi. */
-const isCorner = (i: number, cols: number) =>
-  (i % cols === 0 || i % cols === cols - 1) && (i < cols || i >= cols * (ROWS - 1));
 
 /** Une vie de pixel, en secondes : allumage, tenue, extinction, puis repos avant la suivante. */
 type Life = { start: number; hold: number; rest: number; strength: number; twinkle: number };
@@ -63,7 +63,7 @@ function RandomField({ cols }: { cols: number }) {
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       for (let i = 0; i < cols * ROWS; i++) {
-        if (!isCorner(i, cols) && Math.random() < 0.55) write(i, newLife(0).strength, 1);
+        if (Math.random() < 0.55) write(i, newLife(0).strength, 1);
       }
       return;
     }
@@ -77,7 +77,6 @@ function RandomField({ cols }: { cols: number }) {
     const tick = (now: number) => {
       const t = (now - t0) / 1000;
       for (let i = 0; i < cols * ROWS; i++) {
-        if (isCorner(i, cols)) continue;
         let life = lives[i];
         const end = FADE_IN + life.hold + FADE_OUT;
         // Vie finie (ou onglet resté en arrière-plan) : un nouveau tirage repart de maintenant.
@@ -119,7 +118,7 @@ function HoverField({ cols, seed }: { cols: number; seed: number }) {
   return (
     <span className="da-field-hover absolute inset-0 grid place-content-center" style={grid(cols)}>
       {Array.from({ length: cols * ROWS }, (_, i) => {
-        if (isCorner(i, cols) || daHash(i * 7.3 + seed * 31.7) >= HOVER_SHARE) return null;
+        if (daHash(i * 7.3 + seed * 31.7) >= HOVER_SHARE) return null;
         const col = i % cols;
         const a = HOVER_MIN + daHash(i * 5.1 + seed * 3.3) * (HOVER_MAX - HOVER_MIN);
         return (
@@ -127,6 +126,7 @@ function HoverField({ cols, seed }: { cols: number; seed: number }) {
             key={i}
             className="da-cell"
             style={{
+              borderRadius: RADIUS,
               gridColumn: col + 1,
               gridRow: Math.floor(i / cols) + 1,
               ["--x" as string]: col / (cols - 1),
@@ -163,7 +163,7 @@ export function PillPixels({
     if (!el) return;
     const observer = new ResizeObserver(() => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setCols(Math.max(3, Math.floor((el.offsetWidth / rem + GAP) / (0.5 + GAP))));
+      setCols(Math.max(3, Math.ceil((el.offsetWidth / rem + GAP) / (CELL + GAP))));
     });
     observer.observe(el);
     return () => observer.disconnect();
