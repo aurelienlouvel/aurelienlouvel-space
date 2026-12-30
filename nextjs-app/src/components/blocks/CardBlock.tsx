@@ -17,7 +17,7 @@ const descComponents = {
   block: {
     // Chaque bloc = une ligne — Enter dans Sanity = saut de ligne visuel
     normal: ({ children }: { children?: React.ReactNode }) => (
-      <span className="block leading-[1.4]">{children}</span>
+      <span className="block leading-[1.4] text-pretty">{children}</span>
     ),
   },
   marks: {
@@ -71,7 +71,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.title && (
         <p
-          className={`text-2xl font-[640] [--font-wght:640] text-${c}-600 mix-blend-multiply opacity-80`}
+          className={`text-2xl font-[640] [--font-wght:640] text-balance text-${c}-600 mix-blend-multiply opacity-80`}
         >
           {item.title.split("\n").map((line, i) => (
             <span key={i} className="block">

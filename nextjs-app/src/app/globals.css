@@ -298,6 +298,16 @@
     letter-spacing: var(--tracking-tight);
     color: var(--color-stone-800);
 }
+/* Gras et liens des articles : la police variable suit --font-wght, pas
+   font-weight, d'où les deux à la fois. */
+.text-block strong,
+.text-block b {
+    font-weight: 640;
+    --font-wght: 640;
+}
+.text-block a {
+    font-weight: inherit;
+}
 
 /* ─── View Transitions — Drawer (style sheet iOS) ───────────────────────────
    Pattern officiel Next.js : les props enter/exit du composant <ViewTransition>
