@@ -35,7 +35,7 @@ const descComponents = {
 const descListComponents = {
   block: {
     normal: ({ children }: { children?: React.ReactNode }) => (
-      <span className="flex gap-3 leading-[1.4] text-pretty">
+      <span className="flex gap-3 leading-[1.4] text-balance">
         <span
           aria-hidden
           className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-current"
@@ -76,7 +76,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
           className={`flex items-baseline gap-2 text-${c}-600 mix-blend-multiply`}
         >
           {item.value && (
-            <span className="text-4xl font-[640] tracking-tight [--font-wght:640] opacity-80">
+            <span className="text-4xl font-[640] tracking-tight [--font-wght:640]">
               {item.value}
             </span>
           )}
@@ -88,7 +88,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.title && (
         <p
-          className={`text-2xl font-[640] [--font-wght:640] text-balance text-${c}-600 mix-blend-multiply opacity-80`}
+          className={`text-2xl font-[640] [--font-wght:640] text-balance text-${c}-600 mix-blend-multiply`}
         >
           {item.title.split("\n").map((line, i) => (
             <span key={i} className="block">
@@ -100,7 +100,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.description && (
         <div
-          className={`flex flex-col gap-2.5 text-lg font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply opacity-80 sm:text-xl`}
+          className={`mt-1 flex flex-col gap-3 text-xl font-[520] [--font-wght:520] text-${c}-700 mix-blend-multiply`}
         >
           <PortableText
             value={
