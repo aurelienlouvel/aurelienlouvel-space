@@ -10,7 +10,7 @@
  * ratio de média, mêmes hauteurs de ligne de titre) pour que l'arrivée du
  * contenu ne déplace rien.
  */
-const bar = "rounded-md bg-stone-100";
+const bar = "rounded-md bg-zinc-100";
 
 export default function ProjectLoading() {
   return (
@@ -34,7 +34,7 @@ export default function ProjectLoading() {
 
       {/* Média — même boîte que <ProjectMediaBlock> */}
       <div className="px-4 sm:px-0">
-        <div className="aspect-video w-full rounded-4xl bg-stone-100" />
+        <div className="aspect-video w-full rounded-4xl bg-zinc-100" />
       </div>
 
       {/* Role · mates · timeline · duration */}

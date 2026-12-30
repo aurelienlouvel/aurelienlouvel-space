@@ -16,6 +16,7 @@ const en = {
     visit: "visit",
   },
   language: "Language",
+  copyright: (year: number) => `© ${year} Aurélien Louvel, designed & built with <333`,
   /** Écrit dans le titre de l'onglet (`AnimatedTitle`) et sur le point vert de /info. */
   available: "available for work",
   work: {
@@ -96,6 +97,7 @@ const fr: Messages = {
     visit: "visiter",
   },
   language: "Langue",
+  copyright: (year: number) => `© ${year} Aurélien Louvel, designé & développé avec <333`,
   available: "disponible",
   work: {
     outro: "c’est tout pour l’instant, la suite arrive ;)",
