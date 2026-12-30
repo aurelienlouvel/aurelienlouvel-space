@@ -84,7 +84,8 @@ export function MediaCarousel({
   // « baisse un peu la hauteur »), sans dépasser 88 % de l'écran, pour
   // laisser voir le suivant sur téléphone.
   const vw = bleedL + W + bleed;
-  const h = W ? (Math.min(W, vw * 0.88) * 0.9) / (16 / 9) : 0;
+  const mediaW = Math.min(W, vw * 0.88) * 0.9;
+  const h = W ? mediaW / (16 / 9) : 0;
 
   return (
     <div ref={rootRef} className="w-full">
@@ -120,7 +121,7 @@ export function MediaCarousel({
             paddingLeft: bleedL,
             scrollPaddingLeft: bleedL,
             marginRight: -bleed,
-            paddingRight: bleed,
+            paddingRight: bleed + W - mediaW,
           }}
         >
           {items.map((item) => (
