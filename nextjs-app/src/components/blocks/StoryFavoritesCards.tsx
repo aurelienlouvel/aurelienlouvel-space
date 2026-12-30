@@ -78,6 +78,7 @@ function trackFavoriteClick(item: FavoriteItem, kind: FavoritesSlide["kind"]) {
 const APPS_COLUMNS = 3;
 const APPS_ROWS = 3;
 
+// Le nom n'est pas affiché (choix d'oré) : il reste en texte alternatif.
 function AppIcon({ item }: { item: FavoriteItem }) {
   const { tile, logo, initial } = FAVORITES_STYLE.apps;
   return (
@@ -92,7 +93,7 @@ function AppIcon({ item }: { item: FavoriteItem }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.logoUrl} alt={item.name} draggable={false} className={logo} />
         ) : (
-          <span aria-hidden className={cn("text-xl font-bold", initial)}>
+          <span role="img" aria-label={item.name} className={cn("text-xl font-bold", initial)}>
             {item.name.charAt(0)}
           </span>
         )}
