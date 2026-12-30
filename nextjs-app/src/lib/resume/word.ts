@@ -332,7 +332,10 @@ export async function renderWord(data: ResumeData): Promise<Buffer> {
             name: "Dated line",
             paragraph: {
               tabStops: [
-                { type: TabStopType.RIGHT, position: pt(COLUMNS.logo + COLUMNS.main) },
+                {
+                  type: TabStopType.RIGHT,
+                  position: pt(COLUMNS.logo + COLUMNS.main),
+                },
               ],
             },
           },
