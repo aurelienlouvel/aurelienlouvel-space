@@ -280,9 +280,7 @@ export function ResumeDownload() {
               <a
                 href={src}
                 download
-                aria-disabled={generating}
-                onClick={(event) => {
-                  if (generating) return event.preventDefault();
+                onClick={() => {
                   posthog.capture("resume_downloaded", {
                     resume_language: language,
                     resume_format: format,
@@ -290,18 +288,11 @@ export function ResumeDownload() {
                 }}
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "relative w-full gap-2 overflow-hidden rounded-xl text-base",
-                  generating && "pointer-events-none opacity-50",
+                  "w-full gap-2 rounded-xl text-base",
                 )}
               >
                 <DownloadIcon />
                 {t.info.resumeDownload}
-                {generating ? (
-                  <span
-                    aria-hidden="true"
-                    className="resume-sheen pointer-events-none absolute inset-y-0 -left-full w-full bg-linear-to-r from-transparent via-white/30 to-transparent motion-reduce:hidden"
-                  />
-                ) : null}
               </a>
             </motion.div>
           </div>

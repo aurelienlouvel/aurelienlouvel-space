@@ -829,7 +829,7 @@ html[data-play-cursor] #leva__root * {
   initial-value: rgb(255 255 255);
 }
 
-/* Fausse génération du CV (`components/resume`) : un reflet traverse l'aperçu et le bouton. */
+/* Fausse génération du CV (`components/resume`) : un reflet traverse l'aperçu. */
 @keyframes resume-sheen {
   to {
     transform: translateX(200%);
