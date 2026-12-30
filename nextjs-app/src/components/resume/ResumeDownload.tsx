@@ -18,7 +18,6 @@ import { resumePath, type ResumeFormat } from "@/lib/resume/path";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
 import { ResumePreview, type ResumeVariant } from "./ResumePreview";
-import { Spinner } from "./Spinner";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
   { label: ".pdf", value: "pdf" },
@@ -53,7 +52,7 @@ const VARIANTS: ResumeVariant[] = LOCALES.flatMap((locale) =>
 );
 
 // Les fichiers existent déjà : ce délai joue leur génération après chaque choix.
-const GENERATE_MS = 1100;
+const GENERATE_MS = 280;
 
 // La carte ouverte, en pixels : `w-78 h-46`.
 const CARD = { width: 312, height: 184 };
@@ -205,7 +204,7 @@ export function ResumeDownload() {
               : HOVER_SPRING,
         }}
         style={{ x: "-50%" }}
-        className="absolute bottom-0 left-1/2 overflow-hidden bg-stone-50"
+        className="absolute bottom-0 left-1/2 overflow-hidden bg-zinc-50"
       >
         <motion.button
           ref={trigger}
@@ -223,7 +222,7 @@ export function ResumeDownload() {
           transition={
             open ? timing(DROP) : timing({ ...ENTER_SPRING, delay: 0.06 })
           }
-          className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-base text-stone-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+          className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-base text-zinc-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
         >
           <DownloadIcon />
           {t.info.resume}
@@ -281,9 +280,7 @@ export function ResumeDownload() {
               <a
                 href={src}
                 download
-                aria-disabled={generating}
-                onClick={(event) => {
-                  if (generating) return event.preventDefault();
+                onClick={() => {
                   posthog.capture("resume_downloaded", {
                     resume_language: language,
                     resume_format: format,
@@ -292,10 +289,9 @@ export function ResumeDownload() {
                 className={cn(
                   buttonVariants({ size: "lg" }),
                   "w-full gap-2 rounded-xl text-base",
-                  generating && "pointer-events-none opacity-50",
                 )}
               >
-                {generating ? <Spinner /> : <DownloadIcon />}
+                <DownloadIcon />
                 {t.info.resumeDownload}
               </a>
             </motion.div>

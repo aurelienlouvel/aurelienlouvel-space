@@ -51,16 +51,16 @@ export function TimelineGroup({
       org={{ name: orgName, logoUrl, websiteUrl }}
       roles={cardRoles}
       logoAside={
-        <span aria-hidden="true" className="mt-2 w-px flex-1 bg-stone-200" />
+        <span aria-hidden="true" className="mt-2 w-px flex-1 bg-zinc-200" />
       }
       className="-mx-2 px-4 py-4"
       renderRole={(role) => (
         <>
           <span className="flex flex-wrap items-start justify-between gap-x-4">
-            <span className="min-w-0 text-base text-stone-500">
+            <span className="min-w-0 text-base text-zinc-500">
               {role.title}
               {role.contractType && (
-                <span className="text-stone-400"> · {role.contractType}</span>
+                <span className="text-zinc-400"> · {role.contractType}</span>
               )}
             </span>
             {role.startDate && (

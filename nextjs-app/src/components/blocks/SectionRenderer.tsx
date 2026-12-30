@@ -8,7 +8,7 @@ export function SectionRenderer({ section }: { section: ContentSection }) {
       {(section.icon || section.title) && (
         <div className="px-6 sm:px-16">
           {section.icon && (
-            <div className="text-stone-400 mb-3">
+            <div className="text-zinc-400 mb-3">
               <Icon name={section.icon} size={32} strokeWidth={1.6} />
             </div>
           )}

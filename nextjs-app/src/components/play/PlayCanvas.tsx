@@ -2813,7 +2813,7 @@ export function PlayCanvas({
                           date={selectedArtifactDetail.endDate ?? selectedArtifactDetail.startDate}
                           ongoing={!selectedArtifactDetail.endDate}
                         >
-                          <p className="whitespace-nowrap text-lg font-semibold text-stone-700">
+                          <p className="whitespace-nowrap text-lg font-semibold text-zinc-700">
                             {(() => {
                               const start = formatMonth(selectedArtifactDetail.startDate);
                               const end = selectedArtifactDetail.endDate
@@ -2823,7 +2823,7 @@ export function PlayCanvas({
                               return (
                                 <>
                                   {start}
-                                  <span className="px-2 font-semibold text-stone-400">→</span>
+                                  <span className="px-2 font-semibold text-zinc-400">→</span>
                                   {end}
                                 </>
                               );

@@ -16,7 +16,8 @@ const en = {
     visit: "visit",
   },
   language: "Language",
-  /** Écrit dans le titre de l'onglet (`AnimatedTitle`). */
+  copyright: (year: number) => `© ${year} Aurélien Louvel, designed & built with <333`,
+  /** Écrit dans le titre de l'onglet (`AnimatedTitle`) et sur le point vert de /info. */
   available: "available for work",
   work: {
     outro: "that’s all for now, more soon ;)",
@@ -58,7 +59,7 @@ const en = {
     movies: "Movies",
     boardGames: "fav board games",
     videoGames: "fav video games",
-    videoGame: "fav video game",
+    videoGame: "my fav video game",
     fact: "Fact",
     activity: "Activity",
     latestActivity: "Latest activity",
@@ -96,6 +97,7 @@ const fr: Messages = {
     visit: "visiter",
   },
   language: "Langue",
+  copyright: (year: number) => `© ${year} Aurélien Louvel, designé & développé avec <333`,
   available: "disponible",
   work: {
     outro: "c’est tout pour l’instant, la suite arrive ;)",

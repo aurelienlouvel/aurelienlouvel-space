@@ -42,7 +42,7 @@ export function drawBars(
     ctx.roundRect(x, y, width, height, Math.min(10, height * 0.3));
   ctx.clip();
   // Translucide : une barre se voit autant sur un tag ou une carte que sur le blanc.
-  ctx.fillStyle = "rgb(28 25 23 / 0.045)";
+  ctx.fillStyle = "rgb(24 24 27 / 0.045)";
   ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
   const half = Math.max(140, window.innerWidth * 0.16);
   const x = -half + shine * (window.innerWidth + half * 2);

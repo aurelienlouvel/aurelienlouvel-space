@@ -132,12 +132,12 @@ export function MediaCarousel({
                 <div className="mt-6 flex max-w-3xl flex-col gap-2 pr-6 text-left tracking-tight">
                   {/* Même échelle que le texte des articles (text-block, 2xl) */}
                   {item.caption && (
-                    <p className="text-2xl font-[640] text-stone-800 [--font-wght:640]">
+                    <p className="text-2xl font-[640] text-zinc-800 [--font-wght:640]">
                       {item.caption}
                     </p>
                   )}
                   {item.description && (
-                    <p className="text-xl font-[520] text-pretty text-stone-500 [--font-wght:520]">
+                    <p className="text-xl font-[520] text-pretty text-zinc-500 [--font-wght:520]">
                       {item.description}
                     </p>
                   )}
