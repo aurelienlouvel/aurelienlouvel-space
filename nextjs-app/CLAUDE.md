@@ -55,6 +55,8 @@ src/
 - Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
   compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
+- En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
+  Il passe au-dessus de l'ActionBar sous `xl`, faute de place à côté.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
