@@ -7,6 +7,7 @@ import { buildImageUrl, hotspotToObjectPosition } from "@/lib/sanity-image";
 import { Slider } from "@/components/ui/Slider";
 import { cn } from "@/lib/utils";
 import { MediaCarousel } from "@/components/blocks/MediaCarousel";
+import { MediaCanvas } from "@/components/blocks/MediaCanvas";
 
 // ─── Gap (px) ─────────────────────────────────────────────────────────────────
 const GAP = 16;
@@ -458,6 +459,8 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
             ),
           )}
         </div>
+      ) : block.layout === "canvas" ? (
+        <MediaCanvas items={items} />
       ) : items.length === 1 ? (
         // 1 item — pas besoin de W, CSS pur
         <SingleLayout item={items[0]} />

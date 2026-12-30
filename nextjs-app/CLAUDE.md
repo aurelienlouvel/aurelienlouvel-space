@@ -96,6 +96,12 @@ partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`C
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
 
+### Planche à explorer (`MediaCanvas`)
+
+Disposition « Canvas » d'un bloc média (Studio) : les images côte à côte sur une planche, à glisser et à zoomer (boutons,
+pincement, ⌘ / Ctrl + molette). La molette seule n'est jamais captée (demande d'oré, 30/12) : la page défile. Le zoom
+s'arrête à la taille réelle du fichier : déposer des exports en 2x ou plus.
+
 ### Fetches Sanity typés
 
 ```ts
