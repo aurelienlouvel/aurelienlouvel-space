@@ -88,7 +88,7 @@ export function MediaCarousel({
 
   return (
     <div ref={rootRef} className="w-full">
-      <div className="mb-4 flex items-end justify-between gap-6">
+      <div className="mb-4 flex items-end justify-between gap-6 sm:max-w-[min(90%,79.2vw)]">
         {title ? (
           <h3 className="pb-1.5 leading-9 text-balance sm:pb-3">{title}</h3>
         ) : (
