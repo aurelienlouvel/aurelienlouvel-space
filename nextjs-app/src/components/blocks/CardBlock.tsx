@@ -144,7 +144,7 @@ export function CardBlock({ block }: { block: BlockCard }) {
       </div>
 
       {block.caption && (
-        <p className="text-sm text-zinc-600 text-center">{block.caption}</p>
+        <p className="text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">{block.caption}</p>
       )}
     </div>
   );
