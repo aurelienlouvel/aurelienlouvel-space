@@ -1,5 +1,6 @@
 "use client";
 
+import { Copyright } from "@/components/layout/Copyright";
 import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import LocomotiveScroll from "locomotive-scroll";
@@ -108,6 +109,7 @@ export function PageShell({
     >
       <div ref={contentRef} className="relative min-h-dvh">
         {children}
+        <Copyright />
         <LanguageMenu />
       </div>
     </div>

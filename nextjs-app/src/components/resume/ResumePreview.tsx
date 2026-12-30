@@ -185,7 +185,7 @@ export function ResumePreview({
           !busy && "opacity-0",
         )}
       >
-        <div className="resume-sheen absolute inset-y-0 -left-full w-full bg-linear-to-r from-transparent via-stone-400/25 to-transparent" />
+        <div className="resume-sheen absolute inset-y-0 -left-full w-full bg-linear-to-r from-transparent via-zinc-400/25 to-transparent" />
       </div>
     </div>
   );

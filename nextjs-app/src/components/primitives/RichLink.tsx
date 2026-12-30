@@ -83,7 +83,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
         className={cn(
           "inline whitespace-nowrap rounded-lg px-1.5 leading-[inherit]",
           "box-decoration-clone [box-decoration-break:clone]",
-          "no-underline text-current hover:bg-stone-50 transition-colors duration-150 group",
+          "no-underline text-current hover:bg-zinc-50 transition-colors duration-150 group",
         )}
       >
         {faviconUrl && (
@@ -100,7 +100,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
             }}
           />
         )}
-        <span className="underline underline-offset-2 decoration-stone-300 group-hover:decoration-stone-600 transition-colors duration-150">
+        <span className="underline underline-offset-2 decoration-zinc-300 group-hover:decoration-zinc-600 transition-colors duration-150">
           {children}
         </span>
       </HoverCardTrigger>
@@ -112,7 +112,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
         className="w-72 p-0 overflow-hidden"
       >
         {loading ? (
-          <div className="w-full h-36 bg-stone-100 animate-pulse" />
+          <div className="w-full h-36 bg-zinc-100 animate-pulse" />
         ) : meta?.image ? (
           <div className="w-full h-36 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -129,21 +129,21 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
 
         <div className="p-3 flex flex-col gap-1.5">
           {loading ? (
-            <div className="h-3.5 bg-stone-100 rounded-md animate-pulse w-3/4" />
+            <div className="h-3.5 bg-zinc-100 rounded-md animate-pulse w-3/4" />
           ) : (
-            <p className="text-sm font-semibold text-stone-800 leading-tight line-clamp-2">
+            <p className="text-sm font-semibold text-zinc-800 leading-tight line-clamp-2">
               {meta?.title ?? domain}
             </p>
           )}
 
           {loading ? (
             <div className="flex flex-col gap-1.5">
-              <div className="h-2.5 bg-stone-100 rounded-md animate-pulse" />
-              <div className="h-2.5 bg-stone-100 rounded-md animate-pulse w-4/5" />
-              <div className="h-2.5 bg-stone-100 rounded-md animate-pulse w-2/3" />
+              <div className="h-2.5 bg-zinc-100 rounded-md animate-pulse" />
+              <div className="h-2.5 bg-zinc-100 rounded-md animate-pulse w-4/5" />
+              <div className="h-2.5 bg-zinc-100 rounded-md animate-pulse w-2/3" />
             </div>
           ) : meta?.description ? (
-            <p className="text-xs text-stone-500 leading-snug line-clamp-3">
+            <p className="text-xs text-zinc-500 leading-snug line-clamp-3">
               {meta.description}
             </p>
           ) : null}
@@ -163,7 +163,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
                 }}
               />
             )}
-            <span className="text-xs text-stone-400 truncate">{children}</span>
+            <span className="text-xs text-zinc-400 truncate">{children}</span>
           </div>
         </div>
       </HoverCardContent>

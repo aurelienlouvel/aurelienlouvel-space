@@ -78,14 +78,14 @@ export function ToolGroups({
               style={{ "--tool-span": shape.span } as CSSProperties}
               className={cn(
                 "col-span-(--tool-span) flex flex-col items-center justify-between gap-4 rounded-3xl px-4 pt-6 pb-4 sm:px-6",
-                group.color ? `bg-${group.color}-50` : "bg-stone-50",
+                group.color ? `bg-${group.color}-50` : "bg-zinc-50",
               )}
             >
               <ToolGrid tools={groupTools} mobileCols={shape.cols} />
               <figcaption
                 className={cn(
                   "flex w-0 min-w-full justify-center whitespace-nowrap font-mono text-xs",
-                  group.color ? `text-${group.color}-700` : "text-stone-500",
+                  group.color ? `text-${group.color}-700` : "text-zinc-500",
                 )}
               >
                 {group.name}

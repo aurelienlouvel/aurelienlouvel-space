@@ -17,7 +17,7 @@ export function MetaLabel({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-3 flex items-center gap-1.5 text-sm font-semibold text-stone-400", className)}>
+    <div className={cn("mb-3 flex items-center gap-1.5 text-sm font-semibold text-zinc-400", className)}>
       <HugeiconsIcon icon={icon} size={12} strokeWidth={2} />
       {children}
     </div>

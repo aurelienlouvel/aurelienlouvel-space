@@ -24,13 +24,13 @@ import type { ResumeData, ResumeEntry } from "./data";
 import type { LogoImages } from "./images";
 import { richLines } from "./rich-text";
 
-// Les gris `stone` du site.
-const STONE = {
-  100: "#f5f5f4",
-  200: "#e7e5e4",
-  500: "#79716b",
-  600: "#57534d",
-  900: "#1c1917",
+// Les gris `zinc` du site.
+const ZINC = {
+  100: "#f4f4f5",
+  200: "#e4e4e7",
+  500: "#71717b",
+  600: "#52525c",
+  900: "#18181b",
 };
 
 // La grille : le parcours à gauche, une colonne étroite à droite. Un texte n'est
@@ -46,7 +46,7 @@ const s = StyleSheet.create({
     fontFamily: "Neue Montreal",
     fontSize: 7.5,
     lineHeight: 1.38,
-    color: STONE[600],
+    color: ZINC[600],
   },
   header: {
     flexDirection: "row",
@@ -60,14 +60,14 @@ const s = StyleSheet.create({
     lineHeight: 1.2,
     fontWeight: 500,
     letterSpacing: -0.3,
-    color: STONE[900],
+    color: ZINC[900],
   },
   jobTitle: {
     fontFamily: "Instrument Serif",
     fontStyle: "italic",
     fontSize: 16,
     lineHeight: 1.2,
-    color: STONE[500],
+    color: ZINC[500],
   },
   contacts: { alignItems: "flex-end", rowGap: 6 },
   contactRow: { flexDirection: "row", columnGap: 6 },
@@ -78,8 +78,8 @@ const s = StyleSheet.create({
     height: 20,
     paddingHorizontal: 8,
     borderRadius: 10,
-    backgroundColor: STONE[100],
-    color: STONE[900],
+    backgroundColor: ZINC[100],
+    color: ZINC[900],
     fontSize: 8,
     lineHeight: 1,
     textDecoration: "none",
@@ -90,7 +90,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: STONE[100],
+    backgroundColor: ZINC[100],
   },
   bio: { marginTop: 16, maxWidth: 400, fontSize: 8.5 },
   columns: { flexGrow: 1, flexDirection: "row", columnGap: 34, marginTop: 20 },
@@ -106,7 +106,7 @@ const s = StyleSheet.create({
     fontFamily: "Neue Montreal",
     fontSize: 7.5,
     fontWeight: 500,
-    color: STONE[500],
+    color: ZINC[500],
   },
   entries: { rowGap: 10.5 },
   list: { rowGap: 0.8 },
@@ -119,8 +119,8 @@ const s = StyleSheet.create({
     paddingTop: 4,
     textAlign: "center",
     fontWeight: 700,
-    color: STONE[500],
-    backgroundColor: STONE[200],
+    color: ZINC[500],
+    backgroundColor: ZINC[200],
   },
   body: { flex: 1 },
   line: {
@@ -129,19 +129,19 @@ const s = StyleSheet.create({
     alignItems: "baseline",
     columnGap: 12,
   },
-  entryName: { fontSize: 8.5, fontWeight: 700, color: STONE[900] },
-  muted: { color: STONE[500] },
+  entryName: { fontSize: 8.5, fontWeight: 700, color: ZINC[900] },
+  muted: { color: ZINC[500] },
   link: {
     fontWeight: 400,
     fontSize: 7.5,
-    color: STONE[500],
+    color: ZINC[500],
     textDecoration: "none",
   },
-  dates: { flexShrink: 0, fontWeight: 500, color: STONE[500] },
+  dates: { flexShrink: 0, fontWeight: 500, color: ZINC[500] },
   bullet: { flexDirection: "row", columnGap: 5, maxWidth: MEASURE },
   paragraph: { marginTop: 3, maxWidth: MEASURE },
   strong: { fontWeight: 700 },
-  inlineLink: { color: STONE[600], textDecoration: "underline" },
+  inlineLink: { color: ZINC[600], textDecoration: "underline" },
 });
 
 type IconData = typeof Globe02Icon;
@@ -152,7 +152,7 @@ function Icon({ icon, size = 9 }: { icon: IconData; size?: number }) {
     <Svg viewBox="0 0 24 24" width={size} height={size}>
       {icon.map(([tag, attrs], i) => {
         const stroke = {
-          stroke: STONE[500],
+          stroke: ZINC[500],
           strokeWidth: 1.8,
           strokeLinecap: "round",
           strokeLinejoin: "round",
