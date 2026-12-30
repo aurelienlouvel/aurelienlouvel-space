@@ -38,6 +38,7 @@ src/
 ## Patterns clés
 
 ### Langues (français / anglais)
+
 - Une route de `app/(en)` ou `app/(fr)/fr` ne contient que son enveloppe (metadata, `revalidate`, la langue) ;
   la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
 - Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
@@ -65,40 +66,51 @@ src/
 - Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
 
 ### Thumbnail Sanity
+
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
+
 ```ts
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 const url = fileRefToUrl(project.thumbnailRef);
 ```
 
 ### ActionBar
+
 Deux modes : `"nav"` (par défaut) et `"project"` (page projet).
 Pour passer en mode projet, placer dans la page :
+
 ```tsx
 <ProjectPageClient title={project.title} redirectUrl={project.redirectUrl} />
 ```
+
 Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 
 ### Navigation d'une page projet
+
 `src/components/project/` : la croix (`CloseProjectButton`, dans le layout pour s'afficher avant le contenu ; elle
 partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
 
 ### Fetches Sanity typés
+
 ```ts
 const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
-const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
+const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
+  slug,
+});
 ```
 
 ### CV en PDF et en Word
+
 - Le bouton de /info (`components/resume/ResumeDownload.tsx`) se transforme sur place en petite carte : aperçu de
   160 px, format, langue, téléchargement. C'est un seul conteneur gris qui grandit (ressort de la barre d'action) :
   le libellé tombe, le contenu de la carte arrive en scale. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
   bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
   fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
   charge rien, le nouveau calque arrive en fondu, du flou au net.
-  Après chaque choix, une fausse génération (`GENERATE_MS`) : loader sur l'aperçu flouté, bouton download désactivé.
+  Après chaque choix, une fausse génération courte (`GENERATE_MS`, 280 ms) : un reflet traverse l'aperçu flouté (classe
+  `resume-sheen`). Rien sur le bouton download, qui reste actif (oré, 30/12). Pas de spinner ni de pastille sur l'image : oré les a refusés.
 - `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
   routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
   (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et
@@ -108,11 +120,12 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
 - Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces
   (`rich-text.ts`).
 - Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
-  Sanity en PNG. Le Word est en Arial, présente partout, et prend les logos des réseaux dans `lib/resume/socials/`
-  (PNG de `lib/social-logos.ts`). `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
+  Sanity en PNG. Le Word est en Arial, présente partout, et ne contient que du texte (demande d'oré, 30/12) :
+  ni portrait, ni logos d'organisations, ni logos de réseaux (écrits en liens). Ne pas y remettre d'image. `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
   disque doit être listé dans `outputFileTracingIncludes`.
 
 ### /play — DA « Pixels » et scène persistante
+
 - DA commune (loader, nav, side panel, curseur, éclats) : `src/lib/da.ts` — des carrés unis et rien d'autre :
   une couleur par pixel, ni flou, ni verre translucide, ni bord fondu ; un pixel éteint est blanc. Coins à
   peine adoucis par défaut, 0.16 du côté (`DA_RADIUS` côté JS et shaders, `--da-radius: 16%` côté CSS,
@@ -155,17 +168,17 @@ const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { 
     taille, dérive, vitesse, fondu). Ils démarrent quand la pile est en place, prennent les couleurs de la
     carte du dessus et s'effacent au retour. Leur rang, `AMBIENT_RENDER_ORDER` (50), les place devant la
     mosaïque et derrière toute la pile.
-  Les couleurs du panneau viennent de la page ouverte, pas du spectre de la DA : `usePanelGradient`
-  (`panel-gradient.ts`) mélange la palette des médias (`lib/dominant-color.ts`) selon le poids de chaque
-  carte du deck, pour le halo derrière le panneau et, par `paletteRef` (réécrit à chaque image), pour ses
-  pixels (le rose, le lilas et le ciel de la DA, `PANEL_FALLBACK`, ne servent que de repli ;
-  `panelGradientIrid` ajoute de l'irisation au halo, 0 par défaut). Les éclats d'ouverture sont des carrés
-  d'une couleur (celle de leur morceau d'image, ou le dégradé de la DA avec `tint`). Les coins des cartes
-  restent lissés, légèrement (`CORNER_SMOOTHING` 0.12 côté shaders, `--da-corner-k` 1.2 côté CSS : un lissage
-  fort fait paraître les coins moins arrondis ; `--radius` vaut 0.875rem). Réglages dans `/play#debug` ›
-  Style › « Pixels et degrades » : les valeurs déjà enregistrées par le navigateur passent avant les
-  défauts, d'où `STORAGE_KEY` (`PlayDebug.tsx`), qu'on incrémente quand les défauts d'un réglage existant
-  changent exprès (un réglage nouveau n'en a pas besoin), et le bouton Reset.
+    Les couleurs du panneau viennent de la page ouverte, pas du spectre de la DA : `usePanelGradient`
+    (`panel-gradient.ts`) mélange la palette des médias (`lib/dominant-color.ts`) selon le poids de chaque
+    carte du deck, pour le halo derrière le panneau et, par `paletteRef` (réécrit à chaque image), pour ses
+    pixels (le rose, le lilas et le ciel de la DA, `PANEL_FALLBACK`, ne servent que de repli ;
+    `panelGradientIrid` ajoute de l'irisation au halo, 0 par défaut). Les éclats d'ouverture sont des carrés
+    d'une couleur (celle de leur morceau d'image, ou le dégradé de la DA avec `tint`). Les coins des cartes
+    restent lissés, légèrement (`CORNER_SMOOTHING` 0.12 côté shaders, `--da-corner-k` 1.2 côté CSS : un lissage
+    fort fait paraître les coins moins arrondis ; `--radius` vaut 0.875rem). Réglages dans `/play#debug` ›
+    Style › « Pixels et degrades » : les valeurs déjà enregistrées par le navigateur passent avant les
+    défauts, d'où `STORAGE_KEY` (`PlayDebug.tsx`), qu'on incrémente quand les défauts d'un réglage existant
+    changent exprès (un réglage nouveau n'en a pas besoin), et le bouton Reset.
 - Retour de l'ouverture d'une carte (Échap ou bouton retour de la barre) : seule la carte du dessus de la pile
   à cet instant est gardée, et c'est elle qui se pose à la place de la tuile, là où elle en est (sa traction se
   relâche par `rewindPullRelease` : 0 = d'un coup, 8 par défaut) ; les autres cartes et le panneau s'effacent
