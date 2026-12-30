@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft02Icon,
-  ArrowRight02Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
 } from "@hugeicons/core-free-icons";
 import type { MediaItem } from "@/sanity/queries";
 import { RoundButton } from "@/components/project/RoundButton";
@@ -78,11 +78,11 @@ export function MediaCarousel({
     t.scrollTo({ left: target ? target.offsetLeft - bleedL : dir === 1 ? t.scrollWidth : 0, behavior: "smooth" });
   };
 
-  // Hauteur commune : un média 16:9 fait toute la largeur de la colonne (son
-  // bord droit tombe sur les flèches), sans dépasser 88 % de l'écran, pour
+  // Hauteur commune : un média 16:9 fait 90 % de la colonne (oré, 30/12 :
+  // « baisse un peu la hauteur »), sans dépasser 88 % de l'écran, pour
   // laisser voir le suivant sur téléphone.
   const vw = bleedL + W + bleed;
-  const h = W ? Math.min(W, vw * 0.88) / (16 / 9) : 0;
+  const h = W ? (Math.min(W, vw * 0.88) * 0.9) / (16 / 9) : 0;
 
   return (
     <div ref={rootRef} className="w-full">
@@ -94,13 +94,13 @@ export function MediaCarousel({
         )}
         <div className="flex shrink-0 gap-2">
           <RoundButton
-            icon={ArrowLeft02Icon}
+            icon={ArrowLeft01Icon}
             aria-label="Média précédent"
             disabled={!canPrev}
             onClick={() => step(-1)}
           />
           <RoundButton
-            icon={ArrowRight02Icon}
+            icon={ArrowRight01Icon}
             aria-label="Média suivant"
             disabled={!canNext}
             onClick={() => step(1)}
