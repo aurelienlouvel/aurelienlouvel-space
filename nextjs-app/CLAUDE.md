@@ -142,10 +142,12 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
     le shader d'`ArtifactPlane`), que `da.navIrid` et `da.loaderIrid` mêlent au gris neutre `rgb(24 24 27)`
     (1 = le reflet, 0 = gris). Ces reflets sont plus clairs que le gris et pèsent environ trois fois moins
     à opacité égale : `daIridGain` (jusqu'à `DA_IRID_GAIN`, 2) rend à l'opacité ce qu'ils perdent, sans
-    les rendre opaques. Sur la pastille (`nav/PlayPillPixels.tsx`, cases de 0.5rem, `--da-cell`), un champ
-    dérive doucement quand la page est active et la vague de survol (`da-cell-wave`) allume puis éteint les
-    pixels de gauche à droite. La pastille est **grise** (oré la veut en niveaux de gris) : `da.navIrid` à 0
-    par défaut pour le champ actif, et la vague de survol reste grise quel que soit `navIrid`, sans gain ; `da.navWave` règle sa force, `da.navRest` celle du fond au repos.
+    les rendre opaques. La nav, elle, reste **grise** (oré la veut en niveaux
+    de gris) : `nav/PillPixels.tsx`, sur tous les onglets, cases de 0.875rem,
+    coupées par le cadre de la pastille. Onglet actif : des pixels au hasard,
+    comme `BuildProgress` ; survol des autres : une vague allume puis éteint les pixels de gauche à droite
+    (pas sur « let's chat » : refusé par oré). Le nombre de colonnes suit la largeur de l'onglet.
+    Les réglages `da.navIrid`, `da.navRest` et `navDriftPeriod` du debug n'agissent plus sur elle.
   - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
     colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
     diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;

@@ -16,7 +16,7 @@ import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { localizePath, stripLocale } from "@/i18n/locale";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
-import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
+import { PillPixels } from "@/components/nav/PillPixels";
 import posthog from "posthog-js";
 
 const NAV_LINKS = [
@@ -55,7 +55,7 @@ function NavLink({
 }) {
   const locale = useLocale();
   const [hovered, setHovered] = useState(false);
-  // Chaque survol de « play » relance la vague de pixels (le compteur sert de key).
+  // Chaque survol relance la vague de pixels (le compteur sert de key).
   const [hoverKey, setHoverKey] = useState(0);
   const fontWeight = isActive ? 600 : hovered ? 520 : undefined;
 
@@ -64,14 +64,14 @@ function NavLink({
       href={localizePath(path, locale)}
       onMouseEnter={() => {
         setHovered(true);
-        if (path === "/play") setHoverKey((k) => k + 1);
+        setHoverKey((k) => k + 1);
       }}
       onMouseLeave={() => setHovered(false)}
       className={cn(
         "relative flex h-11 items-center rounded-[14px] px-3 text-base transition-all",
         !isActive && "hover:scale-[0.98]",
         isActive
-          ? "text-zinc-950 -rotate-3 scale-105"
+          ? "text-zinc-950 -rotate-[1.5deg] scale-105"
           : "text-zinc-600 hover:text-zinc-950",
       )}
     >
@@ -82,7 +82,7 @@ function NavLink({
           transition={NAV_PILL_TRANSITION}
         />
       )}
-      {path === "/play" && <PlayPillPixels active={isActive} hoverKey={hoverKey} />}
+      <PillPixels active={isActive} hoverKey={hoverKey} />
       <span className="relative z-10 inline-grid text-center">
         <span
           aria-hidden="true"
