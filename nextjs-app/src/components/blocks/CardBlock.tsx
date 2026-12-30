@@ -43,7 +43,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
   return (
     <div
-      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-hidden rounded-3xl bg-${c}-50 p-8 break-words`}
+      className={`relative isolate flex h-full w-full flex-col gap-2 overflow-clip rounded-3xl bg-${c}-50 p-8 break-words ${item.description ? "" : "justify-center"}`}
     >
       {item.icon && (
         // Picto en filigrane en bas à droite (choix d'oré, 30/12)
@@ -58,7 +58,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
       {(item.value || item.unit) && (
         <div className="flex items-baseline gap-2">
           {item.value && (
-            <span className={`text-4xl font-[640] tracking-tight text-${c}-700 [--font-wght:640]`}>
+            <span className={`text-4xl font-[640] tracking-tight text-${c}-800 [--font-wght:640]`}>
               {item.value}
             </span>
           )}
@@ -74,7 +74,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
             className={
               item.value
                 ? "text-xl font-[520] text-balance text-zinc-700 [--font-wght:520]"
-                : `text-2xl font-[640] text-balance text-${c}-700 [--font-wght:640]`
+                : `text-2xl font-[640] text-balance text-${c}-800 [--font-wght:640]`
             }
           >
             {item.title.split("\n").map((line, i) => (
@@ -88,7 +88,7 @@ function CardItemComponent({ item }: { item: CardItem }) {
 
       {item.description && (
         <div className={`mt-1 flex flex-col gap-3 text-xl font-[520] text-zinc-700 [--font-wght:520] [&_strong]:text-(--card-strong)`}
-          style={{ "--card-strong": `var(--color-${c}-800)` } as React.CSSProperties}>
+          style={{ "--card-strong": `var(--color-${c}-900)` } as React.CSSProperties}>
           <PortableText
             value={
               item.description as Parameters<typeof PortableText>[0]["value"]
