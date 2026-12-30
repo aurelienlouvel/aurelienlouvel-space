@@ -18,7 +18,6 @@ import { resumePath, type ResumeFormat } from "@/lib/resume/path";
 import { EASE_IN, EASE_OUT } from "@/lib/easings";
 import { cn } from "@/lib/utils";
 import { ResumePreview, type ResumeVariant } from "./ResumePreview";
-import { Spinner } from "./Spinner";
 
 const FORMATS: { label: string; value: ResumeFormat }[] = [
   { label: ".pdf", value: "pdf" },
@@ -53,7 +52,7 @@ const VARIANTS: ResumeVariant[] = LOCALES.flatMap((locale) =>
 );
 
 // Les fichiers existent déjà : ce délai joue leur génération après chaque choix.
-const GENERATE_MS = 1100;
+const GENERATE_MS = 280;
 
 // La carte ouverte, en pixels : `w-78 h-46`.
 const CARD = { width: 312, height: 184 };
@@ -281,9 +280,7 @@ export function ResumeDownload() {
               <a
                 href={src}
                 download
-                aria-disabled={generating}
-                onClick={(event) => {
-                  if (generating) return event.preventDefault();
+                onClick={() => {
                   posthog.capture("resume_downloaded", {
                     resume_language: language,
                     resume_format: format,
@@ -292,10 +289,9 @@ export function ResumeDownload() {
                 className={cn(
                   buttonVariants({ size: "lg" }),
                   "w-full gap-2 rounded-xl text-base",
-                  generating && "pointer-events-none opacity-50",
                 )}
               >
-                {generating ? <Spinner /> : <DownloadIcon />}
+                <DownloadIcon />
                 {t.info.resumeDownload}
               </a>
             </motion.div>
