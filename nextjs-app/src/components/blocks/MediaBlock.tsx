@@ -117,7 +117,7 @@ export function MediaCell({
           </MaybeLink>
         ) : null}
         {!hideCaption && item.caption && (
-          <figcaption className="mt-4 px-1 text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+          <figcaption className="mt-4 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
             {item.caption}
           </figcaption>
         )}
@@ -140,7 +140,7 @@ export function MediaCell({
       </div>
       </MaybeLink>
       {!hideCaption && item.caption && (
-        <figcaption className="mt-2 px-1 text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+        <figcaption className="mt-2 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
           {item.caption}
         </figcaption>
       )}
@@ -178,7 +178,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
           </MaybeLink>
         ) : null}
         {item.caption && (
-          <figcaption className="mt-4 px-1 text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+          <figcaption className="mt-4 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
             {item.caption}
           </figcaption>
         )}
@@ -201,7 +201,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
       </div>
       </MaybeLink>
       {item.caption && (
-        <figcaption className="mt-2 px-1 text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+        <figcaption className="mt-2 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
           {item.caption}
         </figcaption>
       )}
@@ -319,7 +319,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
         </a>
       )}
       {item.caption && (
-        <figcaption className="mt-2 px-1 text-center font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+        <figcaption className="mt-2 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
           {item.caption}
         </figcaption>
       )}
