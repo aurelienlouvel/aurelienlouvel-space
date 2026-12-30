@@ -12,8 +12,8 @@ import {
 import { motion, AnimatePresence, useMotionValue, animate } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
 import { useCloseProject } from "@/lib/use-close-project";
-import { useMessages } from "@/i18n/LocaleContext";
-import { stripLocale } from "@/i18n/locale";
+import { useLocale, useMessages } from "@/i18n/LocaleContext";
+import { localizePath, stripLocale } from "@/i18n/locale";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 import { PlayPillPixels } from "@/components/nav/PlayPillPixels";
@@ -48,10 +48,12 @@ function NavLink({
   label,
   isActive,
 }: {
+  /** Chemin sans préfixe de langue. */
   path: string;
   label: string;
   isActive: boolean;
 }) {
+  const locale = useLocale();
   const [hovered, setHovered] = useState(false);
   // Chaque survol de « play » relance la vague de pixels (le compteur sert de key).
   const [hoverKey, setHoverKey] = useState(0);
@@ -59,7 +61,7 @@ function NavLink({
 
   return (
     <Link
-      href={path}
+      href={localizePath(path, locale)}
       onMouseEnter={() => {
         setHovered(true);
         if (path === "/play") setHoverKey((k) => k + 1);
@@ -105,6 +107,7 @@ function NavLink({
 
 export function ActionBar() {
   const pathname = stripLocale(usePathname());
+  const locale = useLocale();
   const t = useMessages().nav;
   const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
@@ -190,7 +193,7 @@ export function ActionBar() {
           {mode === "nav" ? (
             <div className="flex h-full items-center px-2 whitespace-nowrap">
               <Link
-                href="/work"
+                href={localizePath("/work", locale)}
                 onMouseEnter={() => setShimmerKey((k) => k + 1)}
                 className="flex h-11 shrink-0 items-center pl-3"
               >

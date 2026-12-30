@@ -29,13 +29,6 @@ const nextConfig = {
       },
     ],
   },
-  async redirects() {
-    // Seuls les articles sont traduits : les autres pages ont existé en français (27-28/12/2026).
-    return [
-      { source: "/fr", destination: "/work", permanent: false },
-      { source: "/fr/:page(work|info|play)", destination: "/:page", permanent: false },
-    ];
-  },
   async headers() {
     return [
       {

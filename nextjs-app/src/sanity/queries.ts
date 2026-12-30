@@ -80,7 +80,7 @@ export const projectDetailQuery = defineQuery(`
     "roles": roles[]->{ _id, name, color, icon },
     "mates": contributors[defined(person)] {
       _key,
-      "person": person->{ _id, firstName, lastName, "avatarUrl": avatar.asset->url + "?w=72&q=80&auto=format", linkedinUrl },
+      "person": person->{ _id, firstName, lastName, "avatarUrl": avatar.asset->url + "?w=96&q=80&auto=format", linkedinUrl },
       "roles": roles[]->{ _id, name, color, icon }
     },
     redirectUrl,

@@ -7,12 +7,12 @@
 ```
 src/
 ├── app/
-│   ├── work/ · play/ · info/       # Les pages, en anglais (+ /play/edit)
-│   ├── fr/work/[slug]/             # Les articles en français, seules pages traduites
+│   ├── (en)/                       # Anglais, sans préfixe : /work, /play, /info (+ /play/edit)
+│   ├── (fr)/fr/                    # Français : /fr/work, /fr/play, /fr/info
 │   └── api/
 ├── i18n/                           # Langues : URL, textes d'interface, traductions du contenu
 ├── components/
-│   ├── pages/                      # Le contenu des pages (celui d'un article sert aux deux langues)
+│   ├── pages/                      # Le contenu des pages, partagé par toutes les langues
 │   ├── ui/                         # shadcn — ne pas éditer manuellement
 │   ├── action-bar.tsx              # Barre de nav flottante (client)
 │   └── project-card.tsx            # Card grille work
@@ -38,27 +38,31 @@ src/
 ## Patterns clés
 
 ### Langues (français / anglais)
-- **Seul un article (page projet) se traduit**, avec son sélecteur ; la home, /info, /play et l'ActionBar restent en
-  anglais, quelle que soit la langue du navigateur (choix d'oré, 28/12/2026). `/fr/work/[slug]` est la seule route
-  française ; `/fr`, `/fr/work`, `/fr/info` et `/fr/play` redirigent vers l'anglais (`next.config.ts`).
-- La page elle-même est dans `components/pages/` et reçoit `locale`. Le layout français pose le `LocaleProvider` et
-  l'attribut `lang` ; en dehors, `useLocale()` vaut `en`.
+- Une route de `app/(en)` ou `app/(fr)/fr` ne contient que son enveloppe (metadata, `revalidate`, la langue) ;
+  la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
+- Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
+  de langue recharge la page.
 - Au changement de langue, les textes passent en skeleton, qu'un reflet traverse le temps du
   chargement, puis reviennent traduits (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en
   ligne qui redessinent le skeleton avant React).
-  L'endroit de lecture est gardé. Sans animation avec `prefers-reduced-motion`. Un écran de
+  L'endroit de lecture est gardé. Sans animation : `/play` et `prefers-reduced-motion`. Un écran de
   chargement porte `data-loading`, pour que l'animation attende le vrai contenu. Un élément qui entre en
   animation au chargement porte `data-animated-item` et saute son entrée si `isLanguageSwapping()`, sinon
   la page traduite se vide avant de réapparaître.
+- Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
+  `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
+- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
+  compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
+  clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
-  chaque texte anglais exact à sa traduction. **Un texte d'article modifié dans Sanity repasse en anglais sur /fr** tant que
+  chaque texte anglais exact à sa traduction. **Un texte modifié dans Sanity repasse en anglais sur /fr** tant que
   sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
   rang dans le bloc (voir `i18n/content.ts`).
 - Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
   « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
-- Comparer un chemin : `stripLocale(usePathname())`.
+- Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
 
 ### Thumbnail Sanity
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
@@ -80,8 +84,6 @@ Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
-La langue y est repliée derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte
-au clic. C'est le seul sélecteur de langue du site : les autres pages n'en ont pas (choix d'oré).
 
 ### Fetches Sanity typés
 ```ts
