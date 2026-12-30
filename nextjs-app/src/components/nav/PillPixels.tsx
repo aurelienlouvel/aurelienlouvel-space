@@ -31,8 +31,8 @@ const newLife = (start: number): Life => ({
   start,
   hold: 0.5 + Math.random() * 1.6,
   rest: 0.2 + Math.random() * 1.8,
-  // Les mêmes forces que `BuildProgress` : de 7 à 23 % d'opacité.
-  strength: 0.07 + Math.random() * 0.16,
+  // De 3 à 11 % d'opacité, la moitié de `BuildProgress` : oré les veut très légers.
+  strength: 0.03 + Math.random() * 0.08,
   twinkle: Math.random() * Math.PI * 2,
 });
 
@@ -111,8 +111,8 @@ function RandomField({ cols }: { cols: number }) {
 
 /** Part des cases que la vague de survol allume, et bornes de leur opacité. */
 const HOVER_SHARE = 0.6;
-const HOVER_MIN = 0.065;
-const HOVER_MAX = 0.145;
+const HOVER_MIN = 0.03;
+const HOVER_MAX = 0.075;
 
 /** Les pixels de la vague de survol : un tirage par survol (`seed`). */
 function HoverField({ cols, seed }: { cols: number; seed: number }) {
