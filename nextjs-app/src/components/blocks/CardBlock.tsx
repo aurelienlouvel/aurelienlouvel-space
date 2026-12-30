@@ -104,9 +104,10 @@ export function CardBlock({ block }: { block: BlockCard }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Cartes flexibles : elles se partagent la largeur à parts égales
-          (flex-1, base 0) et passent à la ligne sous 16 rem, sans déborder. */}
-      <div className="flex flex-wrap justify-start gap-6 w-full">
+      {/* Cartes flexibles : elles se partagent la largeur à parts égales et
+          passent à la ligne sous 16 rem, sans déborder ; une carte seule sur
+          sa ligne garde la largeur d'une colonne. */}
+      <div className="grid w-full gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
         {items.map((item, i) => (
           <div
             key={item._key}
@@ -114,7 +115,7 @@ export function CardBlock({ block }: { block: BlockCard }) {
               transform: `rotate(${rotationFor(i, items.length)}deg)`,
               zIndex: i + 1,
             }}
-            className="relative min-w-0 flex-1 basis-64"
+            className="relative min-w-0"
           >
             <CardItemComponent item={item} />
           </div>
