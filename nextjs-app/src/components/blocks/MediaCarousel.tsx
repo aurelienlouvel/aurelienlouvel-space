@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
 } from "@hugeicons/core-free-icons";
 import type { MediaItem } from "@/sanity/queries";
 import { RoundButton } from "@/components/project/RoundButton";
@@ -78,8 +78,11 @@ export function MediaCarousel({
     t.scrollTo({ left: target ? target.offsetLeft - bleedL : dir === 1 ? t.scrollWidth : 0, behavior: "smooth" });
   };
 
-  // Hauteur commune : un média 16:9 occupe ~85 % de la colonne (90 % sur téléphone).
-  const h = W ? (W * (W < 560 ? 0.9 : 0.85)) / (16 / 9) : 0;
+  // Hauteur commune : un média 16:9 fait toute la largeur de la colonne (son
+  // bord droit tombe sur les flèches), sans dépasser 88 % de l'écran, pour
+  // laisser voir le suivant sur téléphone.
+  const vw = bleedL + W + bleed;
+  const h = W ? Math.min(W, vw * 0.88) / (16 / 9) : 0;
 
   return (
     <div ref={rootRef} className="w-full">
@@ -87,13 +90,13 @@ export function MediaCarousel({
         {title ? <h3>{title}</h3> : <span />}
         <div className="flex shrink-0 gap-2">
           <RoundButton
-            icon={ArrowLeft01Icon}
+            icon={ArrowLeft02Icon}
             aria-label="Média précédent"
             disabled={!canPrev}
             onClick={() => step(-1)}
           />
           <RoundButton
-            icon={ArrowRight01Icon}
+            icon={ArrowRight02Icon}
             aria-label="Média suivant"
             disabled={!canNext}
             onClick={() => step(1)}
@@ -125,12 +128,12 @@ export function MediaCarousel({
                 <div className="mt-6 flex max-w-3xl flex-col gap-2 pr-6 text-left tracking-tight">
                   {/* Même échelle que le texte des articles (text-block, 2xl) */}
                   {item.caption && (
-                    <p className="text-xl font-[640] text-stone-800 [--font-wght:640] sm:text-2xl">
+                    <p className="text-2xl font-[640] text-stone-800 [--font-wght:640]">
                       {item.caption}
                     </p>
                   )}
                   {item.description && (
-                    <p className="text-lg font-[520] text-stone-500 [--font-wght:520] sm:text-xl">
+                    <p className="text-xl font-[520] text-stone-500 [--font-wght:520]">
                       {item.description}
                     </p>
                   )}
