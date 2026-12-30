@@ -117,12 +117,15 @@ export function MediaCarousel({
   // Sur téléphone, le média garde toute la place : le texte dessous resterait trop étroit.
   const mediaW = Math.min(W, vw * 0.88) * (vw < 640 ? 1 : SCALE);
   const h = W ? mediaW / (16 / 9) : 0;
+  // Les flèches et la fin de la piste s'alignent sur le bord droit du premier
+  // média, quel que soit son format.
+  const alignW = items.length ? Math.min(W, nativeRatio(items[0]) * h) : mediaW;
 
   return (
     <div ref={rootRef} className="w-full">
       <div
         className="mb-4 flex items-end justify-between gap-6 sm:max-w-(--media-w)"
-        style={{ "--media-w": mediaW ? `${mediaW}px` : "100%" } as React.CSSProperties}
+        style={{ "--media-w": alignW ? `${alignW}px` : "100%" } as React.CSSProperties}
       >
         {title ? (
           <h3 className="pb-1.5 leading-9 text-balance sm:pb-3">{title}</h3>
@@ -155,7 +158,7 @@ export function MediaCarousel({
             paddingLeft: bleedL,
             scrollPaddingLeft: bleedL,
             marginRight: -bleed,
-            paddingRight: bleed + W - mediaW,
+            paddingRight: bleed + W - alignW,
           }}
         >
           {items.map((item) => (

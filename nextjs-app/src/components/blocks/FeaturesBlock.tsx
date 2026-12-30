@@ -16,21 +16,24 @@ const bodyComponents = {
   },
 };
 
-// Tous les visuels d'un bloc partagent le même cadre 4:3 (oré, 30/12 : « des
-// visuels aux tailles identiques ») : les plus hauts sont recadrés en haut et en
-// bas, largeur gardée ; les très larges (plus de 2:1) restent entiers, sur fond gris.
-const FRAME = 4 / 3;
+// Tous les visuels d'un bloc partagent le même cadre (oré, 30/12 : « des
+// visuels aux tailles identiques », recadrés en haut et en bas en gardant la
+// largeur) : le format du plus large des visuels ordinaires. Les très larges
+// (plus de 2:1) restent entiers, sur fond gris, plutôt que coupés sur les côtés.
+const WIDE = 2;
+const ratioOf = (i: FeatureItem) =>
+  i.imageWidth && i.imageHeight ? i.imageWidth / i.imageHeight : 16 / 9;
 
 // Une fonctionnalité devient un média du carrousel : la vidéo prime sur l'image,
 // le titre sert de légende, le texte riche et les interactions passent dessous.
-function toCarouselItem(item: FeatureItem): CarouselItem {
+function toCarouselItem(item: FeatureItem, frame: number): CarouselItem {
   return {
     _key: item._key,
     mediaType: item.videoFileUrl ? "video" : "image",
     imageUrl: item.imageUrl,
     imageRef: item.imageRef,
     imageAlt: item.imageAlt ?? item.title,
-    imageWidth: FRAME,
+    imageWidth: frame,
     imageHeight: 1,
     imageHotspot: item.imageHotspot,
     imageCrop: item.imageCrop,
@@ -49,10 +52,7 @@ function toCarouselItem(item: FeatureItem): CarouselItem {
       />
     ) : undefined,
     shortcuts: item.shortcuts,
-    fit:
-      item.imageWidth && item.imageHeight && item.imageWidth / item.imageHeight > 2
-        ? "contain"
-        : "cover",
+    fit: ratioOf(item) > WIDE ? "contain" : "cover",
   };
 }
 
@@ -66,5 +66,7 @@ export function FeaturesBlock({ block }: { block: BlockFeatures }) {
     (i) => i.videoFileUrl || i.imageRef || i.imageUrl,
   );
   if (items.length === 0) return null;
-  return <MediaCarousel items={items.map(toCarouselItem)} />;
+  const ordinary = items.map(ratioOf).filter((r) => r <= WIDE);
+  const frame = ordinary.length ? Math.max(...ordinary) : 16 / 9;
+  return <MediaCarousel items={items.map((i) => toCarouselItem(i, frame))} />;
 }
