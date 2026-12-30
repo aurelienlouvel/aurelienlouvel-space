@@ -47,14 +47,11 @@ function NavLink({
   path,
   label,
   isActive,
-  seed,
 }: {
   /** Chemin sans préfixe de langue. */
   path: string;
   label: string;
   isActive: boolean;
-  /** Tirage des pixels, propre à chaque onglet. */
-  seed: number;
 }) {
   const locale = useLocale();
   const [hovered, setHovered] = useState(false);
@@ -80,7 +77,7 @@ function NavLink({
           transition={NAV_PILL_TRANSITION}
         />
       )}
-      <PillPixels visible={isActive || hovered} seed={seed} />
+      <PillPixels visible={isActive || hovered} />
       <span className="relative z-10 inline-grid text-center">
         <span
           aria-hidden="true"
@@ -223,13 +220,12 @@ export function ActionBar() {
               {sep}
 
               <nav className="flex items-center" aria-label={t.label}>
-                {NAV_LINKS.map(({ path, label }, i) => (
+                {NAV_LINKS.map(({ path, label }) => (
                   <NavLink
                     key={path}
                     path={path}
                     label={t[label]}
                     isActive={pathname.startsWith(path)}
-                    seed={i}
                   />
                 ))}
               </nav>
