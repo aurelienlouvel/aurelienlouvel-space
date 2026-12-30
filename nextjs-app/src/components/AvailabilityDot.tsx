@@ -50,9 +50,9 @@ export function AvailabilityDot({ label }: { label: string }) {
             if (!open) timer.current = setTimeout(() => setOpen(false), T_TOUCH);
           }}
           // `after` : zone de survol et de toucher plus large que le point.
-          className="relative size-2 shrink-0 rounded-full outline-none after:absolute after:-inset-3 focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="relative size-1.5 shrink-0 rounded-full outline-none after:absolute after:-inset-3.5 focus-visible:ring-3 focus-visible:ring-ring/30"
         >
-          <span className="block size-2 animate-slow-blink rounded-full bg-emerald-500 motion-reduce:animate-none" />
+          <span className="block size-1.5 animate-slow-blink rounded-full bg-emerald-500 motion-reduce:animate-none" />
         </TooltipTrigger>
         {/* Penchée vers la droite, autour de la pointe du triangle. */}
         <TooltipContent side="top" sideOffset={10} className="rotate-6">
