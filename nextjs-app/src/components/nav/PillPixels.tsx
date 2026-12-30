@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { daHash } from "@/lib/da";
-import { cn } from "@/lib/utils";
 
 /** Quatre rangées de 0.5rem (écarts compris, 38 px) dans la hauteur d'une pastille. */
 const ROWS = 4;
@@ -147,16 +146,14 @@ function HoverField({ cols, seed }: { cols: number; seed: number }) {
  * - survol des autres : une vague balaie la pastille de gauche à droite (un nouveau tirage à chaque
  *   survol, grâce au `key`) : des pixels s'allument l'un après l'autre, puis s'éteignent.
  *
- * Le nombre de colonnes suit la largeur de la pastille. `--da-pixel` change la couleur de la vague.
+ * Le nombre de colonnes suit la largeur de la pastille.
  */
 export function PillPixels({
   active = false,
   hoverKey,
-  className,
 }: {
   active?: boolean;
   hoverKey: number;
-  className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [cols, setCols] = useState(DEFAULT_COLS);
@@ -176,10 +173,7 @@ export function PillPixels({
     <span
       ref={ref}
       aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]",
-        className,
-      )}
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]"
     >
       {active && <RandomField key={cols} cols={cols} />}
       {!active && hoverKey > 0 && <HoverField key={hoverKey} cols={cols} seed={hoverKey} />}

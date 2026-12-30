@@ -145,7 +145,7 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
     les rendre opaques. La nav, elle, reste **grise** (oré la veut en niveaux
     de gris) : `nav/PillPixels.tsx`, sur tous les onglets, cases de 0.5rem. Onglet actif : des pixels au hasard,
     comme `BuildProgress` ; survol des autres : une vague allume puis éteint les pixels de gauche à droite
-    (en bleu sur « let's chat », `--da-pixel`). Le nombre de colonnes suit la largeur de l'onglet.
+    (pas sur « let's chat » : refusé par oré). Le nombre de colonnes suit la largeur de l'onglet.
     Les réglages `da.navIrid`, `da.navRest` et `navDriftPeriod` du debug n'agissent plus sur elle.
   - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
     colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en

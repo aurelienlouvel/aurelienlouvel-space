@@ -122,8 +122,6 @@ export function ActionBar() {
   // a fresh one. No loop, no reset-on-leave needed. Starts at 0 so nothing
   // renders on first paint (see the `> 0` guard below).
   const [shimmerKey, setShimmerKey] = useState(0);
-  // Même principe pour la vague de pixels de « let's chat ».
-  const [contactKey, setContactKey] = useState(0);
 
   const barRef = useRef<HTMLDivElement>(null);
   const widthMv = useMotionValue<number | string>("auto");
@@ -271,24 +269,18 @@ export function ActionBar() {
 
                   <motion.button
                     onClick={handleCopy}
-                    onMouseEnter={() => setContactKey((k) => k + 1)}
-                    className="relative flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
+                    className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
                     style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
                     whileHover={{ scale: 0.95, rotate: -1.5 }}
                     whileTap={{ scale: 0.87, rotate: -2 }}
                     transition={{ type: "spring", stiffness: 400, damping: 17 }}
                   >
-                    <PillPixels
-                      hoverKey={contactKey}
-                      className="[--da-nav-wave:2.5] [--da-pixel:var(--color-main-500)]"
-                    />
                     <HugeiconsIcon
                       icon={MessageMultiple02Icon}
                       size={15}
                       strokeWidth={2}
-                      className="relative"
                     />
-                    <span className="relative">{t.contact}</span>
+                    {t.contact}
                   </motion.button>
                 </div>
               </div>
