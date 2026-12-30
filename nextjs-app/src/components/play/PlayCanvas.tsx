@@ -64,8 +64,6 @@ import {
   type PagePresenceParams,
   type PagePresenceState,
 } from "./page-presence";
-import { CursorTrail } from "./CursorTrail";
-import { PlayCursor } from "./PlayCursor";
 import { HoverCountDriver, HoverCountPill } from "./PlayHoverCount";
 import { SHADOW_DEFAULTS, type ShadowParams } from "./CardShadow";
 import {
@@ -2715,8 +2713,6 @@ export function PlayCanvas({
           grand arrondi en haut à gauche. Fond dégradé teinté par le média au
           centre de la wheel ; les textes en mix-blend-mode multiply en
           héritent. Sur mobile il devient une feuille basse. */}
-      {active && <PlayCursor debug={debug} runtime={runtime} />}
-      {active && <CursorTrail debug={debug} />}
 
       {selectedArtifactDetail && isDetailVisible && (
         <PanelPixels debug={debug} paletteRef={panelPaletteRef} />
