@@ -77,7 +77,7 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
               key={id}
               className={cn(
                 "h-0.5 w-4 rounded-full transition-colors",
-                id === activeId ? "bg-stone-800" : "bg-stone-200",
+                id === activeId ? "bg-zinc-800" : "bg-zinc-200",
               )}
             />
           ))}
@@ -113,8 +113,8 @@ export function TableOfContents({ entries }: { entries: Entry[] }) {
                     if (target) scrollToElement(target);
                   }}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-stone-50 focus-visible:bg-stone-50",
-                    id === activeId ? "text-stone-900" : "text-stone-500 hover:text-stone-900",
+                    "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-base font-medium outline-none transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50",
+                    id === activeId ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-900",
                   )}
                 >
                   {/* Place gardée sans icône : les titres restent alignés. */}

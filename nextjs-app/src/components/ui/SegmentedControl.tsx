@@ -27,7 +27,7 @@ function SegmentedControl<T extends string>({
       data-slot="segmented-control"
       role="radiogroup"
       aria-label={label}
-      className={cn("relative flex h-10 rounded-xl bg-stone-200/60 p-1", className)}
+      className={cn("relative flex h-10 rounded-xl bg-zinc-200/60 p-1", className)}
     >
       <span
         aria-hidden="true"
@@ -40,7 +40,7 @@ function SegmentedControl<T extends string>({
       {options.map((option) => (
         <label
           key={option.value}
-          className="relative flex flex-1 items-center justify-center rounded-[calc(var(--radius-xl)-0.25rem)] text-base text-stone-500 transition-colors select-none hover:text-stone-800 has-checked:text-stone-800 has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
+          className="relative flex flex-1 items-center justify-center rounded-[calc(var(--radius-xl)-0.25rem)] text-base text-zinc-500 transition-colors select-none hover:text-zinc-800 has-checked:text-zinc-800 has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
         >
           <input
             type="radio"

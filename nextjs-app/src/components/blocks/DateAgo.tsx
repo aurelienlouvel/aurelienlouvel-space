@@ -50,7 +50,7 @@ export function DateAgo({
             exit={{ opacity: 0, height: floating ? "auto" : 0, y: -4 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              "overflow-hidden whitespace-nowrap text-xs font-medium text-stone-400",
+              "overflow-hidden whitespace-nowrap text-xs font-medium text-zinc-400",
               floating &&
                 cn(
                   "pointer-events-none absolute top-full z-20 pt-0.5",

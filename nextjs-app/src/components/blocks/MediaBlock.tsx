@@ -117,7 +117,7 @@ export function MediaCell({
           </MaybeLink>
         ) : null}
         {!hideCaption && item.caption && (
-          <figcaption className="mt-4 text-sm text-stone-600 text-center px-1">
+          <figcaption className="mt-4 text-sm text-zinc-600 text-center px-1">
             {item.caption}
           </figcaption>
         )}
@@ -140,7 +140,7 @@ export function MediaCell({
       </div>
       </MaybeLink>
       {!hideCaption && item.caption && (
-        <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
+        <figcaption className="mt-2 text-sm text-zinc-600 text-center px-1">
           {item.caption}
         </figcaption>
       )}
@@ -178,7 +178,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
           </MaybeLink>
         ) : null}
         {item.caption && (
-          <figcaption className="mt-4 text-sm text-stone-600 text-center px-1">
+          <figcaption className="mt-4 text-sm text-zinc-600 text-center px-1">
             {item.caption}
           </figcaption>
         )}
@@ -201,7 +201,7 @@ function SingleLayout({ item }: { item: MediaItem }) {
       </div>
       </MaybeLink>
       {item.caption && (
-        <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
+        <figcaption className="mt-2 text-sm text-zinc-600 text-center px-1">
           {item.caption}
         </figcaption>
       )}
@@ -313,13 +313,13 @@ function EmbedCell({ item }: { item: MediaItem }) {
           href={item.embedUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex text-sm text-stone-500 underline underline-offset-2"
+          className="inline-flex text-sm text-zinc-500 underline underline-offset-2"
         >
           {provider} ↗
         </a>
       )}
       {item.caption && (
-        <figcaption className="mt-2 text-sm text-stone-600 text-center px-1">
+        <figcaption className="mt-2 text-sm text-zinc-600 text-center px-1">
           {item.caption}
         </figcaption>
       )}

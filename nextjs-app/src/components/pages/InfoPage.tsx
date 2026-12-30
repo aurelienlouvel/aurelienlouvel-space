@@ -403,13 +403,13 @@ export async function InfoPage({ locale }: { locale: Locale }) {
                 <div className="flex items-start justify-between align-items gap-4 mx-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h1 className="text-lg! leading-tight! font-bold tracking-tight whitespace-nowrap text-stone-900">
+                      <h1 className="text-lg! leading-tight! font-bold tracking-tight whitespace-nowrap text-zinc-900">
                         {profile.firstName} {profile.lastName}
                       </h1>
                       <AvailabilityDot label={getMessages(locale).available} />
                     </div>
                     {profile.jobTitle && (
-                      <p className="mt-0.5 text-base text-stone-500">
+                      <p className="mt-0.5 text-base text-zinc-500">
                         {profile.jobTitle}
                       </p>
                     )}
@@ -423,8 +423,8 @@ export async function InfoPage({ locale }: { locale: Locale }) {
                 </div>
 
                 {profile.bio && (
-                  <div className="rounded-3xl bg-stone-50 p-6">
-                    <p className="text-base leading-relaxed text-stone-600">
+                  <div className="rounded-3xl bg-zinc-50 p-6">
+                    <p className="text-base leading-relaxed text-zinc-600">
                       {profile.bio}
                     </p>
                   </div>

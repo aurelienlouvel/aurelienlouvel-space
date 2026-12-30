@@ -204,7 +204,7 @@ export function ResumeDownload() {
               : HOVER_SPRING,
         }}
         style={{ x: "-50%" }}
-        className="absolute bottom-0 left-1/2 overflow-hidden bg-stone-50"
+        className="absolute bottom-0 left-1/2 overflow-hidden bg-zinc-50"
       >
         <motion.button
           ref={trigger}
@@ -222,7 +222,7 @@ export function ResumeDownload() {
           transition={
             open ? timing(DROP) : timing({ ...ENTER_SPRING, delay: 0.06 })
           }
-          className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-base text-stone-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
+          className="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap text-base text-zinc-800 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset"
         >
           <DownloadIcon />
           {t.info.resume}
