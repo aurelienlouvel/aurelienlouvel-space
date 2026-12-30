@@ -14,11 +14,9 @@ import { useActionBar } from "@/contexts/ActionBarContext";
 import { buildImageUrl } from "@/lib/sanity-image";
 import { playMediaUrl } from "@/lib/sanity-utils";
 import { readAlpha, type AlphaMap } from "./alpha-map";
-import { CursorTrail } from "./CursorTrail";
 import { copiesFor, PLAY_TUNING, PlayEngine, type PlayPoint } from "./play-engine";
 import { focusFrame } from "./play-frame";
 import type { PlayScene } from "./play-scene";
-import { PlayCursor } from "./PlayCursor";
 import { PlayLoader } from "./PlayLoader";
 import { PlayPanel } from "./PlayPanel";
 import { PlaySticker, type StickerMedia } from "./PlaySticker";
@@ -192,7 +190,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
     return clearProject;
   }, [open, active, setProject, clearProject]);
 
-  const isHovering = useCallback(() => engineRef.current?.hovering ?? false, []);
   const onOpen = useCallback((el: HTMLElement) => engineRef.current?.openElement(el), []);
   const onFocus = useCallback((el: HTMLElement) => engineRef.current?.revealElement(el), []);
   const frame = useMemo(() => focusFrame(vw, vh), [vw, vh]);
@@ -237,9 +234,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
           />
         )}
       </AnimatePresence>
-
-      {active && <PlayCursor isHovering={isHovering} />}
-      {active && <CursorTrail />}
     </div>
   );
 }

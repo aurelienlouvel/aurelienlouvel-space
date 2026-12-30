@@ -153,9 +153,6 @@ export function copiesFor(viewport: number, tile: number, largest: number): numb
 }
 
 export class PlayEngine {
-  /** Lu par le curseur : le pointeur est-il sur un PNG ? */
-  hovering = false;
-
   private refs: PlayEngineRefs;
   private events: PlayEngineEvents;
   private stickers: Sticker[] = [];
@@ -670,7 +667,6 @@ export class PlayEngine {
         this.shine(next);
       }
     }
-    this.hovering = next !== null && !f;
 
     for (const s of this.stickers) {
       const goal = s === next && !f ? 1 : 0;

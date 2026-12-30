@@ -13,8 +13,9 @@ const SPRING = {
   damping: 26,
 } as const;
 
-// Au survol, la carte se redresse et grossit à peine : au-delà, l'effet fait cartoon.
-const HOVER_SCALE = 1.1;
+// Au survol, la carte se redresse et grossit un peu. À 1.6 l'effet faisait cartoon, à 1.1 il se
+// voyait à peine.
+const HOVER_SCALE = 1.32;
 
 // Deterministic rotation from Sanity _key — same value across all pages/reloads
 function seededRotation(key: string): number {
@@ -90,7 +91,7 @@ export function MatesBlock({ mates, size = "md" }: { mates: Mate[]; size?: keyof
             <AnimatePresence>
               {isHovered && (
                 <motion.div
-                  className="pointer-events-none absolute top-full left-1/2 mt-3 flex -translate-x-1/2 flex-col items-center gap-1.5"
+                  className="pointer-events-none absolute top-full left-1/2 mt-4 flex -translate-x-1/2 flex-col items-center gap-1.5"
                   style={{ transformOrigin: "50% calc(0% - 32px)" }}
                   initial={{
                     opacity: 0,

@@ -1,146 +1,161 @@
-import { daHash, daIrid } from "@/lib/da";
+"use client";
+
+import { useEffect, useRef } from "react";
+import { daHash } from "@/lib/da";
 
 /**
- * Colonnes du champ qui défile (pastille active) et de celui de la vague de survol : cinq
- * colonnes de 0.5rem (écarts compris, 50 px) couvrent les 52 px de la pastille.
+ * Cinq colonnes et quatre rangées de 0.5rem (écarts compris, 48 × 38 px) : des pixels
+ * entiers dans les 52 × 44 px de la pastille.
  */
-const COLS = 12;
-const HOVER_COLS = 5;
-/** Lignes : à 0.5rem par pixel, quatre rangées tiennent dans les 44 px de la pastille. */
+const COLS = 5;
 const ROWS = 4;
 /** L'écart entre deux pixels (rem) ; leur côté vient de `--da-cell` (0.5rem par défaut). */
 const GAP = 0.125;
-/** De combien (en tours de la palette) la teinte change d'une rangée à la suivante. */
-const ROW_SHIFT = 0.07;
+/** Arrondi des pixels au hasard : celui de `BuildProgress`. */
+const RADIUS = "30%";
 
-/**
- * `a` : la force de base du pixel (0..1), l'opacité qu'aurait un gris neutre ; `hue` : son
- * reflet irisé, que `--da-nav-irid` mêle ou non au gris.
- */
-type Cell = { id: number; col: number; row: number; x: number; a: number; hue: string };
+const GRID = {
+  gridTemplateColumns: `repeat(${COLS}, var(--da-cell, 0.5rem))`,
+  gridTemplateRows: `repeat(${ROWS}, var(--da-cell, 0.5rem))`,
+  gap: `${GAP}rem`,
+} as const;
 
-type FieldOptions = {
-  cols: number;
-  /** Change le tirage (chaque survol a le sien). */
-  seed: number;
-  /** Part des cases qui portent un pixel ; les autres restent blanches. */
-  share: number;
-  /** Bornes de la force d'un pixel. */
-  min: number;
-  max: number;
-  /** Tours de palette d'un bord à l'autre du champ (un entier : deux copies se raccordent). */
-  span: number;
-  /** Où le champ commence dans la palette (en tours). */
-  offset: number;
+/** Les quatre coins restent blancs : la forme n'est pas un rectangle et suit l'arrondi. */
+const isCorner = (i: number) =>
+  (i % COLS === 0 || i % COLS === COLS - 1) && (i < COLS || i >= COLS * (ROWS - 1));
+
+/** Une vie de pixel, en secondes : allumage, tenue, extinction, puis repos avant la suivante. */
+type Life = { start: number; hold: number; rest: number; strength: number; twinkle: number };
+const FADE_IN = 0.3;
+const FADE_OUT = 0.6;
+
+const newLife = (start: number): Life => ({
+  start,
+  hold: 0.5 + Math.random() * 1.6,
+  rest: 0.2 + Math.random() * 1.8,
+  // Les mêmes forces que `BuildProgress` : de 7 à 23 % d'opacité.
+  strength: 0.07 + Math.random() * 0.16,
+  twinkle: Math.random() * Math.PI * 2,
+});
+
+const smooth = (x: number) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
 };
 
 /**
- * Les pixels d'un champ : un tirage par case, une part porte un pixel, les autres ne
- * sont pas rendues (la pastille est blanche). Seule leur force (`min` → `max`) change de
- * l'un à l'autre ; leur reflet suit la colonne et la rangée, dans la palette de la vague
- * de survol des cartes : côte à côte, deux pixels ont des teintes voisines.
+ * Des pixels gris qui s'allument au hasard, tiennent en scintillant puis s'éteignent, chacun à
+ * son rythme : la matière de `BuildProgress` (la barre de /play en production), sans la
+ * progression. Une boucle requestAnimationFrame écrit l'opacité et l'échelle d'une case
+ * seulement quand elles changent. Avec prefers-reduced-motion, un tirage figé.
  */
-function fieldCells({ cols, seed, share, min, max, span, offset }: FieldOptions): Cell[] {
-  const cells: Cell[] = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < cols; c++) {
-      const id = r * cols + c;
-      if (daHash(id * 7.3 + seed * 31.7) >= share) continue;
-      cells.push({
-        id,
-        col: c + 1,
-        row: r + 1,
-        x: Math.round((c / (cols - 1)) * 1000) / 1000,
-        a: Math.round((min + daHash(id * 5.1 + seed * 3.3) * (max - min)) * 1000) / 1000,
-        // `c / cols` (et non `c / (cols - 1)`) : la dernière colonne ne reprend pas la teinte
-        // de la première, qui est déjà celle de la colonne qui la suit dans la copie voisine.
-        hue: daIrid((c / cols) * span + r * ROW_SHIFT + offset),
-      });
+function RandomField() {
+  const cellsRef = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    const cells = cellsRef.current;
+    const opacity = new Float32Array(COLS * ROWS).fill(-1);
+    const write = (i: number, o: number, lit: number) => {
+      const el = cells[i];
+      if (!el || Math.abs(opacity[i] - o) <= 0.003) return;
+      opacity[i] = o;
+      el.style.opacity = o.toFixed(3);
+      el.style.transform = `scale(${(0.7 + 0.3 * lit).toFixed(3)})`;
+    };
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (let i = 0; i < COLS * ROWS; i++) {
+        if (!isCorner(i) && Math.random() < 0.55) write(i, newLife(0).strength, 1);
+      }
+      return;
     }
-  }
-  return cells;
-}
 
-/**
- * Au repos : la moitié des cases, de 3 à 8,5 % de force de base (le gris neutre y ferait
- * un voile à peine visible ; l'irisation y ajoute un gain, voir `daIridGain`). Un tour de
- * palette sur les douze colonnes : le champ se raccorde à sa copie et, en défilant, la
- * teinte glisse lentement à travers la pastille.
- */
-const IDLE_CELLS = fieldCells({ cols: COLS, seed: 0, share: 0.5, min: 0.03, max: 0.085, span: 1, offset: 0 });
+    const t0 = performance.now();
+    // La moitié des cases s'allume dès l'arrivée, les autres un peu plus tard.
+    const lives = Array.from({ length: COLS * ROWS }, () =>
+      newLife(Math.random() < 0.5 ? Math.random() * 0.4 : 0.6 + Math.random() * 1.6),
+    );
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = (now - t0) / 1000;
+      for (let i = 0; i < COLS * ROWS; i++) {
+        if (isCorner(i)) continue;
+        let life = lives[i];
+        const end = FADE_IN + life.hold + FADE_OUT;
+        // Vie finie (ou onglet resté en arrière-plan) : un nouveau tirage repart de maintenant.
+        if (t - life.start > end + life.rest) life = lives[i] = newLife(t);
+        const age = t - life.start;
+        const lit = smooth(age / FADE_IN) * (1 - smooth((age - FADE_IN - life.hold) / FADE_OUT));
+        const flicker = 0.5 + 0.5 * Math.sin(t * 2.4 + life.twinkle);
+        write(i, lit * life.strength * (0.7 + 0.3 * flicker), lit);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
-function Field({ className, cols, cells }: { className: string; cols: number; cells: Cell[] }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`${className} grid h-full content-center`}
-      style={{
-        // Largeur d'un pas × colonnes (écart final compris) : deux copies côte à côte
-        // se raccordent exactement, c'est ce qui rend le défilement sans couture.
-        width: `calc(${cols} * (var(--da-cell, 0.5rem) + ${GAP}rem))`,
-        gridTemplateColumns: `repeat(${cols}, var(--da-cell, 0.5rem))`,
-        gridTemplateRows: `repeat(${ROWS}, var(--da-cell, 0.5rem))`,
-        gap: `${GAP}rem`,
-      }}
-    >
-      {cells.map((c) => (
+    <span className="absolute inset-0 grid place-content-center" style={GRID}>
+      {Array.from({ length: COLS * ROWS }, (_, i) => (
         <span
-          key={c.id}
-          className="da-cell"
-          style={{
-            gridColumn: c.col,
-            gridRow: c.row,
-            ["--x" as string]: c.x,
-            ["--a" as string]: c.a,
-            ["--c" as string]: c.hue,
+          key={i}
+          ref={(el) => {
+            cellsRef.current[i] = el;
           }}
+          className="da-cell"
+          style={{ opacity: 0, transform: "scale(0.7)", borderRadius: RADIUS }}
         />
       ))}
     </span>
   );
 }
 
+/** Part des cases que la vague de survol allume, et bornes de leur opacité. */
+const HOVER_SHARE = 0.6;
+const HOVER_MIN = 0.065;
+const HOVER_MAX = 0.145;
+
+/** Les pixels de la vague de survol : un tirage par survol (`seed`). */
+function HoverField({ seed }: { seed: number }) {
+  return (
+    <span className="da-field-hover absolute inset-0 grid place-content-center" style={GRID}>
+      {Array.from({ length: COLS * ROWS }, (_, i) => {
+        if (isCorner(i) || daHash(i * 7.3 + seed * 31.7) >= HOVER_SHARE) return null;
+        const col = i % COLS;
+        const a = HOVER_MIN + daHash(i * 5.1 + seed * 3.3) * (HOVER_MAX - HOVER_MIN);
+        return (
+          <span
+            key={i}
+            className="da-cell"
+            style={{
+              gridColumn: col + 1,
+              gridRow: Math.floor(i / COLS) + 1,
+              ["--x" as string]: col / (COLS - 1),
+              ["--a" as string]: Math.round(a * 1000) / 1000,
+            }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 /**
- * Le fond de la pastille « play » : un champ de carrés à peine opaques, dans les reflets
- * irisés de la vague de survol des cartes (ramenés au gris neutre par `--da-nav-irid`
- * à 0) ; les autres cases sont blanches. La pastille reste légère.
+ * Le fond de la pastille « play », en pixels gris (oré la veut en niveaux de gris) :
  *
- * - /play actif : le champ défile lentement vers la droite, en continu et sans
- *   vague (deux copies côte à côte, bords fondus) — chill ;
- * - survol : une vague balaie la pastille de gauche à droite (un nouveau tirage et une
- *   nouvelle teinte de départ à chaque survol, grâce au `key`) : des pixels un peu plus
- *   soutenus s'allument l'un après l'autre, puis s'éteignent. Le loader de /play joue le
- *   même effet sur toute la page.
+ * - /play actif : des pixels au hasard, comme la barre « build in progress » (`RandomField`) ;
+ * - survol, sur les autres pages : une vague balaie la pastille de gauche à droite (un nouveau tirage à chaque
+ *   survol, grâce au `key`) : des pixels s'allument l'un après l'autre, puis s'éteignent.
  */
 export function PlayPillPixels({ active, hoverKey }: { active: boolean; hoverKey: number }) {
   return (
     <span
       aria-hidden="true"
-      className="da-pill pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]"
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]"
     >
-      {active && (
-        <span className="da-drift absolute inset-y-0 left-0 flex w-max">
-          <Field className="da-field" cols={COLS} cells={IDLE_CELLS} />
-          <Field className="da-field" cols={COLS} cells={IDLE_CELLS} />
-        </span>
-      )}
-      {hoverKey > 0 && (
-        <span key={hoverKey} className="da-hover absolute inset-0 block">
-          <Field
-            className="da-field-hover"
-            cols={HOVER_COLS}
-            cells={fieldCells({
-              cols: HOVER_COLS,
-              seed: hoverKey,
-              share: 0.6,
-              min: 0.065,
-              max: 0.145,
-              span: 0.6,
-              offset: daHash(hoverKey * 13.7),
-            })}
-          />
-        </span>
-      )}
+      {active && <RandomField />}
+      {!active && hoverKey > 0 && <HoverField key={hoverKey} seed={hoverKey} />}
     </span>
   );
 }

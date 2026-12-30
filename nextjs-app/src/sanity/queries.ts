@@ -80,7 +80,7 @@ export const projectDetailQuery = defineQuery(`
     "roles": roles[]->{ _id, name, color, icon },
     "mates": contributors[defined(person)] {
       _key,
-      "person": person->{ _id, firstName, lastName, "avatarUrl": avatar.asset->url + "?w=72&q=80&auto=format", linkedinUrl },
+      "person": person->{ _id, firstName, lastName, "avatarUrl": avatar.asset->url + "?w=96&q=80&auto=format", linkedinUrl },
       "roles": roles[]->{ _id, name, color, icon }
     },
     redirectUrl,
@@ -119,11 +119,15 @@ export type MediaItem = {
   embedScrollable: boolean | null;
   embedScrollFactor: number | null;
   link: string | null;
+  /** Carrousel : texte sous la légende */
+  description?: string | null;
 };
 
 export type BlockMedia = {
   _type: "blockMedia";
   _key: string;
+  /** Carrousel : titre en haut à gauche, en face des flèches */
+  title?: string | null;
   /** "row" : tous les médias sur une ligne, même hauteur. Sinon, mise en page auto. */
   layout?: "auto" | "row" | "carousel" | null;
   items: MediaItem[] | null;

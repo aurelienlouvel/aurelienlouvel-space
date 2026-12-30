@@ -8,7 +8,8 @@ import { ScrollInit } from "@/components/ScrollInit";
 import { BodyTheme } from "@/components/BodyTheme";
 import { AnimatedTitle } from "@/components/AnimatedTitle";
 import { LanguageSwapReveal } from "@/components/layout/LanguageSwapReveal";
-import { DEFAULT_LOCALE } from "@/i18n/locale";
+import { LocaleProvider } from "@/i18n/LocaleContext";
+import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 import { coverScript, restoreScript } from "@/lib/language-swap-boot";
 import { PlaygroundHost, PlayHostProvider } from "@/components/play/PlayHost";
@@ -46,31 +47,40 @@ export const metadata: Metadata = {
 };
 
 /**
- * Le document de tout le site, en anglais : seul un article change de langue
- * (`app/fr/work/[slug]`, qui porte son propre `lang`). Ce changement recharge la page.
- * Les deux scripts en ligne tiennent l'animation entre les deux documents
- * (`language-swap-boot.ts`), d'où l'attribut que React trouve sur `<html>`.
+ * Le document commun à toutes les langues. Chaque langue a son propre layout racine
+ * (`app/(en)`, `app/(fr)`), pour que `<html lang>` soit juste dès le rendu serveur :
+ * passer de l'une à l'autre recharge donc la page. Les deux scripts en ligne tiennent
+ * l'animation entre les deux documents (`language-swap-boot.ts`), d'où l'attribut que
+ * React trouve sur `<html>`.
  */
-export function RootShell({ children }: { children: React.ReactNode }) {
+export function RootShell({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: React.ReactNode;
+}) {
   return (
     <html
-      lang={DEFAULT_LOCALE}
+      lang={locale}
       className={`${neueMontreal.variable} ${geistMono.variable} antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-dvh bg-white text-foreground">
         <script dangerouslySetInnerHTML={{ __html: coverScript() }} />
         <BodyTheme />
-        <AnimatedTitle available={getMessages(DEFAULT_LOCALE).available} />
-        <ActionBarProvider>
-          <PlayHostProvider>
-            <ScrollInit />
-            {children}
-            {/* Le plan de /play : monté une seule fois, gardé en vie entre les pages. */}
-            <PlaygroundHost />
-            <ActionBar />
-          </PlayHostProvider>
-        </ActionBarProvider>
+        <AnimatedTitle available={getMessages(locale).available} />
+        <LocaleProvider locale={locale}>
+          <ActionBarProvider>
+            <PlayHostProvider>
+              <ScrollInit />
+              {children}
+              {/* Le plan de /play : monté une seule fois, gardé en vie entre les pages. */}
+              <PlaygroundHost />
+              <ActionBar />
+            </PlayHostProvider>
+          </ActionBarProvider>
+        </LocaleProvider>
         <LanguageSwapReveal />
         <script dangerouslySetInnerHTML={{ __html: restoreScript() }} />
       </body>

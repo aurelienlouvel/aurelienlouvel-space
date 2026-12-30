@@ -29,9 +29,6 @@ const PlayHostContext = createContext<PlayHostValue | null>(null);
  * /play, puis il reste en mémoire (invisible, boucle arrêtée) quand on navigue
  * ailleurs. Il peut ainsi jouer sa sortie par-dessus la page qui arrive, et revenir
  * sur /play retrouve l'endroit qu'on avait quitté.
- *
- * Fournit aussi `data-play` sur <html>, qui active les curseurs SVG de /play
- * (cf. globals.css) uniquement sur cette partie du site.
  */
 export function PlayHostProvider({ children }: { children: ReactNode }) {
   const pathname = stripLocale(usePathname());
@@ -49,11 +46,6 @@ export function PlayHostProvider({ children }: { children: ReactNode }) {
     }),
     [scene, active],
   );
-
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-play", active);
-    return () => document.documentElement.removeAttribute("data-play");
-  }, [active]);
 
   return <PlayHostContext.Provider value={value}>{children}</PlayHostContext.Provider>;
 }

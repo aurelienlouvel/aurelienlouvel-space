@@ -9,6 +9,7 @@ import { MetaLabel } from "@/components/blocks/MetaLabel";
 import { RoleBlock } from "@/components/blocks/RoleBlock";
 import { Tag } from "@/components/primitives/Tag";
 import { daSpectrumRgb } from "@/lib/da";
+import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { formatMonth } from "@/lib/date-utils";
 import { paletteFromImageUrl, type RGB } from "@/lib/dominant-color";
 import type { Mate, PlayArtifact } from "@/sanity/queries";
@@ -122,8 +123,10 @@ export function PlayPanel({
 
   const { title, tags, roles, description, contributors, startDate, endDate } = artifact;
   const { wide, panel } = frame;
-  const start = startDate ? formatMonth(startDate) : null;
-  const end = endDate ? formatMonth(endDate) : "Present";
+  const locale = useLocale();
+  const t = useMessages().project;
+  const start = startDate ? formatMonth(startDate, locale) : null;
+  const end = endDate ? formatMonth(endDate, locale) : t.present;
 
   return (
     <div
@@ -189,14 +192,14 @@ export function PlayPanel({
                   {contributors && contributors.length > 0 && (
                     <motion.div variants={ITEM} className="relative z-10">
                       <MetaLabel icon={UserMultipleIcon} className="mb-1">
-                        mates
+                        {t.mates}
                       </MetaLabel>
                       <MatesBlock mates={contributors as unknown as Mate[]} size="lg" />
                     </motion.div>
                   )}
                   {start && startDate && (
                     <motion.div variants={ITEM}>
-                      <MetaLabel icon={Calendar02Icon}>timeline</MetaLabel>
+                      <MetaLabel icon={Calendar02Icon}>{t.timeline}</MetaLabel>
                       <DateAgo date={endDate ?? startDate} ongoing={!endDate}>
                         <p className="text-lg font-semibold whitespace-nowrap text-stone-700">
                           {start}

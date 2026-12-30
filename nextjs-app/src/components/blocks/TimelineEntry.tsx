@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -27,14 +26,10 @@ import { refreshScrollLimit } from "@/lib/scroll";
 import { useMessages } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
 
-/** Une section de la timeline : son nom (PostHog) et l'entrée ouverte (une seule à la fois). */
-const SectionContext = createContext<{
-  section: string;
-  openId: string | null;
-  setOpenId: (id: string | null) => void;
-}>({ section: "info", openId: null, setOpenId: () => {} });
+/** Le nom de la section qui contient l'entrée, pour PostHog. */
+const SectionContext = createContext("info");
 
-/** Une section de la timeline (Experience, Education…) : une seule entrée ouverte à la fois. */
+/** Une section de la timeline (Experience, Education…). */
 export function TimelineSection({
   section,
   className,
@@ -44,9 +39,8 @@ export function TimelineSection({
   className?: string;
   children: ReactNode;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <SectionContext.Provider value={{ section, openId, setOpenId }}>
+    <SectionContext.Provider value={section}>
       <div className={className}>{children}</div>
     </SectionContext.Provider>
   );
@@ -271,11 +265,11 @@ function RoleDescription({ value }: { value: unknown[] }) {
  * sous le logo s'allonge avec elles.
  *
  * Un bouton disclosure (`aria-expanded`, `aria-controls`) couvre l'en-tête ;
- * Échap ou un clic hors de l'entrée la referme. Une seule entrée ouverte par
- * section ; sans description ni site, l'entrée ne s'ouvre pas.
+ * Chaque entrée est indépendante : elle ne s'ouvre et ne se ferme qu'à son propre
+ * clic, et plusieurs peuvent rester ouvertes. Sans description ni site, elle ne
+ * s'ouvre pas.
  */
 export function TimelineEntry({
-  id,
   trackTitle,
   org,
   roles,
@@ -286,7 +280,6 @@ export function TimelineEntry({
   logoAside,
   className,
 }: {
-  id: string;
   /** Le titre envoyé à PostHog (`info_entry_expanded`). */
   trackTitle: string;
   org: TimelineCardOrg;
@@ -304,16 +297,13 @@ export function TimelineEntry({
   /** Classes du cadre (marges, espacement). */
   className?: string;
 }) {
-  const { section, openId, setOpenId } = useContext(SectionContext);
-  const open = openId === id;
+  const section = useContext(SectionContext);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
   const tint = useBrandTint(org.logoUrl);
-  // Le fond reste tant que le panneau n'a pas fini de se replier, quel
-  // que soit le chemin de fermeture (ligne, Échap, clic dehors, autre entrée).
+  // Le fond reste tant que le panneau n'a pas fini de se replier.
   const [expanded, setExpanded] = useState(open);
   if (open && !expanded) setExpanded(true);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const described = roles.filter((role) => hasDescription(role.description));
   // Dans un groupe, les descriptions sont sous leur poste, pas dans le panneau du bas.
@@ -326,25 +316,6 @@ export function TimelineEntry({
   ].join(" ");
   const expandable = described.length > 0 || Boolean(org.websiteUrl);
 
-  // Échap et clic hors de l'entrée la referment.
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpenId(null);
-      buttonRef.current?.focus();
-    }
-    function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpenId(null);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open, setOpenId]);
-
   function onClosed() {
     setExpanded(false);
     refreshScrollLimit();
@@ -356,16 +327,15 @@ export function TimelineEntry({
     if (!expandable) return;
     if (window.getSelection()?.toString()) return;
     if (open) {
-      setOpenId(null);
+      setOpen(false);
     } else {
-      setOpenId(id);
+      setOpen(true);
       posthog.capture("info_entry_expanded", { section, title: trackTitle });
     }
   }
 
   return (
     <div
-      ref={rootRef}
       data-open={expanded ? "" : undefined}
       onClick={toggle}
       style={open && tint ? { backgroundColor: tint } : undefined}
@@ -379,7 +349,6 @@ export function TimelineEntry({
     >
       <div className="relative">
         <button
-          ref={buttonRef}
           type="button"
           disabled={!expandable}
           aria-expanded={open}

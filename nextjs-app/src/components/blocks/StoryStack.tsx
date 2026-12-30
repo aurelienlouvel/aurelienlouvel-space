@@ -86,9 +86,9 @@ function CountdownRing({ progress }: { progress: number }) {
   const circumference = 2 * Math.PI * r;
   const offset = circumference * (1 - Math.min(progress, 1));
   return (
-    // Blanc sur les cartes foncées ; foncé sur une pastille blanche quand la carte
-    // porte `data-story-tone="light"` (LocationCard).
-    <div className="pointer-events-none absolute right-2.5 top-2.5 z-30 flex size-7 items-center justify-center rounded-full text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:bg-white/95 group-has-data-[story-tone=light]/story:text-zinc-900 group-has-data-[story-tone=light]/story:shadow-sm group-has-data-[story-tone=light]/story:drop-shadow-none">
+    // Blanc sur les cartes foncées, foncé quand la carte porte
+    // `data-story-tone="light"` (LocationCard).
+    <div className="pointer-events-none absolute right-4 top-4 z-30 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] group-has-data-[story-tone=light]/story:text-zinc-700 group-has-data-[story-tone=light]/story:drop-shadow-none">
       <svg width="16" height="16" viewBox="0 0 16 16" className="-rotate-90">
         <circle
           cx="8"
@@ -200,6 +200,8 @@ export function StoryStack({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
+      // Keys pressed on a control inside the card (music buttons) are its own.
+      if (e.target !== e.currentTarget) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         advance();

@@ -47,7 +47,6 @@ export function TimelineGroup({
 
   return (
     <TimelineEntry
-      id={roles[0]?._id ?? orgName}
       trackTitle={orgName}
       org={{ name: orgName, logoUrl, websiteUrl }}
       roles={cardRoles}
