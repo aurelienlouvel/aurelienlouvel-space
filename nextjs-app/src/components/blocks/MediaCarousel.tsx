@@ -8,6 +8,7 @@ import {
 import type { MediaItem } from "@/sanity/queries";
 import { RoundButton } from "@/components/project/RoundButton";
 import { MediaCell, nativeRatio } from "@/components/blocks/MediaBlock";
+import { useLocale } from "@/i18n/LocaleContext";
 
 const GAP = 16;
 
@@ -27,6 +28,7 @@ export function MediaCarousel({
   /** Titre facultatif, en haut à gauche, en face des flèches */
   title?: string | null;
 }) {
+  const fr = useLocale() === "fr";
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(0); // largeur de la colonne
@@ -95,13 +97,13 @@ export function MediaCarousel({
         <div className="flex shrink-0 gap-2">
           <RoundButton
             icon={ArrowLeft01Icon}
-            aria-label="Média précédent"
+            aria-label={fr ? "Média précédent" : "Previous media"}
             disabled={!canPrev}
             onClick={() => step(-1)}
           />
           <RoundButton
             icon={ArrowRight01Icon}
-            aria-label="Média suivant"
+            aria-label={fr ? "Média suivant" : "Next media"}
             disabled={!canNext}
             onClick={() => step(1)}
           />
