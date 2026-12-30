@@ -41,7 +41,7 @@ import { StoryStack, type StorySlide } from "@/components/blocks/StoryStack";
 import type { BoardGame } from "@/components/blocks/StoryCard";
 import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
-import { ResumeDownload } from "@/components/ResumeDownload";
+import { ResumeDownload } from "@/components/resume/ResumeDownload";
 import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
@@ -394,7 +394,7 @@ export async function InfoPage({ locale }: { locale: Locale }) {
     <ViewTransition default="none">
       <PageShell restore="top">
         <main className="w-full rounded-t-2xl bg-white">
-          <div className="mx-auto max-w-3xl px-6 pt-12 pb-36 sm:px-10 sm:pb-48 sm:pt-20">
+          <div className="mx-auto max-w-3xl px-6 pt-12 pb-48 sm:px-10 sm:pt-20">
             {/* Hero: name + bio + socials  ↔  stories */}
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[3fr_2fr] md:gap-12">
               {/* Left column */}

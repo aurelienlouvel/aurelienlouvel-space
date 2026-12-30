@@ -7,12 +7,12 @@
 ```
 src/
 ├── app/
-│   ├── work/ · play/ · info/       # Les pages, en anglais (+ /play/edit)
-│   ├── fr/work/[slug]/             # Les articles en français, seules pages traduites
+│   ├── (en)/                       # Anglais, sans préfixe : /work, /play, /info (+ /play/edit)
+│   ├── (fr)/fr/                    # Français : /fr/work, /fr/play, /fr/info
 │   └── api/
 ├── i18n/                           # Langues : URL, textes d'interface, traductions du contenu
 ├── components/
-│   ├── pages/                      # Le contenu des pages (celui d'un article sert aux deux langues)
+│   ├── pages/                      # Le contenu des pages, partagé par toutes les langues
 │   ├── ui/                         # shadcn — ne pas éditer manuellement
 │   ├── action-bar.tsx              # Barre de nav flottante (client)
 │   └── project-card.tsx            # Card grille work
@@ -38,27 +38,31 @@ src/
 ## Patterns clés
 
 ### Langues (français / anglais)
-- **Seul un article (page projet) se traduit**, avec son sélecteur ; la home, /info, /play et l'ActionBar restent en
-  anglais, quelle que soit la langue du navigateur (choix d'oré, 28/12/2026). `/fr/work/[slug]` est la seule route
-  française ; `/fr`, `/fr/work`, `/fr/info` et `/fr/play` redirigent vers l'anglais (`next.config.ts`).
-- La page elle-même est dans `components/pages/` et reçoit `locale`. Le layout français pose le `LocaleProvider` et
-  l'attribut `lang` ; en dehors, `useLocale()` vaut `en`.
+- Une route de `app/(en)` ou `app/(fr)/fr` ne contient que son enveloppe (metadata, `revalidate`, la langue) ;
+  la page elle-même est dans `components/pages/` et reçoit `locale`. Toute nouvelle page a donc deux enveloppes.
+- Chaque langue a son layout racine (`<html lang>` juste au rendu serveur, `RootShell` pour le reste) : changer
+  de langue recharge la page.
 - Au changement de langue, les textes passent en skeleton, qu'un reflet traverse le temps du
   chargement, puis reviennent traduits (`lib/language-swap.ts`, et `language-swap-boot.ts` pour les scripts en
   ligne qui redessinent le skeleton avant React).
-  L'endroit de lecture est gardé. Sans animation avec `prefers-reduced-motion`. Un écran de
+  L'endroit de lecture est gardé. Sans animation : `/play` et `prefers-reduced-motion`. Un écran de
   chargement porte `data-loading`, pour que l'animation attende le vrai contenu. Un élément qui entre en
   animation au chargement porte `data-animated-item` et saute son entrée si `isLanguageSwapping()`, sinon
   la page traduite se vide avant de réapparaître.
+- Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
+  `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
+- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
+  compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
+  clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
-  chaque texte anglais exact à sa traduction. **Un texte d'article modifié dans Sanity repasse en anglais sur /fr** tant que
+  chaque texte anglais exact à sa traduction. **Un texte modifié dans Sanity repasse en anglais sur /fr** tant que
   sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
   rang dans le bloc (voir `i18n/content.ts`).
 - Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
   « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
-- Comparer un chemin : `stripLocale(usePathname())`.
+- Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
 
 ### Thumbnail Sanity
 Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
@@ -80,8 +84,6 @@ Le cleanup (retour en mode nav) se fait automatiquement au unmount.
 partage `useCloseProject` avec la flèche de l'ActionBar), le lien à copier (`CopyLinkButton`), la table des matières (`TableOfContents`, un trait par
 section titrée, avec les icônes des sections rendues côté serveur, absente sous deux titres et en mobile) et le temps de lecture (`ReadingTime`). Ancres, entrées et
 calcul du temps (200 mots par minute + 10 s par média) sont dans `src/lib/sections.ts`.
-La langue y est repliée derrière une icône (`nav/LanguageMenu`), fixe en bas à droite, qui ouvre une carte
-au clic. C'est le seul sélecteur de langue du site : les autres pages n'en ont pas (choix d'oré).
 
 ### Fetches Sanity typés
 ```ts
@@ -89,16 +91,26 @@ const projects = await client.fetch<ProjectListItem[]>(projectsListQuery);
 const project  = await client.fetch<ProjectDetail | null>(projectDetailQuery, { slug });
 ```
 
-### CV en PDF
-- `/aurelien-louvel-resume-en.pdf` (bouton de /info) est une route, pas un fichier de `public/` : elle génère le CV
-  avec `@react-pdf/renderer` depuis le contenu Sanity de /info, sans les stories (`revalidate` = 60).
-  `lib/resume/data.ts` choisit le contenu, `ResumeDocument.tsx` la mise en page A4 (1 page aujourd'hui, la suite
-  passe sur une 2ᵉ), `render.tsx` charge polices, logos et photo (`portrait.png`).
+### CV en PDF et en Word
+- Le bouton de /info (`components/resume/ResumeDownload.tsx`) se transforme sur place en petite carte : aperçu de
+  160 px, format, langue, téléchargement. C'est un seul conteneur gris qui grandit (ressort de la barre d'action) :
+  le libellé tombe, le contenu de la carte arrive en scale. Pas de modale : la page ne bouge pas, un clic en dehors la retransforme en
+  bouton. L'aperçu suit le format et la langue (`ResumePreview.tsx` : `pdfjs-dist` et `docx-preview`). Les quatre
+  fichiers sont dessinés d'avance, quand le bouton approche de l'écran, chacun sur son calque : changer de choix ne
+  charge rien, le nouveau calque arrive en fondu, du flou au net.
+  Après chaque choix, une fausse génération (`GENERATE_MS`) : loader sur l'aperçu flouté, bouton download désactivé.
+- `/aurelien-louvel-resume-en` et `/aurelien-louvel-cv-fr`, en `.pdf` et `.docx` (`lib/resume/path.ts`), sont des
+  routes, pas des fichiers de `public/` : elles génèrent le CV depuis le contenu Sanity de /info, sans les stories
+  (`revalidate` = 60). `lib/resume/data.ts` choisit le contenu, puis `ResumeDocument.tsx` (`@react-pdf/renderer`) et
+  `word.ts` (`docx`) le mettent en page, en A4 sur 1 page aujourd'hui. Un changement de mise en page se fait dans les deux.
 - Une section ajoutée à /info s'ajoute aussi dans `data.ts`. Ville, langues et skills ne sont pas dans Sanity : ils
   sont en haut de `data.ts`.
-- Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces.
+- Descriptions sans listes dans le schéma : un paragraphe dont chaque ligne commence par « • » devient une liste à puces
+  (`rich-text.ts`).
 - Le PDF ne lit ni la police variable, ni WebP, ni SVG : graisses fixes dans `lib/resume/fonts/`, logos demandés à
-  Sanity en PNG. Tout autre fichier lu sur le disque doit être listé dans `outputFileTracingIncludes`.
+  Sanity en PNG. Le Word est en Arial, présente partout, et prend les logos des réseaux dans `lib/resume/socials/`
+  (PNG de `lib/social-logos.ts`). `portrait.png` a ses coins arrondis dans l'image. Tout autre fichier lu sur le
+  disque doit être listé dans `outputFileTracingIncludes`.
 
 ### /play — DA « Pixels » et scène persistante
 - DA commune (loader, nav, side panel, curseur, éclats) : `src/lib/da.ts` — des carrés unis et rien d'autre :

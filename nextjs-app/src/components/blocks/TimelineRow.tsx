@@ -88,7 +88,6 @@ export function TimelineRow({
 
   return (
     <TimelineEntry
-      id={id}
       trackTitle={orgName ? `${orgName} · ${title}` : title}
       org={{ name: orgName ?? title, logoUrl, websiteUrl }}
       roles={[
@@ -164,7 +163,6 @@ export function SideProjectRow({
 }) {
   return (
     <TimelineEntry
-      id={id}
       trackTitle={title}
       org={{ name: title, logoUrl }}
       roles={[{ id, startDate: null, endDate: null, description }]}
