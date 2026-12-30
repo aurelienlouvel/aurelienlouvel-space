@@ -16,7 +16,13 @@ export function BlockRenderer({ block }: { block: Block }) {
       );
     case "blockMedia":
       return (
-        <div className="py-4 px-4 sm:px-0">
+        <div
+          className={
+            block.layout === "carousel"
+              ? "py-4 px-4 sm:px-6 min-[67rem]:px-0"
+              : "py-4 px-4 sm:px-0"
+          }
+        >
           <MediaBlock block={block} />
         </div>
       );
