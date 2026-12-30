@@ -578,16 +578,18 @@ html[data-language-swap="show"] body [data-swap-text] {
   transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
-/* Pixels des onglets de la barre d'action (PillPixels) et de BuildProgress : des carrés de
-   --da-cell de côté, dont l'opacité est écrite en JS. Au survol d'un onglet, une vague balaie le
-   champ de gauche à droite (--x décale chaque pixel) : chacun s'allume à sa force (--a), puis
-   s'éteint. */
-@keyframes da-cell-wave {
-  0% { opacity: 0; transform: scale(0.4); }
-  30% { opacity: var(--lit); transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.7); }
+/* Pixels des onglets de la barre d'action (PillPixels) : le champ, en double, avance d'une copie
+   (12rem) vers la droite, en boucle. */
+@keyframes nav-drift {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 
+.nav-drift {
+  animation: nav-drift 7s linear infinite;
+}
+
+/* Une case de BuildProgress : un carré de --da-cell de côté, dont l'opacité est écrite en JS. */
 .da-cell {
   border-radius: var(--da-radius, 16%);
   /* La première déclaration est le repli d'un navigateur sans color-mix : le reflet seul. */
@@ -597,14 +599,6 @@ html[data-language-swap="show"] body [data-swap-text] {
     var(--c, rgb(24 24 27)) calc(var(--da-nav-irid, 0) * 100%),
     rgb(24 24 27)
   );
-}
-
-.da-field-hover .da-cell {
-  background-color: rgb(24 24 27);
-  --lit: min(1, calc(var(--a, 0.1) * var(--da-nav-wave, 1)));
-  opacity: 0;
-  animation: da-cell-wave var(--da-hover-dur, 1.1s) ease-in-out 1 both;
-  animation-delay: calc(var(--x, 0) * var(--da-hover-spread, 0.55s));
 }
 
 /* Panel : une forme tramée de gros carrés dans le coin bas droit. Les cases ne bougent pas :
@@ -631,7 +625,7 @@ html[data-language-swap="show"] body [data-swap-text] {
 
 @media (prefers-reduced-motion: reduce) {
   .ld-cell,
-  .da-field-hover .da-cell,
+  .nav-drift,
   .pg-field {
     animation: none;
   }

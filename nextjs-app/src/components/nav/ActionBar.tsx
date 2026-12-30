@@ -47,25 +47,23 @@ function NavLink({
   path,
   label,
   isActive,
+  seed,
 }: {
   /** Chemin sans préfixe de langue. */
   path: string;
   label: string;
   isActive: boolean;
+  /** Tirage des pixels, propre à chaque onglet. */
+  seed: number;
 }) {
   const locale = useLocale();
   const [hovered, setHovered] = useState(false);
-  // Chaque survol relance la vague de pixels (le compteur sert de key).
-  const [hoverKey, setHoverKey] = useState(0);
   const fontWeight = isActive ? 600 : hovered ? 520 : undefined;
 
   return (
     <Link
       href={localizePath(path, locale)}
-      onMouseEnter={() => {
-        setHovered(true);
-        setHoverKey((k) => k + 1);
-      }}
+      onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
         "relative flex h-11 items-center rounded-[14px] px-3 text-base transition-all",
@@ -82,7 +80,7 @@ function NavLink({
           transition={NAV_PILL_TRANSITION}
         />
       )}
-      <PillPixels active={isActive} hoverKey={hoverKey} />
+      <PillPixels visible={isActive || hovered} seed={seed} />
       <span className="relative z-10 inline-grid text-center">
         <span
           aria-hidden="true"
@@ -225,12 +223,13 @@ export function ActionBar() {
               {sep}
 
               <nav className="flex items-center" aria-label={t.label}>
-                {NAV_LINKS.map(({ path, label }) => (
+                {NAV_LINKS.map(({ path, label }, i) => (
                   <NavLink
                     key={path}
                     path={path}
                     label={t[label]}
                     isActive={pathname.startsWith(path)}
+                    seed={i}
                   />
                 ))}
               </nav>
