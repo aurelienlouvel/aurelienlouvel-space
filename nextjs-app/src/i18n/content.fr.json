@@ -276,5 +276,18 @@
   "Walk into every interview ready": "Arriver prêt à chaque entretien",
   "It highlights what the role asks for, helps you write a cover letter from your experience and fills the form for you.": "Apply surligne ce que le poste demande, t’aide à écrire ta lettre à partir de ton expérience et remplit le formulaire à ta place.",
   "One calm space follows each application, as a board, a table, a timeline or a map, with the next interview date in sight.": "Un seul espace, calme, suit chaque candidature en board, en tableau, en timeline ou sur une carte, avec la date du prochain entretien sous les yeux.",
-  "Prep notes, the people you will meet and the questions to ask, all set beforehand.": "Notes de prep, personnes que tu vas rencontrer et questions à poser : tout est prêt à l’avance."
+  "Prep notes, the people you will meet and the questions to ask, all set beforehand.": "Notes de prep, personnes que tu vas rencontrer et questions à poser : tout est prêt à l’avance.",
+  "Inputs start empty and the first one is focused. Previous values stay in memory.": "Les inputs démarrent vides et le premier a le focus. Les valeurs précédentes restent en mémoire.",
+  "The input list keeps only the variables of this condition, in the order they appear.": "La liste d’inputs ne garde que les variables de la condition, dans leur ordre d’apparition.",
+  "Highlights the traversed path, collapses the rest and keeps only its variables.": "Met en avant le chemin parcouru, replie le reste et ne garde que ses variables.",
+  "Click a variable’s name to open its conditional tree, then move through it with breadcrumbs.": "Un clic sur le nom d’une variable ouvre son arbre conditionnel, qu’on parcourt avec un breadcrumb.",
+  "A tooltip shows the variable’s details as soon as you hover over it.": "Un tooltip montre le détail d’une variable dès qu’on la survole.",
+  "When a variable is used in several places, its last assigned value wins.": "Quand une variable sert à plusieurs endroits, c’est sa dernière valeur qui compte.",
+  "Collapse or expand one input, or all at once. Only for non-intermediate or overridden variables.": "On replie ou déplie un input, ou tous d’un coup. Seulement pour les variables non intermédiaires ou overridées.",
+  "The test result opens and shows the values of the computed intermediate variables.": "Le résultat du test s’ouvre et affiche les valeurs calculées des variables intermédiaires.",
+  "A new filtering system and a list format to find, compare and bulk export documents quickly.": "Un nouveau système de filtres et une vue en liste pour trouver, comparer et exporter les documents en bulk.",
+  "Search documents by name, employee or type, and get back to your recent searches.": "On cherche un document par nom, employé ou type, et on retrouve ses recherches récentes.",
+  "A preview, access permissions and metadata like format, size, date and author, at a glance.": "Un aperçu, les accès et les métadonnées (format, taille, date, auteur), d’un coup d’œil.",
+  "Download, merge into a PDF or delete several documents at once.": "Télécharger, fusionner en PDF ou supprimer plusieurs documents d’un coup.",
+  "The upload flow was updated to handle the new document type.": "Le flow d’upload prend maintenant en compte le nouveau type de document."
 }

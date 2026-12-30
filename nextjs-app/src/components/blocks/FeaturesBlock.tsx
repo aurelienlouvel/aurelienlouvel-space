@@ -16,6 +16,11 @@ const bodyComponents = {
   },
 };
 
+// Tous les visuels d'un bloc partagent le même cadre 4:3 (oré, 30/12 : « des
+// visuels aux tailles identiques ») : les plus hauts sont recadrés en haut et en
+// bas, largeur gardée ; les très larges (plus de 2:1) restent entiers, sur fond gris.
+const FRAME = 4 / 3;
+
 // Une fonctionnalité devient un média du carrousel : la vidéo prime sur l'image,
 // le titre sert de légende, le texte riche et les interactions passent dessous.
 function toCarouselItem(item: FeatureItem): CarouselItem {
@@ -25,8 +30,8 @@ function toCarouselItem(item: FeatureItem): CarouselItem {
     imageUrl: item.imageUrl,
     imageRef: item.imageRef,
     imageAlt: item.imageAlt ?? item.title,
-    imageWidth: item.imageWidth,
-    imageHeight: item.imageHeight,
+    imageWidth: FRAME,
+    imageHeight: 1,
     imageHotspot: item.imageHotspot,
     imageCrop: item.imageCrop,
     videoFileUrl: item.videoFileUrl,
@@ -44,6 +49,10 @@ function toCarouselItem(item: FeatureItem): CarouselItem {
       />
     ) : undefined,
     shortcuts: item.shortcuts,
+    fit:
+      item.imageWidth && item.imageHeight && item.imageWidth / item.imageHeight > 2
+        ? "contain"
+        : "cover",
   };
 }
 

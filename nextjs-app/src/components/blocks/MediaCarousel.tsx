@@ -21,6 +21,8 @@ export type CarouselItem = MediaItem & {
   body?: ReactNode;
   /** Raccourcis ou interactions, ex. « ⌘+Click », « ⌥+L », « Hover » */
   shortcuts?: string[] | null;
+  /** Cadre commun : le visuel y est recadré (cover) ou montré en entier (contain) */
+  fit?: "cover" | "contain";
 };
 
 /** Un raccourci en touches : « ⌘+Click » donne deux touches séparées par un + */
@@ -162,7 +164,7 @@ export function MediaCarousel({
               className="snap-start"
               style={{ width: nativeRatio(item) * h, flexShrink: 0 }}
             >
-              <MediaCell item={item} height={h} hideCaption />
+              <MediaCell item={item} height={h} hideCaption fit={item.fit} />
               {(item.caption || item.description || item.body || item.shortcuts?.length) && (
                 <div className="mt-6 flex max-w-3xl flex-col gap-2 pr-6 text-left tracking-tight">
                   {/* Même échelle que le texte des articles (text-block, 2xl) */}
