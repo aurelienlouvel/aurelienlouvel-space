@@ -78,6 +78,11 @@ import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 const url = fileRefToUrl(project.thumbnailRef);
 ```
 
+Sanity ne connaît pas les dimensions d'un `file` : `lib/thumbnail-placeholders.json` donne, par ref, la taille et la
+couleur majoritaire de chaque visuel de la home, pour que la card soit à sa place et colorée avant le chargement.
+**Après un changement de thumbnail dans Sanity, relancer `node scripts/measure-thumbnails.mjs`** (ffmpeg requis) et
+commiter le JSON. Un visuel non mesuré s'affiche, mais sans place réservée.
+
 ### ActionBar
 
 Deux modes : `"nav"` (par défaut) et `"project"` (page projet).
