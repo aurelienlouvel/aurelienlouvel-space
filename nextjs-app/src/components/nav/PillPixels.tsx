@@ -31,8 +31,8 @@ const newLife = (start: number): Life => ({
   start,
   hold: 0.5 + Math.random() * 1.6,
   rest: 0.2 + Math.random() * 1.8,
-  // De 3 à 11 % d'opacité, la moitié de `BuildProgress` : oré les veut très légers.
-  strength: 0.03 + Math.random() * 0.08,
+  // De 1,5 à 5,5 % d'opacité, le quart de `BuildProgress` : oré les veut à peine visibles.
+  strength: 0.015 + Math.random() * 0.04,
   twinkle: Math.random() * Math.PI * 2,
 });
 
@@ -55,9 +55,9 @@ function RandomField({ cols }: { cols: number }) {
     const opacity = new Float32Array(cols * ROWS).fill(-1);
     const write = (i: number, o: number, lit: number) => {
       const el = cells[i];
-      if (!el || Math.abs(opacity[i] - o) <= 0.003) return;
+      if (!el || Math.abs(opacity[i] - o) <= 0.001) return;
       opacity[i] = o;
-      el.style.opacity = o.toFixed(3);
+      el.style.opacity = o.toFixed(4);
       el.style.transform = `scale(${(0.7 + 0.3 * lit).toFixed(3)})`;
     };
 
@@ -111,8 +111,8 @@ function RandomField({ cols }: { cols: number }) {
 
 /** Part des cases que la vague de survol allume, et bornes de leur opacité. */
 const HOVER_SHARE = 0.6;
-const HOVER_MIN = 0.03;
-const HOVER_MAX = 0.075;
+const HOVER_MIN = 0.015;
+const HOVER_MAX = 0.04;
 
 /** Les pixels de la vague de survol : un tirage par survol (`seed`). */
 function HoverField({ cols, seed }: { cols: number; seed: number }) {
