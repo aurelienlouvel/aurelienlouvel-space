@@ -573,7 +573,7 @@ export const blockTools = defineType({
     defineField({
       name: 'tools',
       title: 'Tools',
-      description: 'Shown as square icons, with the name on hover.',
+      description: 'Shown as stacked square icons, with the name on hover.',
       type: 'array',
       validation: (Rule) => Rule.required().min(1),
       of: [
