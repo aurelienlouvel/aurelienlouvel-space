@@ -292,6 +292,6 @@
   "Shows how a variable is used, for example in how many dependencies it appears.": "Montre comment une variable est utilisée, par exemple dans combien de dépendances.",
   "A tooltip with an overview appears as soon as you hover over a variable’s name.": "Un tooltip avec un overview apparaît dès qu’on hover le nom d’une variable.",
   "still building": "toujours en chantier",
-  "I'm still building Apply, one piece at a time. I design it in Figma and build it with Claude Code: Next.js, Tailwind CSS and shadcn/ui for the web app, Tauri for the Mac app, Supabase for the data and Vercel to put it online.": "Apply est toujours en construction, et j’avance brique par brique. Je le designe dans Figma et je le développe avec Claude Code : Next.js, Tailwind CSS et shadcn/ui pour la web app, Tauri pour l’app Mac, Supabase pour les données et Vercel pour la mise en ligne.",
-  "If you'd like to test it, write to me at <1>hey@aurelienlouvel.space</1>. I'd love to hear what you think.": "Si tu as envie de le tester, écris-moi à <1>hey@aurelienlouvel.space</1>. Ton avis m’intéresse !"
+  "I'm still building Apply, one piece at a time, with these tools.": "Apply est toujours en construction, j’avance brique par brique avec ces outils.",
+  "Want to join the beta? Write to me at <1>hey@get-apply.app</1>, I'd love to have you on board.": "Envie de rejoindre la bêta ? Écris-moi à <1>hey@get-apply.app</1>, je t’embarque avec plaisir."
 }

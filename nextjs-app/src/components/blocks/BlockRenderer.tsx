@@ -5,6 +5,7 @@ import { CardBlock } from "./CardBlock";
 import { QuoteBlock } from "./QuoteBlock";
 import { FeaturesBlock } from "./FeaturesBlock";
 import { CalloutBlock } from "./CalloutBlock";
+import { ToolsBlock } from "./ToolsBlock";
 
 export function BlockRenderer({ block }: { block: Block }) {
   switch (block._type) {
@@ -48,6 +49,12 @@ export function BlockRenderer({ block }: { block: Block }) {
       return (
         <div className="px-4 sm:px-16">
           <CalloutBlock block={block} />
+        </div>
+      );
+    case "blockTools":
+      return (
+        <div className="px-6 sm:px-16">
+          <ToolsBlock block={block} />
         </div>
       );
     default:

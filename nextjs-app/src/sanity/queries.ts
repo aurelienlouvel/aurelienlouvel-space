@@ -56,6 +56,13 @@ const contentBlockFields = `
     description,
     color
   },
+  "tools": tools[] {
+    "_id": _key,
+    "name": coalesce(@->name, name),
+    "logoUrl": coalesce(@->logo.asset->url, logo.asset->url) + "?w=128&q=90&auto=format",
+    "url": coalesce(@->url, url),
+    "referral": @->referral
+  },
   quote,
   author,
   authorRole,
@@ -189,6 +196,12 @@ export type BlockCallout = {
   body: string | null;
 };
 
+export type BlockTools = {
+  _type: "blockTools";
+  _key: string;
+  tools: ToolItem[] | null;
+};
+
 export type BlockIntegration = {
   _type: "blockIntegration";
   _key: string;
@@ -204,6 +217,7 @@ export type Block =
   | BlockFeatures
   | BlockQuote
   | BlockCallout
+  | BlockTools
   | BlockIntegration;
 
 export type ContentSection = {

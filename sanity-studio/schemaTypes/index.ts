@@ -12,6 +12,7 @@ import {
   blockFeatures,
   blockQuote,
   blockCallout,
+  blockTools,
   blockIntegration,
   sectionType,
 } from './sections'
@@ -38,6 +39,7 @@ export const schemaTypes = [
   blockFeatures,
   blockQuote,
   blockCallout,
+  blockTools,
   blockIntegration,
   sectionType,
   // Documents
