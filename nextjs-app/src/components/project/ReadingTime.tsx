@@ -16,7 +16,7 @@ export function ReadingTime({
   const minutes = getReadingMinutes(content);
   if (minutes === null) return null;
   return (
-    <span className="flex items-center gap-1.5 text-base font-medium whitespace-nowrap text-stone-400">
+    <span className="flex items-center gap-1.5 text-base font-medium whitespace-nowrap text-zinc-400">
       <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={2} />
       {getMessages(locale).project.readingTime(minutes)}
     </span>

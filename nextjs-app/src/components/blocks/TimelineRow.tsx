@@ -33,7 +33,7 @@ export function TimelineDates({
         align="right"
         className="hidden shrink-0 sm:inline-flex"
       >
-        <span className="whitespace-nowrap text-sm font-medium text-stone-600">
+        <span className="whitespace-nowrap text-sm font-medium text-zinc-600">
           {label}
         </span>
       </DateAgo>
@@ -46,7 +46,7 @@ export function TimelineDates({
       ongoing={!endDate}
       className="mt-0.5 sm:hidden"
     >
-      <span className="text-sm font-medium text-stone-500">{label}</span>
+      <span className="text-sm font-medium text-zinc-500">{label}</span>
     </DateAgo>
   );
 }
@@ -116,10 +116,10 @@ export function TimelineRow({
         (secondary || startDate) && (
           <div className="flex flex-col">
             {secondary && (
-              <span className="text-base text-stone-500">
+              <span className="text-base text-zinc-500">
                 {secondary}
                 {contractType && (
-                  <span className="text-stone-400"> · {contractType}</span>
+                  <span className="text-zinc-400"> · {contractType}</span>
                 )}
               </span>
             )}

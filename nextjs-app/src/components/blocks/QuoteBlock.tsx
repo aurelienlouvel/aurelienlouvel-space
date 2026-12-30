@@ -3,10 +3,10 @@ import type { BlockQuote } from "@/sanity/queries";
 export function QuoteBlock({ block }: { block: BlockQuote }) {
   return (
     <figure className="flex flex-col gap-5">
-      <div className="text-5xl text-stone-200 font-serif leading-none select-none">
+      <div className="text-5xl text-zinc-200 font-serif leading-none select-none">
         &quot;
       </div>
-      <blockquote className="text-xl font-medium text-stone-800 leading-relaxed -mt-2">
+      <blockquote className="text-xl font-medium text-zinc-800 leading-relaxed -mt-2">
         {block.quote}
       </blockquote>
       {(block.author || block.avatarUrl) && (
@@ -21,12 +21,12 @@ export function QuoteBlock({ block }: { block: BlockQuote }) {
           )}
           <div>
             {block.author && (
-              <p className="text-sm font-semibold text-stone-700">
+              <p className="text-sm font-semibold text-zinc-700">
                 {block.author}
               </p>
             )}
             {block.authorRole && (
-              <p className="text-xs text-stone-400">{block.authorRole}</p>
+              <p className="text-xs text-zinc-400">{block.authorRole}</p>
             )}
           </div>
         </figcaption>

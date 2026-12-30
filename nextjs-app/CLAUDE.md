@@ -33,6 +33,8 @@ src/
 - **Jamais de composant custom si shadcn en a un** — toujours vérifier d'abord
 - Ajouter un composant shadcn : `pnpm dlx shadcn@latest add <component>`
 - Icons : imports nommés depuis `@hugeicons/core-free-icons`
+- Gris : `zinc` partout, comme la barre d'action (fond `zinc-50`, texte `zinc-600`, actif `zinc-950`), jamais `stone`,
+  `gray` ni `neutral`. Seule exception : les fonds volontairement teintés des médias et des story cards.
 - Tailwind : pas de valeurs px en dur, mobile-first, couleurs via CSS variables
 
 ## Patterns clés
@@ -55,6 +57,8 @@ src/
 - Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
   compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
+- En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
+  Il passe au-dessus de l'ActionBar sous `xl`, faute de place à côté.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe

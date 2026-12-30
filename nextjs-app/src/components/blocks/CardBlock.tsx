@@ -120,7 +120,7 @@ export function CardBlock({ block }: { block: BlockCard }) {
       </div>
 
       {block.caption && (
-        <p className="text-sm text-stone-600 text-center">{block.caption}</p>
+        <p className="text-sm text-zinc-600 text-center">{block.caption}</p>
       )}
     </div>
   );
