@@ -126,10 +126,10 @@ const fr: Messages = {
     skills: "Compétences",
     tools: "Outils",
     resume: "télécharger mon cv",
-    resumeTitle: "mon cv",
+    resumeTitle: "mon CV",
     resumeFormat: "format",
     resumeDownload: "télécharger",
-    resumePreview: "Aperçu du cv",
+    resumePreview: "Aperçu du CV",
     newTab: "(s’ouvre dans un nouvel onglet)",
   },
   stories: {
