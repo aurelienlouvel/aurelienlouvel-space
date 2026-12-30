@@ -89,7 +89,7 @@ const fr: Messages = {
   nav: {
     label: "Principale",
     work: "projets",
-    play: "play",
+    play: "labo",
     info: "infos",
     contact: "discutons",
     copied: "e-mail copié ;)",
