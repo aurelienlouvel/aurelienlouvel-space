@@ -125,7 +125,7 @@ const fr: Messages = {
     awards: "Prix",
     skills: "Compétences",
     tools: "Outils",
-    resume: "télécharger mon CV",
+    resume: "télécharger mon cv",
     resumeTitle: "mon CV",
     resumeFormat: "format",
     resumeDownload: "télécharger",
