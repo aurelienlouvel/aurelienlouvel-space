@@ -144,10 +144,10 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
     à opacité égale : `daIridGain` (jusqu'à `DA_IRID_GAIN`, 2) rend à l'opacité ce qu'ils perdent, sans
     les rendre opaques. La nav, elle, reste **grise** (oré la veut en niveaux
     de gris) : `nav/PillPixels.tsx`, sur tous les onglets, cases de 0.875rem,
-    coupées par le cadre de la pastille. Onglet actif : des pixels au hasard,
-    comme `BuildProgress` ; survol des autres : une vague allume puis éteint les pixels de gauche à droite
-    (pas sur « let's chat » : refusé par oré). Le nombre de colonnes suit la largeur de l'onglet.
-    Les réglages `da.navIrid`, `da.navRest` et `navDriftPeriod` du debug n'agissent plus sur elle.
+    coupées par le cadre de la pastille. Onglet actif et survol
+    des autres : des vagues de pixels traversent la pastille de gauche à droite sans arrêt, dans la matière de
+    `BuildProgress` (seuils au hasard, front vif, traîne qui scintille ; une grille qui glisse d'un bloc a été
+    refusée, comme tout effet sur « let's chat »). Les réglages `da.nav*` du debug n'agissent plus sur elle.
   - le loader (`PlayLoader`) : une grille de pixels **gris** sur tout l'écran (oré n'aime pas la version
     colorée : `da.loaderIrid` à 0 par défaut, le réglage reste) qu'une vague large et douce balaie en
     diagonale, en boucle (`ld-wave`, CSS pur : une cloche gaussienne échantillonnée, jouée en linéaire ;
