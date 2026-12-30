@@ -261,6 +261,8 @@ type GitHubCommit = {
   commit: {
     message: string;
   };
+  // Two or more parents = a merge commit
+  parents: { sha: string }[];
 };
 
 type ForecastResult = {
@@ -284,9 +286,10 @@ export async function getLatestCommit(username: string | null) {
     const repo = repos.find((r) => !r.fork) ?? repos[0];
     if (!repo) return null;
 
-    // Latest commit on that repo's default branch
+    // Latest real change on that repo's default branch: merge commits
+    // (« Merge pull request #… ») say nothing about what shipped, so skip them.
     const commitsRes = await fetch(
-      `https://api.github.com/repos/${repo.full_name}/commits?per_page=1`,
+      `https://api.github.com/repos/${repo.full_name}/commits?per_page=30`,
       {
         next: { revalidate: 60 },
         headers: { Accept: "application/vnd.github+json" },
@@ -294,7 +297,7 @@ export async function getLatestCommit(username: string | null) {
     );
     if (!commitsRes.ok) return null;
     const commits: GitHubCommit[] = await commitsRes.json();
-    const latest = commits[0];
+    const latest = commits.find((c) => c.parents.length < 2) ?? commits[0];
     if (!latest) return null;
 
     return {
