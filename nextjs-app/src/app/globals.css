@@ -578,32 +578,14 @@ html[data-language-swap="show"] body [data-swap-text] {
   transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
-/* Pastille « play » de la navigation : un champ de carrés (--da-cell de côté), à peine
-   opaques, plus ou moins transparents d'un pixel à l'autre (--a) ; les cases sans pixel
-   restent blanches. Chaque pixel a son reflet (--c, posé par PlayPillPixels dans la palette
-   de la vague de survol des cartes) que --da-nav-irid mêle au gris neutre : 1 = le reflet,
-   0 = le gris d'avant. Actif : le champ défile doucement vers la droite, sans vague
-   (--da-nav-rest règle sa force). Survol : une vague balaie le champ de gauche à droite
-   (--x décale chaque pixel), allume quelques pixels un peu plus soutenus (--da-nav-wave
-   règle leur force), puis chacun s'éteint. */
-@keyframes da-drift {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-
+/* Pixels des onglets de la barre d'action (PillPixels) et de BuildProgress : des carrés de
+   --da-cell de côté, dont l'opacité est écrite en JS. Au survol d'un onglet, une vague balaie le
+   champ de gauche à droite (--x décale chaque pixel) : chacun s'allume à sa force (--a), puis
+   s'éteint. --da-pixel change la couleur de la vague. */
 @keyframes da-cell-wave {
   0% { opacity: 0; transform: scale(0.4); }
   30% { opacity: var(--lit); transform: scale(1); }
   100% { opacity: 0; transform: scale(0.7); }
-}
-
-.da-pill {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
-}
-
-.da-drift {
-  animation: da-drift var(--da-period, 14s) linear infinite;
 }
 
 .da-cell {
@@ -617,16 +599,8 @@ html[data-language-swap="show"] body [data-swap-text] {
   );
 }
 
-/* Au repos : la force de chaque pixel, de 0.06 à 0.17 d'opacité avec les reflets (de 0.03 à
-   0.085 en gris) : à peine un voile. */
-.da-field .da-cell {
-  opacity: min(1, calc(var(--a, 0.05) * var(--da-nav-rest, 1)));
-}
-
-/* La vague de survol reste en niveaux de gris (choix d'oré) : le gris neutre, sans reflet,
-   donc sans le gain des reflets (--da-nav-wave est la force brute). */
 .da-field-hover .da-cell {
-  background-color: rgb(24 24 27);
+  background-color: var(--da-pixel, rgb(24 24 27));
   --lit: min(1, calc(var(--a, 0.1) * var(--da-nav-wave, 1)));
   opacity: 0;
   animation: da-cell-wave var(--da-hover-dur, 1.1s) ease-in-out 1 both;
@@ -657,7 +631,6 @@ html[data-language-swap="show"] body [data-swap-text] {
 
 @media (prefers-reduced-motion: reduce) {
   .ld-cell,
-  .da-drift,
   .da-field-hover .da-cell,
   .pg-field {
     animation: none;
