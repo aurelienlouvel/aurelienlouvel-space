@@ -47,6 +47,11 @@ de toute feature.
 4. **Promotion `staging` → `production`** une fois validé : merge, et c'est sur `aurelienlouvel.space`.
 5. **`main` rattrape la release** : merge de `staging` dans `main` juste après l'étape 4.
 
+- **Mises en prod groupées** (demande d'oré, 31/12) : le plan gratuit de Vercel accepte 100 déploiements par jour,
+  previews, `development` et `staging` compris ; au-delà, plus rien ne part en ligne. On ne promeut donc pas feature
+  par feature : une feature validée attend dans sa PR, puis le lot est mergé dans `development` d'un seul tenant et
+  promu une fois. Sur une branche, regrouper aussi les commits avant de pousser. `main` n'est pas déployée du tout
+  (`nextjs-app/vercel.json`) : elle a le même contenu que `staging` et aucun domaine.
 - **Une promotion est un merge commit** (`git merge --no-ff`, ou « Create a merge commit » sur GitHub), jamais
   un squash ni un rebase : les branches divergeraient et chaque promotion suivante re-conflicterait. Le flux est
   à sens unique : pas de commit direct sur `main`, `staging` ni `production` (la landing passe par une branche

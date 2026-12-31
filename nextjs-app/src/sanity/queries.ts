@@ -28,7 +28,24 @@ export type ProjectListItem = {
 const contentBlockFields = `
   _type,
   _key,
-  body,
+  "body": select(
+    _type == "blockText" => body[] {
+      ...,
+      "children": children[] {
+        ...,
+        _type == "inlineTools" => {
+          "tools": tools[] {
+            "_id": _key,
+            "name": coalesce(@->name, name),
+            "logoUrl": coalesce(@->logo.asset->url, logo.asset->url) + "?w=96&q=90&auto=format",
+            "url": coalesce(@->url, url),
+            "referral": @->referral
+          }
+        }
+      }
+    },
+    body
+  ),
   layout,
   "items": items[] {
     _key,
@@ -99,6 +116,13 @@ export type BlockText = {
   _type: "blockText";
   _key: string;
   body: unknown[] | null;
+};
+
+/** Des outils au fil d'une phrase, dans le Portable Text d'un blockText. */
+export type InlineToolsValue = {
+  _type: "inlineTools";
+  _key: string;
+  tools: ToolItem[] | null;
 };
 
 export type MediaItem = {
