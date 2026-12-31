@@ -29,6 +29,14 @@ import {
   Clock04Icon,
 } from "@hugeicons/core-free-icons";
 
+/**
+ * Cadrage du header, par projet, quand « aligné en haut » ne va pas : un logo
+ * seul sur un fond uni se place un peu sous le centre (oré, 31/12).
+ */
+const HEADER_POSITION: Record<string, string> = {
+  "imagine-a-distinctive-identity-for-a-natural-honey-brand": "33%",
+};
+
 export async function projectStaticParams() {
   const slugs =
     await client.fetch<Array<{ slug: string }>>(allProjectSlugsQuery);
@@ -121,6 +129,7 @@ export async function ProjectPage({
           url={mediaUrl}
           isVideo={isVideo}
           title={project.title}
+          position={HEADER_POSITION[slug]}
         />
       )}
 
