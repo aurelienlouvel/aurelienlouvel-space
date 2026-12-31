@@ -754,6 +754,15 @@ html[data-language-swap="show"] body [data-swap-text] {
   opacity: 0;
 }
 
+/* Un autre visuel du projet, choisi dans la galerie du panneau, prend la place du principal. */
+.play-slide {
+  position: absolute;
+  display: block;
+}
+.play-sticker[data-slide] > :not(.play-slide) {
+  opacity: 0;
+}
+
 /* Contour très léger des visuels en carte (un PNG détouré n'en a pas) ; il se renforce au survol. */
 .play-outline {
   position: absolute;
@@ -777,7 +786,7 @@ html[data-language-swap="show"] body [data-swap-text] {
 }
 
 /* Autocollant : l'ombre suit la découpe, et reste sous la vague de survol (posée sur l'ensemble). */
-.play-sticker[data-shadow] {
+.play-sticker[data-shadow]:not([data-slide]) {
   filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.2)) drop-shadow(0 14px 18px rgb(0 0 0 / 0.16));
 }
 

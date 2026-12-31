@@ -303,6 +303,17 @@ export const playArtifactsQuery = defineQuery(`
       "videoRef": file.asset._ref,
       "videoUrl": url
     },
+    "gallery": gallery[
+      (_type == "galleryImage" && defined(image.asset)) ||
+      (_type == "galleryVideo" && (defined(file.asset) || defined(url)))
+    ] {
+      _type,
+      "imageRef": image.asset._ref,
+      "imageWidth": image.asset->metadata.dimensions.width,
+      "imageHeight": image.asset->metadata.dimensions.height,
+      "videoRef": file.asset._ref,
+      "videoUrl": url
+    },
     "tags": tags[]-> { _id, name, color, icon },
     "contributors": contributors[] {
       _key,
@@ -322,6 +333,15 @@ export const playArtifactsQuery = defineQuery(`
 
 type PlayLabel = { _id: string; name: string; color: string | null; icon: string | null };
 
+export type PlayMedia = {
+  _type: "galleryImage" | "galleryVideo";
+  imageRef: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  videoRef: string | null;
+  videoUrl: string | null;
+};
+
 export type PlayArtifact = {
   _id: string;
   title: string;
@@ -332,14 +352,9 @@ export type PlayArtifact = {
   /** PNG détouré posé sur /play. */
   playImage?: { ref: string | null; width: number | null; height: number | null } | null;
   /** Premier média exploitable de la galerie, tant qu'il n'y a pas de PNG. */
-  media?: {
-    _type: "galleryImage" | "galleryVideo";
-    imageRef: string | null;
-    imageWidth: number | null;
-    imageHeight: number | null;
-    videoRef: string | null;
-    videoUrl: string | null;
-  } | null;
+  media?: PlayMedia | null;
+  /** Toute la galerie exploitable, pour la navigation du panneau. */
+  gallery?: PlayMedia[] | null;
   tags?: PlayLabel[] | null;
   roles?: PlayLabel[] | null;
   contributors?:

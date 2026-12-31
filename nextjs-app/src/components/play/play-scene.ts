@@ -1,4 +1,4 @@
-import { resolveArtifactMedia, type ResolvedMedia } from "./artifact-media";
+import { resolveArtifactMedia, resolveExtraMedia, type ResolvedMedia } from "./artifact-media";
 import { buildGravityTile, GRAVITY_DEFAULTS } from "./gravity-layout";
 import {
   buildCompositionTile,
@@ -15,6 +15,8 @@ import type { PlayArtifact } from "@/sanity/queries";
 export type PlayScene = {
   artifacts: PlayArtifact[];
   media: ResolvedMedia[];
+  /** Les autres visuels de chaque projet, pour la galerie du panneau. */
+  extras: ResolvedMedia[][];
   points: PlayPoint[];
   tile: { w: number; h: number };
   /** Où regarde la caméra à l'arrivée : l'élément le plus proche du centre. */
@@ -67,6 +69,7 @@ export function buildPlayScene(
   return {
     artifacts,
     media,
+    extras: artifacts.map(resolveExtraMedia),
     points,
     tile: { w: tile.TILE_W * SPREAD, h: tile.TILE_H * SPREAD },
     start: origin ? { x: origin.x, y: origin.y } : { x: 0, y: 0 },

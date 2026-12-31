@@ -13,6 +13,8 @@ import { useLocale, useMessages } from "@/i18n/LocaleContext";
 import { formatMonth } from "@/lib/date-utils";
 import { paletteFromImageUrl, type RGB } from "@/lib/dominant-color";
 import type { Mate, PlayArtifact } from "@/sanity/queries";
+import { PlayGallery } from "./PlayGallery";
+import type { StickerMedia } from "./PlaySticker";
 import { PanelPixels } from "./PanelPixels";
 import type { FocusFrame } from "./play-frame";
 
@@ -50,11 +52,18 @@ export function PlayPanel({
   artifact,
   image,
   frame,
+  slides,
+  slide,
+  onSlide,
 }: {
   artifact: PlayArtifact;
   /** Image dont les pixels du coin prennent les couleurs. */
   image: string | null;
   frame: FocusFrame;
+  /** Tous les visuels du projet, le principal en premier. */
+  slides: StickerMedia[];
+  slide: number;
+  onSlide: (index: number) => void;
 }) {
   const paletteRef = useRef<RGB[]>(FALLBACK);
   useEffect(() => {
@@ -127,6 +136,12 @@ export function PlayPanel({
                 {tags.map((tag) => (
                   <Tag key={tag._id} name={tag.name} color={tag.color} icon={tag.icon} />
                 ))}
+              </motion.div>
+            )}
+
+            {slides.length > 1 && (
+              <motion.div variants={ITEM}>
+                <PlayGallery slides={slides} current={slide} onSelect={onSlide} />
               </motion.div>
             )}
 

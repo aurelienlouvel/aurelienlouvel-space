@@ -1,4 +1,5 @@
 import type { CSSProperties, Ref } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import type { PlayPoint } from "./play-engine";
 import type { PlayFrame } from "./play-objects";
@@ -19,6 +20,9 @@ export type StickerMedia = {
   /** L'objet (iPhone, timbre, télé) dans lequel le média est posé. */
   frame?: PlayFrame;
 };
+
+/** Un autre visuel du projet, montré à la place du principal ; taille en unités du plan. */
+export type StickerSlide = { key: number; media: StickerMedia; w: number; h: number };
 
 /** Place du média dans l'écran de son objet. */
 export function screenStyle({ screen, radius }: PlayFrame, width: number): CSSProperties {
@@ -43,6 +47,7 @@ export function screenStyle({ screen, radius }: PlayFrame, width: number): CSSPr
 export function PlaySticker({
   point,
   media,
+  slide,
   title,
   primary,
   elRef,
@@ -51,6 +56,7 @@ export function PlaySticker({
 }: {
   point: PlayPoint;
   media: StickerMedia;
+  slide: StickerSlide | null;
   title: string;
   /** Un seul exemplaire de chaque élément est annoncé et atteignable au clavier. */
   primary: boolean;
@@ -73,6 +79,7 @@ export function PlaySticker({
         if (e.currentTarget.matches(":focus-visible")) onFocus(e.currentTarget);
       }}
       className="play-sticker"
+      data-slide={slide ? "" : undefined}
       data-shadow={media.shadow ? "" : undefined}
       style={{ left: -point.w / 2, top: -point.h / 2, width: point.w, height: point.h }}
     >
@@ -112,6 +119,37 @@ export function PlaySticker({
           className="absolute inset-0 size-full"
         />
       )}
+      <AnimatePresence>{slide && <Slide key={slide.key} slide={slide} point={point} />}</AnimatePresence>
     </button>
+  );
+}
+
+/** Centré sur l'exemplaire ouvert, à la taille qu'il prendrait s'il était le visuel principal. */
+function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: PlayPoint }) {
+  const fit = { borderRadius: Math.min(CARD_RADIUS, w / 2, h / 2) };
+  return (
+    <motion.span
+      className="play-slide"
+      style={{ left: (point.w - w) / 2, top: (point.h - h) / 2, width: w, height: h }}
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <span aria-hidden="true" className="play-outline" style={fit} />
+      {media.kind === "video" ? (
+        <video src={media.src} autoPlay muted loop playsInline className="relative size-full object-cover" style={fit} />
+      ) : (
+        // La vignette, déjà chargée, tient la place pendant que la version fine arrive.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={media.large || media.src}
+          alt=""
+          draggable={false}
+          className="relative size-full max-w-none object-cover"
+          style={{ ...fit, backgroundImage: `url("${media.src}")`, backgroundSize: "cover" }}
+        />
+      )}
+    </motion.span>
   );
 }

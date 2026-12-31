@@ -116,7 +116,7 @@ export type PlayEngineRefs = {
 };
 
 export type PlayEngineEvents = {
-  onOpen: (artifactIndex: number) => void;
+  onOpen: (artifactIndex: number, key: string) => void;
   /** Le PNG est presque en place : le panneau peut entrer. */
   onReveal: () => void;
   onClose: () => void;
@@ -174,6 +174,8 @@ export class PlayEngine {
   private view = { x: 0, y: 0, zoom: PLAY_TUNING.camera.zoom as number };
 
   private focus: Focus | null = null;
+  /** Taille du visuel montré à la place du principal (galerie du panneau), en unités du plan. */
+  private slide: { w: number; h: number } | null = null;
   private hovered: Sticker | null = null;
   private pointer = { x: 0, y: 0, inside: false };
   private drag: {
@@ -266,6 +268,10 @@ export class PlayEngine {
     for (const s of this.stickers) s.alpha = byArtifact[s.point.artifactIndex] ?? null;
   }
 
+  setSlide(slide: { w: number; h: number } | null) {
+    this.slide = slide;
+  }
+
   /** /play est la page affichée, et ses images sont chargées. */
   setPage(active: boolean, ready: boolean) {
     this.active = active;
@@ -308,7 +314,7 @@ export class PlayEngine {
     sticker.el.dataset.focused = "";
     this.refs.surface.dataset.open = "";
     this.sharpen(sticker);
-    this.events.onOpen(sticker.point.artifactIndex);
+    this.events.onOpen(sticker.point.artifactIndex, sticker.key);
   }
 
   /** Ouvre l'exemplaire rendu par cet élément (clavier, lecteur d'écran). */
@@ -488,7 +494,7 @@ export class PlayEngine {
     const list = f ? [f.sticker] : this.stickers;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
-      const { w, h } = s.point;
+      const { w, h } = (f && this.slide) || s.point;
       let dx = wx - s.x;
       let dy = wy - s.y;
       let rot = s.point.rot;
@@ -501,7 +507,9 @@ export class PlayEngine {
       const a = (-rot * Math.PI) / 180;
       const u = (dx * Math.cos(a) - dy * Math.sin(a)) / w + 0.5;
       const v = (dx * Math.sin(a) + dy * Math.cos(a)) / h + 0.5;
-      if (isSolid(s.alpha, u, v)) return s;
+      if (f && this.slide) {
+        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return s;
+      } else if (isSolid(s.alpha, u, v)) return s;
     }
     return null;
   }

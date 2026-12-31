@@ -16,16 +16,28 @@ import { playMediaUrl } from "@/lib/sanity-utils";
 import { readAlpha, type AlphaMap } from "./alpha-map";
 import { copiesFor, PLAY_TUNING, PlayEngine, type PlayPoint } from "./play-engine";
 import { focusFrame } from "./play-frame";
+import type { ResolvedMedia } from "./artifact-media";
 import type { PlayScene } from "./play-scene";
 import { PlayLoader } from "./PlayLoader";
 import { PlayPanel } from "./PlayPanel";
-import { PlaySticker, type StickerMedia } from "./PlaySticker";
+import { PlaySticker, type StickerMedia, type StickerSlide } from "./PlaySticker";
 
 /** Au-delà, on montre le plan même si une image traîne. */
 const LOAD_TIMEOUT_MS = 6000;
 /** Largeurs demandées au CDN : sur le plan (écran retina compris), puis PNG ouvert. */
 const REST_WIDTHS = [480, 640, 960, 1280, 1600];
 const LARGE_WIDTH = 1800;
+/** Vignettes de la galerie du panneau. */
+const THUMB_WIDTH = 480;
+
+function stickerMedia(m: ResolvedMedia, width: number): StickerMedia {
+  const { cutout, rounded, shadow, frame } = m;
+  if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, rounded, shadow, frame };
+  if (m.src) return { kind: "image", src: m.src, large: "", cutout, rounded, shadow, frame };
+  const url = (w: number) =>
+    m.ref ? playMediaUrl(buildImageUrl(m.ref, null, null, null, { width: w })) : "";
+  return { kind: "image", src: url(width), large: url(LARGE_WIDTH), cutout };
+}
 
 const subscribeResize = (onChange: () => void) => {
   window.addEventListener("resize", onChange);
@@ -98,14 +110,9 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
     const widest = artifacts.map(() => 0);
     for (const p of points) widest[p.artifactIndex] = Math.max(widest[p.artifactIndex], p.w);
     return scene.media.map((m, i) => {
-      const { cutout, rounded, shadow, frame } = m;
-      if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, rounded, shadow, frame };
-      if (m.src) return { kind: "image", src: m.src, large: "", cutout, rounded, shadow, frame };
       const need = widest[i] * PLAY_TUNING.camera.zoom * 2;
       const width = REST_WIDTHS.find((w) => w >= need) ?? REST_WIDTHS[REST_WIDTHS.length - 1];
-      const url = (w: number) =>
-        m.ref ? playMediaUrl(buildImageUrl(m.ref, null, null, null, { width: w })) : "";
-      return { kind: "image", src: url(width), large: url(LARGE_WIDTH), cutout };
+      return stickerMedia(m, width);
     });
   }, [artifacts, points, scene.media]);
 
@@ -132,6 +139,9 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   const elements = useRef(new Map<string, HTMLElement>());
 
   const [selected, setSelected] = useState<number | null>(null);
+  const [openKey, setOpenKey] = useState("");
+  /** Visuel montré à gauche : 0 = le principal, puis ceux de la galerie. */
+  const [slide, setSlide] = useState(0);
   const [revealed, setRevealed] = useState(false);
   // `shown` suit `active` à l'arrivée et retombe une fois la sortie de page jouée.
   const [shown, setShown] = useState(active);
@@ -147,13 +157,16 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
       { surface, world },
       scene.dots,
       {
-        onOpen: (index) => {
+        onOpen: (index, key) => {
           setSelected(index);
+          setOpenKey(key);
+          setSlide(0);
           setRevealed(false);
         },
         onReveal: () => setRevealed(true),
         onClose: () => {
           setSelected(null);
+          setSlide(0);
           setRevealed(false);
         },
         onHidden: () => setShown(false),
@@ -196,6 +209,30 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   const onFocus = useCallback((el: HTMLElement) => engineRef.current?.revealElement(el), []);
   const frame = useMemo(() => focusFrame(vw, vh), [vw, vh]);
 
+  // Galerie du projet ouvert : le visuel principal, puis les autres.
+  const slides = useMemo(
+    () =>
+      selected === null
+        ? []
+        : [media[selected], ...scene.extras[selected].map((m) => stickerMedia(m, THUMB_WIDTH))],
+    [selected, media, scene.extras],
+  );
+  // Le visuel choisi remplit la même zone que le principal, dont le zoom ne bouge pas.
+  const shownSlide = useMemo<StickerSlide | null>(() => {
+    const point = stickers.find((s) => s.key === openKey)?.point;
+    if (selected === null || slide === 0 || !point) return null;
+    const { w: bw, h: bh } = frame.media;
+    const { ratio } = scene.extras[selected][slide - 1];
+    const w = Math.min(bw, bh * ratio) / Math.min(bw / point.w, bh / point.h);
+    return { key: slide, media: slides[slide], w, h: w / ratio };
+  }, [selected, slide, openKey, stickers, frame, scene.extras, slides]);
+  useLayoutEffect(() => {
+    engineRef.current?.setSlide(shownSlide);
+  }, [shownSlide]);
+  useEffect(() => {
+    for (const m of slides.slice(1)) if (m.large) new Image().src = m.large;
+  }, [slides]);
+
   return (
     <div
       ref={surfaceRef}
@@ -212,6 +249,7 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
             key={key}
             point={point}
             media={media[point.artifactIndex]}
+            slide={key === openKey ? shownSlide : null}
             title={artifacts[point.artifactIndex].title}
             primary={copyX === 0 && copyY === 0}
             onOpen={onOpen}
@@ -231,6 +269,9 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
             artifact={open}
             image={media[selected].kind === "image" ? media[selected].src : (media[selected].frame?.src ?? null)}
             frame={frame}
+            slides={slides}
+            slide={slide}
+            onSlide={setSlide}
           />
         )}
       </AnimatePresence>

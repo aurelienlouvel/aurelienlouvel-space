@@ -151,6 +151,10 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - Un seul média par projet (`resolveArtifactMedia`), dans cet ordre : le PNG du champ Sanity
   `artifact.playImage`, sinon l'objet choisi dans `play-objects.ts`, sinon le premier média de la galerie, en
   carte à coins arrondis.
+- `PlayGallery.tsx` : dans le panneau, entre les tags et les infos, les vignettes du projet et deux flèches (clavier
+  aussi), dès qu'il a deux visuels. Le choix remplace le visuel de gauche (`.play-slide`, posé dans l'exemplaire ouvert,
+  sans toucher au zoom). La liste vient de la galerie Sanity (`resolveExtraMedia`) : son premier média est sauté quand
+  le visuel principal en est tiré, sauf `keepFirst` dans `play-objects.ts`.
 - `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
   (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
   (Strava, Unlock), timbre (Sourire dérobé), écran cathodique seul, sans meuble (Le Grand Crack, Période

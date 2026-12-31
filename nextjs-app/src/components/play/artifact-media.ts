@@ -1,13 +1,14 @@
 /**
  * Le visuel d'un artifact sur /play : son PNG détouré (`playImage`) quand il en a un,
  * sinon l'objet choisi pour lui (`play-objects.ts`), sinon le premier média de sa galerie,
- * montré en carte à coins arrondis. Toujours un seul média par projet.
+ * montré en carte à coins arrondis. Un seul média par projet sur le plan ;
+ * les autres (`resolveExtraMedia`) se parcourent dans le panneau une fois le projet ouvert.
  * Sans React, donc utilisable par la page, le moteur et l'éditeur.
  */
 
 import { fileRefToUrl } from "@/lib/sanity-utils";
 import { DEFAULT_THUMBNAIL_RATIO, thumbnailRatio } from "@/lib/thumbnail-ratios";
-import type { PlayArtifact } from "@/sanity/queries";
+import type { PlayArtifact, PlayMedia } from "@/sanity/queries";
 import { playObject, type PlayFrame } from "./play-objects";
 
 type Look = {
@@ -50,6 +51,11 @@ export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): R
       ? { kind: "video", url: object.src, ...look }
       : { kind: "image", ref: "", src: object.src, ...look };
   }
+  return galleryMedia(media);
+}
+
+/** Un média de la galerie Sanity, montré en carte. */
+function galleryMedia(media: PlayMedia | null | undefined): ResolvedMedia {
   // Le ratio d'une vidéo n'est pas connu de Sanity : `thumbnailRatio` a les valeurs mesurées.
   if (media?._type === "galleryVideo") {
     const url = fileRefToUrl(media.videoRef) ?? media.videoUrl ?? "";
@@ -61,4 +67,14 @@ export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): R
     ratio: imageRatio(media?.imageWidth ?? null, media?.imageHeight ?? null),
     cutout: false,
   };
+}
+
+/**
+ * Les autres visuels du projet, parcourus depuis le panneau. Le premier média de la galerie n'y
+ * est pas quand le visuel principal en est déjà tiré.
+ */
+export function resolveExtraMedia({ _id, playImage, gallery }: PlayArtifact): ResolvedMedia[] {
+  const all = gallery ?? [];
+  const keepFirst = playImage?.ref ? true : (playObject(_id)?.keepFirst ?? false);
+  return (keepFirst ? all : all.slice(1)).map(galleryMedia);
 }

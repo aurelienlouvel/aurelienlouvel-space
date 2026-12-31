@@ -32,6 +32,8 @@ export type PlayObject = {
   rounded?: boolean;
   /** Taille par rapport au gabarit commun : un objet en hauteur y paraîtrait trop petit. */
   scale: number;
+  /** Le premier média de la galerie Sanity vaut aussi le coup : il reste dans la galerie du panneau. */
+  keepFirst?: boolean;
 };
 
 /** Le média passe un peu sous le cadre : aucun liseré de fond entre les deux. */
@@ -79,6 +81,7 @@ const OBJECTS: Record<string, PlayObject> = {
     src: "/play/strava.webp",
     frame: IPHONE,
     scale: 1.15,
+    keepFirst: true,
   },
   // UNLOCK! App Redesign
   "fb30ddda-5138-48c2-8936-3e6d9c4b1d7a": {
