@@ -54,8 +54,8 @@ src/
   la page traduite se vide avant de réapparaître.
 - Une URL sans préfixe s'ouvre dans la langue choisie (cookie `locale`), sinon celle du navigateur : `/` dans
   `app/(en)/page.tsx`, les autres pages dans `src/proxy.ts`. Une URL qui a son préfixe le garde.
-- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, une icône grise (survol
-  compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
+- Un seul sélecteur, le même sur toutes les pages : `nav/LanguageMenu`, un bouton à contour fin (globe, langue
+  en toutes lettres, chevron) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
   Les deux sont tout en bas, plus bas que l'ActionBar : à 8 px du bord, 12 px dès `xl`.
