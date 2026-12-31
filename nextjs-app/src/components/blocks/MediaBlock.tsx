@@ -74,8 +74,11 @@ export function MediaCell({
   item,
   height,
   hideCaption = false,
+  fit = "cover",
 }: {
   item: MediaItem;
+  /** contain : le visuel entier dans le cadre, sur fond gris clair (visuels très larges) */
+  fit?: "cover" | "contain";
   /** Hauteur explicite en px pour les layouts 2/3 items */
   height?: number;
   /** Le carrousel affiche sa propre légende, alignée à gauche */
@@ -129,12 +132,12 @@ export function MediaCell({
   return (
     <figure>
       <MaybeLink href={item.link}>
-      <div className="overflow-hidden rounded-2xl" style={containerStyle}>
+      <div className={`overflow-hidden rounded-2xl ${fit === "contain" ? "bg-zinc-50" : ""}`} style={containerStyle}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={item.imageRef ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 1600 }) : (item.imageUrl ?? "")}
           alt={item.imageAlt ?? ""}
-          className="w-full h-full object-cover block"
+          className={`w-full h-full block ${fit === "contain" ? "object-contain" : "object-cover"}`}
           style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
         />
       </div>

@@ -6,6 +6,10 @@ import { QuoteBlock } from "./QuoteBlock";
 import { FeaturesBlock } from "./FeaturesBlock";
 import { CalloutBlock } from "./CalloutBlock";
 
+// Carrousels : calés sur la colonne de texte (oré, 31/12), avec plus d'air
+// au-dessus quand ils suivent un autre bloc.
+const CAROUSEL_CLASS = "px-6 sm:px-16 pt-8 sm:pt-12 pb-4 first:pt-4";
+
 export function BlockRenderer({ block }: { block: Block }) {
   switch (block._type) {
     case "blockText":
@@ -19,7 +23,7 @@ export function BlockRenderer({ block }: { block: Block }) {
         <div
           className={
             block.layout === "carousel"
-              ? "py-4 px-4 sm:px-6 min-[67rem]:px-0"
+              ? CAROUSEL_CLASS
               : "py-4 px-4 sm:px-0"
           }
         >
@@ -34,7 +38,7 @@ export function BlockRenderer({ block }: { block: Block }) {
       );
     case "blockFeatures":
       return (
-        <div className="py-4 px-4 sm:px-16">
+        <div className={CAROUSEL_CLASS}>
           <FeaturesBlock block={block} />
         </div>
       );

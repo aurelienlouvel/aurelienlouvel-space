@@ -40,7 +40,28 @@ function getDomain(href: string): string {
   }
 }
 
-export function RichLink({ href, blank, children }: RichLinkProps) {
+const LINK_CLASS = cn(
+  "inline whitespace-nowrap rounded-lg px-1.5 leading-[inherit]",
+  "box-decoration-clone [box-decoration-break:clone]",
+  "no-underline text-current hover:bg-zinc-50 transition-colors duration-150 group",
+);
+
+const LABEL_CLASS =
+  "underline underline-offset-2 decoration-zinc-300 group-hover:decoration-zinc-600 transition-colors duration-150";
+
+export function RichLink(props: RichLinkProps) {
+  // Une adresse e-mail n'a ni favicon ni page à prévisualiser.
+  if (props.href.startsWith("mailto:")) {
+    return (
+      <a href={props.href} className={cn(LINK_CLASS, "-mx-1.5")}>
+        <span className={LABEL_CLASS}>{props.children}</span>
+      </a>
+    );
+  }
+  return <PreviewLink {...props} />;
+}
+
+function PreviewLink({ href, blank, children }: RichLinkProps) {
   const faviconUrl = getFaviconUrl(href);
   const domain = getDomain(href);
 
@@ -80,11 +101,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
         delay={250}
         closeDelay={100}
         onPointerEnter={prefetch}
-        className={cn(
-          "inline whitespace-nowrap rounded-lg px-1.5 leading-[inherit]",
-          "box-decoration-clone [box-decoration-break:clone]",
-          "no-underline text-current hover:bg-zinc-50 transition-colors duration-150 group",
-        )}
+        className={LINK_CLASS}
       >
         {faviconUrl && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -100,7 +117,7 @@ export function RichLink({ href, blank, children }: RichLinkProps) {
             }}
           />
         )}
-        <span className="underline underline-offset-2 decoration-zinc-300 group-hover:decoration-zinc-600 transition-colors duration-150">
+        <span className={LABEL_CLASS}>
           {children}
         </span>
       </HoverCardTrigger>
