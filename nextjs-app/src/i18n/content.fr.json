@@ -366,17 +366,9 @@
   "Pick a heart for the mood of the day and add a few words. Each day keeps its own color in the diary.": "Choisis un cœur pour l’humeur du jour et ajoute quelques mots. Chaque jour garde sa couleur dans le journal.",
   "Make yourself at home": "Se sentir chez soi",
   "Choose a username and a heart as your profile picture, then find the articles and videos you saved.": "Choisis un pseudo et un cœur en photo de profil, puis retrouve les articles et les vidéos que tu as enregistrés.",
-  "Then we linked the screens into prototypes. Take a quiz in the first one, and tell the diary how you feel in the second.": "Ensuite, on a relié les écrans en prototypes. Fais un quiz dans le premier, et raconte ton humeur au journal dans le second.",
-  "The quiz": "Le quiz",
-  "The diary": "Le journal",
   "We also ran user tests with six people from our target audience.": "On a aussi mené des user tests avec six personnes de notre cible.",
-  "Élodie and I developed henki as a progressive web app, in Vue.": "Avec Élodie, on a développé henki en progressive web app, avec Vue.",
   "I didn't work on this part, but what my teammates made deserves to be seen.": "Je n’ai pas travaillé sur cette partie, mais ce qu’a fait le reste de l’équipe mérite d’être vu.",
   "Breaking the taboo together": "Briser le tabou ensemble",
-  "The identity": "L’identité",
-  "Julianne led the art direction. The logo ends on a smile: two eyes and a grin, all in yellow.": "Julianne a mené la direction artistique. Le logo finit sur un sourire : deux yeux et une bouche, tout en jaune.",
-  "The characters": "Les personnages",
-  "Lucas drew the illustrations, like this heart that changes color with your mood.": "Lucas a dessiné les illustrations, comme ce cœur qui change de couleur selon ton humeur.",
   "The Instagram posts": "Les posts Instagram",
   "Julianne and Lucas mixed testimonies, key figures and a touch of pop culture.": "Julianne et Lucas ont mélangé témoignages, chiffres clés et une touche de pop culture.",
   "The poster": "L’affiche",
@@ -393,5 +385,7 @@
   "Five heart characters, one for each mood: red, purple, blue, green and yellow": "Cinq personnages en forme de cœur, un par humeur : rouge, violet, bleu, vert et jaune",
   "Grid of henki Instagram posts about Covid, women's rights and World Compliment Day": "Grille de posts Instagram henki sur le Covid, les droits des femmes et la Journée mondiale du compliment",
   "henki poster with a yellow heart holding hands with a pink brain, next to seven white characters": "Affiche henki avec un cœur jaune qui tient la main d’un cerveau rose, à côté de sept personnages blancs",
-  "communication": "communication"
+  "communication": "communication",
+  "Julianne led the art direction. Her logo ends on a smile: two eyes and a grin, all in yellow. Lucas drew the illustrations, like these hearts that change color with your mood.": "Julianne a mené la direction artistique. Son logo finit sur un sourire : deux yeux et une bouche, tout en jaune. Lucas a dessiné les illustrations, comme ces cœurs qui changent de couleur selon ton humeur.",
+  "Élodie and I developed henki as a progressive web app, with <1/> Vue.js. We split the work: I took the front end, she took the back end.": "Avec Élodie, on a développé henki en progressive web app, avec <1/> Vue.js. On s’est réparti le travail : le front pour moi, le back pour elle."
 }

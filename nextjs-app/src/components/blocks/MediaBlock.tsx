@@ -212,15 +212,6 @@ function SingleLayout({ item }: { item: MediaItem }) {
   );
 }
 
-/** Proto Figma à manipuler dans la page, hors maquette large à slider. */
-function isPlayableProto(item: MediaItem): boolean {
-  return (
-    item.embedProvider === "figma" &&
-    item.embedScrollable !== true &&
-    !!item.embedUrl?.includes("/proto/")
-  );
-}
-
 // ─── Embed item (Figma, YouTube, Vimeo, etc.) ─────────────────────────────
 function EmbedCell({ item }: { item: MediaItem }) {
   const t = useMessages();
@@ -231,10 +222,6 @@ function EmbedCell({ item }: { item: MediaItem }) {
   // (Figma ajuste donc la maquette à ce viewport, elle s'affiche plus grande) et
   // le slider la translate en CSS pour en révéler les tranches.
   const scrollable = isFigma && item.embedScrollable === true;
-  // Un proto de téléphone est en portrait : cadre en hauteur et mise à l'échelle
-  // sur les deux axes, sinon le bas de l'écran est coupé. Sur tactile, Figma
-  // ignore `scaling` et remplit la largeur : le cadre prend le format de l'écran.
-  const playable = isPlayableProto(item);
   const factor = scrollable
     ? Math.min(Math.max(item.embedScrollFactor ?? 3, 1.5), 10)
     : 1;
@@ -256,8 +243,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
         url: item.embedUrl,
       });
       params.set("hide-ui", "1");
-      if (isProto)
-        params.set("scaling", scrollable ? "scale-down-width" : "scale-down");
+      if (isProto) params.set("scaling", "scale-down-width");
       src = `https://www.figma.com/embed?${params.toString()}`;
       break;
     }
@@ -284,12 +270,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
         <>
           <div
             ref={boxRef}
-            className={cn(
-              "relative overflow-hidden rounded-4xl border border-border",
-              playable
-                ? "h-[min(760px,80svh)] pointer-coarse:mx-auto pointer-coarse:aspect-[375/812] pointer-coarse:h-auto pointer-coarse:max-w-[375px]"
-                : "aspect-video",
-            )}
+            className="relative aspect-video overflow-hidden rounded-4xl border border-border"
           >
             <iframe
               src={src}
@@ -304,7 +285,7 @@ function EmbedCell({ item }: { item: MediaItem }) {
                 // on cadre pile le bord droit de la maquette.
                 width: `${factor * 100}%`,
                 // Les +48px masquent la barre du bas de Figma (inchangé).
-                height: isFigma && !playable ? "calc(100% + 48px)" : "100%",
+                height: isFigma ? "calc(100% + 48px)" : "100%",
                 transform: scrollable
                   ? `translate3d(${-offset}px, 0, 0)`
                   : undefined,
@@ -468,14 +449,7 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
   return (
     <div ref={ref} className="w-full">
       {items.length === 0 ? null : hasEmbeds ? (
-        <div
-          className={cn(
-            "gap-4",
-            items.length === 2 && items.every(isPlayableProto)
-              ? "grid sm:grid-cols-2"
-              : "flex flex-col",
-          )}
-        >
+        <div className="flex flex-col gap-4">
           {items.map((item) =>
             item.mediaType === "embed" ? (
               <EmbedCell key={item._key} item={item} />
