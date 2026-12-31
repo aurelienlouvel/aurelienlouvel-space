@@ -32,6 +32,19 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://aurelienlouvel.space"),
   title: "oré ˖ ࣪⊹) product designer",
   description: "aurélien louvel's internet space",
+  // L'image est donnée en adresse complète : `app/opengraph-image.png` est au-dessus des layouts de langue,
+  // donc Next la résout sans ce `metadataBase` et prend le domaine de production de Vercel (le .com, qui redirige).
+  openGraph: {
+    type: "website",
+    images: [
+      {
+        url: "https://aurelienlouvel.space/opengraph-image.png",
+        width: 2000,
+        height: 1212,
+        alt: "oré, @aurelienlouvel — product designer, paris, france",
+      },
+    ],
+  },
   icons: {
     // Supplementary animated favicon, additive to the file-convention icons
     // (favicon.ico, icon.png, icon.svg) which don't support animation. Must
