@@ -69,6 +69,31 @@ function MaybeLink({
   );
 }
 
+// ─── Vidéo avec le son : elle attend le clic, avec les commandes du navigateur ─
+// L'image de l'item, si elle existe, sert d'affiche avant la lecture.
+function SoundVideo({
+  item,
+  style,
+}: {
+  item: MediaItem;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <video
+      src={item.videoFileUrl ?? undefined}
+      poster={
+        item.imageUrl ? `${item.imageUrl}?w=1920&q=80&auto=format` : undefined
+      }
+      controls
+      playsInline
+      preload="metadata"
+      aria-label={item.caption ?? undefined}
+      className="aspect-video w-full rounded-2xl bg-black object-contain"
+      style={style}
+    />
+  );
+}
+
 // ─── Rendu d'un item individuel (image ou vidéo) ──────────────────────────────
 export function MediaCell({
   item,
@@ -105,6 +130,8 @@ export function MediaCell({
               loading="lazy"
             />
           </div>
+        ) : item.videoFileUrl && item.videoSound ? (
+          <SoundVideo item={item} style={containerStyle} />
         ) : item.videoFileUrl ? (
           <MaybeLink href={item.link}>
           <video
@@ -167,6 +194,8 @@ function SingleLayout({ item }: { item: MediaItem }) {
               loading="lazy"
             />
           </div>
+        ) : item.videoFileUrl && item.videoSound ? (
+          <SoundVideo item={item} />
         ) : item.videoFileUrl ? (
           <MaybeLink href={item.link}>
           <video

@@ -149,7 +149,10 @@ export const blockMedia = defineType({
               type: 'image',
               options: {hotspot: true},
               fields: [defineField({name: 'alt', title: 'Alt text', type: 'string'})],
-              hidden: ({parent}) => (parent as {mediaType?: string})?.mediaType !== 'image',
+              hidden: ({parent}) => {
+                const p = parent as {mediaType?: string; videoSound?: boolean}
+                return p?.mediaType !== 'image' && !(p?.mediaType === 'video' && p?.videoSound)
+              },
             }),
             defineField({
               name: 'videoFile',
@@ -162,6 +165,15 @@ export const blockMedia = defineType({
               name: 'videoUrl',
               title: 'External URL',
               type: 'url',
+              hidden: ({parent}) => (parent as {mediaType?: string})?.mediaType !== 'video',
+            }),
+            defineField({
+              name: 'videoSound',
+              title: 'Play with sound',
+              description:
+                'Shows a player with controls and sound instead of a silent loop. The image, if any, is the poster.',
+              type: 'boolean',
+              initialValue: false,
               hidden: ({parent}) => (parent as {mediaType?: string})?.mediaType !== 'video',
             }),
             defineField({
