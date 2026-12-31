@@ -9,7 +9,8 @@ import { DEFAULT_LOCALE, type Locale } from "./locale";
  *
  * Un paragraphe de Portable Text est une seule entrée. Ses passages mis en forme
  * (gras, liens…) sont entourés de balises numérotées par leur rang dans le bloc :
- * « Have a peek at <1>applyspace.app</1>. »
+ * « Have a peek at <1>applyspace.app</1>. » Un objet au fil du texte (une pile
+ * d'outils) est une balise vide : « I build it with <1/>. »
  */
 const DICTIONARIES: Partial<Record<Locale, Record<string, string>>> = { fr };
 
@@ -50,7 +51,7 @@ function isTextBlock(value: object): value is TextBlock {
 function blockSource(block: TextBlock): string {
   return block.children
     .map((span, i) =>
-      span.marks?.length ? `<${i}>${span.text ?? ""}</${i}>` : (span.text ?? ""),
+      span._type !== "span" ? `<${i}/>` : span.marks?.length ? `<${i}>${span.text ?? ""}</${i}>` : (span.text ?? ""),
     )
     .join("");
 }
@@ -64,9 +65,14 @@ function translateBlock(block: TextBlock, dictionary: Record<string, string>): T
     if (text) children.push({ _type: "span", _key: `t${children.length}`, text, marks });
   };
   let end = 0;
-  for (const match of target.matchAll(/<(\d+)>([\s\S]*?)<\/\1>/g)) {
+  for (const match of target.matchAll(/<(\d+)>([\s\S]*?)<\/\1>|<(\d+)\/>/g)) {
     push(target.slice(end, match.index), []);
-    push(match[2], block.children[Number(match[1])]?.marks ?? []);
+    if (match[3] !== undefined) {
+      const object = block.children[Number(match[3])];
+      if (object) children.push(object);
+    } else {
+      push(match[2], block.children[Number(match[1])]?.marks ?? []);
+    }
     end = match.index + match[0].length;
   }
   push(target.slice(end), []);

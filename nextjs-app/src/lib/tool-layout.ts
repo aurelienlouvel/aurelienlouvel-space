@@ -6,7 +6,9 @@
  * (au plus `span`, un logo par colonne de grille). Les groupes gardent
  * l'ordre du Studio ; on choisit seulement, pour chacun, sa largeur et sa
  * forme, de façon que chaque ligne de la grille soit pleine (la somme des
- * `span` fait 4) avec le moins de vide possible.
+ * `span` fait 4) avec le moins de vide possible. Un groupe d'un ou deux
+ * outils ne dépasse jamais 2 colonnes (demande d'oré) : seul en fin de
+ * section, il laisse vide la place à sa droite.
  *
  * Le coût d'une mise en page, à minimiser par programmation dynamique :
  * - la hauteur totale (en rangées de logos), pour rester compact ;
@@ -28,9 +30,11 @@ const W_STRETCH = 1; // une case vide sous un cadre étiré
 const W_HOLE = 1; // un logo manquant dans la dernière rangée d'un cadre
 const W_SPARSE = 1.5; // une colonne de grille sans logo, par rangée
 
+const maxSpan = (count: number) => (count <= MIN_SPAN ? MIN_SPAN : MOBILE_TRACKS);
+
 function shapesFor(count: number): Shape[] {
   const shapes: Shape[] = [];
-  for (let span = MIN_SPAN; span <= MOBILE_TRACKS; span++) {
+  for (let span = MIN_SPAN; span <= maxSpan(count); span++) {
     for (let cols = 1; cols <= Math.min(span, count); cols++) {
       shapes.push({ span, cols, rows: Math.ceil(count / cols) });
     }
@@ -58,12 +62,16 @@ function rowOptions(counts: number[], start: number) {
       return;
     }
     if (i >= counts.length) {
-      // Dernière ligne incomplète : le dernier cadre prend la place qui reste.
+      // Dernière ligne incomplète : le dernier cadre prend la place qui reste, si
+      // sa taille le permet.
       if (shapes.length === 0) return;
       const last = shapes[shapes.length - 1];
       const filled = [
         ...shapes.slice(0, -1),
-        { ...last, span: last.span + MOBILE_TRACKS - used },
+        {
+          ...last,
+          span: Math.min(maxSpan(counts[i - 1]), last.span + MOBILE_TRACKS - used),
+        },
       ];
       options.push({ shapes: filled, cost: rowCost(counts.slice(start, i), filled) });
       return;
