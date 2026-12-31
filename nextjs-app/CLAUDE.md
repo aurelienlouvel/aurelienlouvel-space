@@ -58,7 +58,7 @@ src/
   compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
-  Il passe au-dessus de l'ActionBar sous `xl`, faute de place à côté.
+  Sous `xl`, faute de place à côté de l'ActionBar, les deux passent dessous, dans ses 48 px de marge basse.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
