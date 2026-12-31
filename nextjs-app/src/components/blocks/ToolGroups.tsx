@@ -48,7 +48,7 @@ function ToolGrid({
  * En mobile, les cadres se rangent sur une grille de 4 colonnes au lieu de
  * s'enchaîner : `packToolGroups` donne à chacun sa largeur (2 à 4 colonnes)
  * et sa grille de logos pour que chaque ligne soit pleine, sans trou à
- * droite. Le cadre s'étire alors sur sa largeur et ses logos s'y répartissent,
+ * droite (sauf un groupe d'un ou deux outils seul en fin de section). Le cadre s'étire alors sur sa largeur et ses logos s'y répartissent,
  * avec le même espace entre eux qu'aux deux bords.
  */
 export function ToolGroups({
