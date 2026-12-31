@@ -7,7 +7,7 @@
  * immobile (retard nul) donne un zoom de base exact ; le zoom revient au rythme
  * exact où le mouvement s'éteint, sans second délai ni animation de fin.
  *
- * Fonctions pures : la caméra three, elle, reste dans `PlayCanvas`.
+ * Fonctions pures : la caméra, elle, vit dans `play-engine.ts`.
  */
 
 /**
@@ -52,8 +52,8 @@ export function stepDezoom(current: number, target: number, attack: number, delt
 /**
  * Décalage de la caméra (unités monde) qui garde immobile à l'écran le point
  * monde situé sous le pointeur quand le zoom passe de `from` à `to`.
- * `px`, `py` : position du pointeur depuis le centre de l'écran, en px, y vers
- * le haut (comme le monde).
+ * `px`, `py` : position du pointeur depuis le centre de l'écran, en px, dans
+ * le même sens que le monde.
  */
 export function anchorShift(
   px: number,

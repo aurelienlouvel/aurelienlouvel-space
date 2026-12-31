@@ -12,7 +12,7 @@ import { LocaleProvider } from "@/i18n/LocaleContext";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 import { coverScript, restoreScript } from "@/lib/language-swap-boot";
-import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
+import { PlaygroundHost, PlayHostProvider } from "@/components/play/PlayHost";
 
 const neueMontreal = localFont({
   src: "../../app/fonts/PPNeueMontreal-Variable.ttf",
@@ -88,8 +88,8 @@ export function RootShell({
             <PlayHostProvider>
               <ScrollInit />
               {children}
-              {/* Scène 3D de /play : montée une seule fois, gardée en vie entre les pages. */}
-              <PlayCanvasHost />
+              {/* Le plan de /play : monté une seule fois, gardé en vie entre les pages. */}
+              <PlaygroundHost />
               <ActionBar />
             </PlayHostProvider>
           </ActionBarProvider>

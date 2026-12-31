@@ -10,6 +10,7 @@ import {
   type PlayComposition,
   type PlayCompositionItem,
 } from "../play-composition";
+import type { PlayFrame } from "../play-objects";
 import { buildImageUrl } from "@/lib/sanity-image";
 import type { PlayArtifact } from "@/sanity/queries";
 
@@ -21,21 +22,32 @@ export type EditorMedia = {
   src: string;
   thumb: string;
   ratio: number;
+  /** PNG détouré : ni cadre ni coins. */
+  cutout: boolean;
+  rounded?: boolean;
+  /** L'objet dans lequel le média est posé, et sa taille par rapport au gabarit (cf. `play-objects.ts`). */
+  frame?: PlayFrame;
+  scale?: number;
 };
 
 export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
   return artifacts.map((a) => {
     const m = resolveArtifactMedia(a);
+    const { ratio, cutout, rounded, frame, scale } = m;
     if (m.kind === "video") {
-      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio: m.ratio };
+      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio, cutout, rounded, frame, scale };
     }
     return {
       id: a._id,
       title: a.title,
       kind: "image",
-      src: m.ref ? buildImageUrl(m.ref, null, null, null, { width: 1000 }) : "",
-      thumb: m.ref ? buildImageUrl(m.ref, null, null, null, { width: 120 }) : "",
-      ratio: m.ratio,
+      src: m.src ?? (m.ref ? buildImageUrl(m.ref, null, null, null, { width: 1000 }) : ""),
+      thumb: m.src ?? (m.ref ? buildImageUrl(m.ref, null, null, null, { width: 120 }) : ""),
+      ratio,
+      cutout,
+      rounded,
+      frame,
+      scale,
     };
   });
 }
@@ -45,7 +57,8 @@ export type EditorView = { x: number; y: number; zoom: number };
 
 export function itemSize(item: PlayCompositionItem, media: EditorMedia | undefined) {
   const { width, height } = baseSize(media?.ratio ?? 1);
-  return { w: width * item.scale, h: height * item.scale };
+  const k = item.scale * (media?.scale ?? 1);
+  return { w: width * k, h: height * k };
 }
 
 export function newKey(): string {
@@ -114,8 +127,7 @@ export function reorderItem(
 
 /**
  * Le placement automatique actuel, ramené dans un carré : point de départ de
- * l'éditeur pour ne pas tout poser à la main. Chargé à la demande (il tire
- * three avec lui).
+ * l'éditeur pour ne pas tout poser à la main. Chargé à la demande.
  */
 export async function compositionFromAutoLayout(
   media: EditorMedia[],

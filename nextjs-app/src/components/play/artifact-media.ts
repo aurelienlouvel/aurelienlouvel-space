@@ -1,44 +1,80 @@
 /**
- * Résout le média d'un artifact (`PlayArtifact.media`, cf. `queries.ts`) en une
- * forme exploitable par le canvas /play : un ratio, plus soit une ref d'image
- * Sanity soit une URL de vidéo — quel que soit le type Sanity d'origine
- * (`galleryImage` ou `galleryVideo`).
- *
- * Extrait de `PlayCanvas.tsx` plutôt que laissé inline : c'est la seule pièce
- * de logique de ce composant qui ne touche ni three ni React, donc testable et
- * relisible séparément — même choix que `scatter-layout.ts`.
+ * Le visuel d'un artifact sur /play : son PNG détouré (`playImage`) quand il en a un,
+ * sinon l'objet choisi pour lui (`play-objects.ts`), sinon le premier média de sa galerie,
+ * montré en carte à coins arrondis. Un seul média par projet sur le plan ;
+ * les autres (`resolveExtraMedia`) se parcourent dans le panneau une fois le projet ouvert.
+ * Sans React, donc utilisable par la page, le moteur et l'éditeur.
  */
 
 import { fileRefToUrl } from "@/lib/sanity-utils";
 import { DEFAULT_THUMBNAIL_RATIO, thumbnailRatio } from "@/lib/thumbnail-ratios";
-import type { PlayArtifact } from "@/sanity/queries";
+import type { PlayArtifact, PlayMedia } from "@/sanity/queries";
+import { playObject, type PlayFrame } from "./play-objects";
 
-export type ResolvedMedia =
-  | { kind: "image"; ref: string; ratio: number }
-  | { kind: "video"; url: string; ratio: number };
+type Look = {
+  ratio: number;
+  /** Visuel détouré (PNG ou objet) : ni contour ni coins arrondis. */
+  cutout: boolean;
+  /** Sans contour, mais avec les coins arrondis des cartes. */
+  rounded?: boolean;
+  /** Ombre portée qui suit la découpe. */
+  shadow?: boolean;
+  /** L'objet dans lequel le média est posé ; `ratio` est alors celui de l'objet. */
+  frame?: PlayFrame;
+  /** Taille par rapport au gabarit commun (1 par défaut). */
+  scale?: number;
+};
 
-/** Extrait pour que `ArtifactGrid`/`ArtifactPlane` n'aient pas à répéter l'union littérale. */
-export type MediaKind = ResolvedMedia["kind"];
+export type ResolvedMedia = Look &
+  (
+    | { kind: "image"; ref: string; /** Fichier du site, à la place d'une image Sanity. */ src?: string }
+    | { kind: "video"; url: string }
+  );
+
+const imageRatio = (width: number | null, height: number | null) =>
+  width && height ? width / height : DEFAULT_THUMBNAIL_RATIO;
+
+export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): ResolvedMedia {
+  if (playImage?.ref) {
+    return {
+      kind: "image",
+      ref: playImage.ref,
+      ratio: imageRatio(playImage.width, playImage.height),
+      cutout: true,
+    };
+  }
+  const object = playObject(_id);
+  if (object) {
+    const { frame, scale, rounded, shadow } = object;
+    const look = { ratio: frame?.ratio ?? object.ratio ?? DEFAULT_THUMBNAIL_RATIO, cutout: true, rounded, shadow, frame, scale };
+    return object.kind === "video"
+      ? { kind: "video", url: object.src, ...look }
+      : { kind: "image", ref: "", src: object.src, ...look };
+  }
+  return galleryMedia(media);
+}
+
+/** Un média de la galerie Sanity, montré en carte. */
+function galleryMedia(media: PlayMedia | null | undefined): ResolvedMedia {
+  // Le ratio d'une vidéo n'est pas connu de Sanity : `thumbnailRatio` a les valeurs mesurées.
+  if (media?._type === "galleryVideo") {
+    const url = fileRefToUrl(media.videoRef) ?? media.videoUrl ?? "";
+    return { kind: "video", url, ratio: thumbnailRatio(media.videoRef), cutout: false };
+  }
+  return {
+    kind: "image",
+    ref: media?.imageRef ?? "",
+    ratio: imageRatio(media?.imageWidth ?? null, media?.imageHeight ?? null),
+    cutout: false,
+  };
+}
 
 /**
- * `fileRefToUrl` retourne `null` pour une vidéo hébergée en externe (champ
- * `url` du schéma, pas de fichier uploadé) — on retombe alors sur `videoUrl`.
- * Le ratio d'une vidéo, lui, n'est jamais connu de Sanity (les assets de type
- * `file` n'ont pas de `metadata.dimensions`) : `thumbnailRatio` retrouve la
- * valeur mesurée à la main pour `videoRef` (même table que les thumbnails
- * vidéo de `/work`, cf. `thumbnail-ratios.ts`), et ne retombe sur le défaut
- * sitewide que pour une vidéo pas encore mesurée — jamais un ratio inventé
- * pour un artifact qui a, lui, une vraie forme à respecter.
+ * Les autres visuels du projet, parcourus depuis le panneau. Le premier média de la galerie n'y
+ * est pas quand le visuel principal en est déjà tiré.
  */
-export function resolveArtifactMedia(artifact: PlayArtifact): ResolvedMedia {
-  const { media } = artifact;
-  if (media._type === "galleryVideo") {
-    const url = fileRefToUrl(media.videoRef) ?? media.videoUrl ?? "";
-    return { kind: "video", url, ratio: thumbnailRatio(media.videoRef) };
-  }
-  const ratio =
-    media.imageWidth && media.imageHeight
-      ? media.imageWidth / media.imageHeight
-      : DEFAULT_THUMBNAIL_RATIO;
-  return { kind: "image", ref: media.imageRef ?? "", ratio };
+export function resolveExtraMedia({ _id, playImage, gallery }: PlayArtifact): ResolvedMedia[] {
+  const all = gallery ?? [];
+  const keepFirst = playImage?.ref ? true : (playObject(_id)?.keepFirst ?? false);
+  return (keepFirst ? all : all.slice(1)).map(galleryMedia);
 }
