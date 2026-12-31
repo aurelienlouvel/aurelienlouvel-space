@@ -2,22 +2,17 @@
  * Composition de /play posée à la main dans l'éditeur (`/play/edit`) : un
  * grand carré de côté `size`, dans lequel chaque élément (un artifact, autant
  * de fois que voulu) a une position, une échelle et une rotation. Le carré
- * devient la tuile qui se répète à l'infini (cf. tuilage 3×3 d'`ArtifactGrid`).
+ * devient la tuile qui se répète à l'infini (cf. `play-engine.ts`).
  *
  * Stockée dans Sanity (singleton `playComposition`). Sans élément valide,
  * /play retombe sur le placement automatique (`gravity-layout.ts`).
  *
- * Repère : origine au centre du carré, x vers la droite, y vers le HAUT (le
- * repère monde de la scène three). La rotation est en degrés dans le sens des
+ * Repère : origine au centre du carré, x vers la droite, y vers le HAUT (`play-scene.ts`
+ * le retourne pour le CSS). La rotation est en degrés dans le sens des
  * aiguilles d'une montre, comme en CSS : c'est ce que l'éditeur affiche.
  */
 
-import {
-  buildNeighborGraph,
-  containFit,
-  type LayoutPoint,
-  type LayoutTile,
-} from "./layout-types";
+import { containFit, type LayoutPoint, type LayoutTile } from "./layout-types";
 
 export type PlayCompositionItem = {
   _key: string;
@@ -54,7 +49,7 @@ export const COMPOSITION_DEFAULT_SIZE = 3200;
 export const BASE_MAX_WIDTH = 400;
 export const BASE_MAX_HEIGHT = 480;
 
-/** Couleur des points, la même que `BACKGROUND_DEFAULTS.dotColor` (`PlayCanvas`). */
+/** Couleur des points, partagée par l'éditeur et /play (`play-engine.ts`). */
 export const COMPOSITION_DOT_COLOR = "#1b2a4a";
 
 export const COMPOSITION_DOTS_DEFAULTS: PlayCompositionDots = {
@@ -162,24 +157,8 @@ export function buildCompositionTile(
 
   return {
     points,
-    neighbors: buildNeighborGraph(points, size, size, true),
     originIndex,
     TILE_W: size,
     TILE_H: size,
   };
-}
-
-/** Plus grande échelle donnée à chaque artifact : sert à charger des textures assez nettes. */
-export function maxScaleByArtifact(
-  composition: PlayComposition | null | undefined,
-  artifactIds: string[],
-): number[] {
-  const scales = artifactIds.map(() => 1);
-  if (!composition) return scales;
-  const indexById = new Map(artifactIds.map((id, i) => [id, i]));
-  for (const item of composition.items) {
-    const i = indexById.get(item.artifactId);
-    if (i !== undefined) scales[i] = Math.max(scales[i], item.scale);
-  }
-  return scales;
 }
