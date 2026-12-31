@@ -21,8 +21,8 @@ export function Copyright() {
     <p
       // L'année du rendu serveur peut dater d'avant le 1er janvier.
       suppressHydrationWarning
-      // Au-dessus de l'ActionBar tant que l'écran est trop étroit pour les mettre côte à côte.
-      className="pointer-events-none absolute bottom-31 left-5 z-10 flex h-10 max-w-[calc(100%-6rem)] items-center text-xs text-zinc-400 sm:left-10 sm:text-sm xl:bottom-15"
+      // Page défilée jusqu'au bout : tout en bas, plus bas que l'ActionBar (demande d'oré).
+      className="pointer-events-none absolute bottom-2 left-5 z-10 flex h-8 max-w-[calc(100%-6rem)] items-center text-xs text-zinc-400 sm:left-10 sm:text-sm xl:bottom-3 xl:h-10"
     >
       {copyright(new Date().getFullYear())}
     </p>

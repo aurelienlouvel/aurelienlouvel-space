@@ -58,7 +58,7 @@ src/
   compris) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
-  Il passe au-dessus de l'ActionBar sous `xl`, faute de place à côté.
+  Les deux sont tout en bas, plus bas que l'ActionBar : à 8 px du bord, 12 px dès `xl`.
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
@@ -77,6 +77,13 @@ Les thumbnails sont de type `file` (pas `image`). Toujours utiliser :
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
 const url = fileRefToUrl(project.thumbnailRef);
 ```
+
+Sanity ne connaît pas les dimensions d'un `file` : `lib/thumbnail-placeholders.json` donne, par ref, la taille et la
+couleur majoritaire de chaque visuel de la home, pour que la card soit à sa place et colorée avant le chargement.
+`pnpm build` mesure tout seul les visuels
+absents du JSON (`scripts/measure-thumbnails.mjs --missing`), donc à chaque déploiement, sans jamais bloquer le build.
+Un thumbnail changé dans Sanity s'affiche sans place réservée jusqu'au déploiement suivant. Relancer le script sans
+option et commiter le JSON évite de remesurer à chaque build.
 
 ### ActionBar
 

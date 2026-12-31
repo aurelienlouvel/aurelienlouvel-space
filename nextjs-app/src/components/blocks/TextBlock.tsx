@@ -3,11 +3,13 @@
 import { PortableText } from "@portabletext/react";
 import type { BlockText } from "@/sanity/queries";
 import { RichLink } from "@/components/primitives/RichLink";
+import { InlineTools } from "./InlineTools";
 
 type LinkMark = { _type: string; href?: string; blank?: boolean };
 
-/** Rendu partagé du Portable Text du site (liens enrichis). */
+/** Rendu partagé du Portable Text du site (liens enrichis, outils au fil du texte). */
 export const portableComponents = {
+  types: { inlineTools: InlineTools },
   marks: {
     link: ({
       value,

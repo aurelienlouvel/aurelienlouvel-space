@@ -27,17 +27,18 @@ export function LanguageMenu() {
   if (onPlay && mode === "project") return null;
 
   return (
-    // Page défilée jusqu'au bout : à la hauteur de l'ActionBar, ou juste au-dessus en mobile.
+    // Page défilée jusqu'au bout : tout en bas, plus bas que l'ActionBar, comme `Copyright`. Sous `xl`, le cadre monte jusqu'en haut de la barre (112 px) : la
+    // carte, calée sur lui, s'ouvre au-dessus d'elle et non derrière.
     <div
       ref={ref}
-      className="absolute right-5 bottom-31 z-10 sm:right-10 sm:bottom-15"
+      className="pointer-events-none absolute right-5 bottom-2 z-10 flex h-26 items-end *:pointer-events-auto sm:right-10 xl:bottom-3 xl:h-10"
     >
       <Popover>
         <PopoverTrigger
           aria-label={label}
-          className="flex size-10 items-center justify-center rounded-full bg-zinc-50 text-zinc-600 outline-none transition-[scale] hover:scale-95 focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="relative flex size-8 items-center justify-center rounded-full after:absolute after:-inset-1.5 xl:size-10 bg-zinc-50 text-zinc-600 outline-none transition-[scale] hover:scale-95 focus-visible:ring-3 focus-visible:ring-ring/30"
         >
-          <HugeiconsIcon icon={TranslateIcon} size={18} strokeWidth={1.8} />
+          <HugeiconsIcon icon={TranslateIcon} strokeWidth={1.8} className="size-4 xl:size-4.5" />
         </PopoverTrigger>
         <PopoverContent
           container={ref}

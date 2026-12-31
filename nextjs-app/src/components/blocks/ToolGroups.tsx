@@ -22,8 +22,8 @@ function ToolGrid({
         { "--tool-cols": cols, "--tool-cols-m": mobileCols } as CSSProperties
       }
       className={cn(
-        "grid w-fit place-items-center gap-x-3 gap-y-4 sm:gap-x-6 sm:gap-y-5",
-        "grid-cols-[repeat(var(--tool-cols-m),minmax(0,1fr))]",
+        "grid w-full place-items-center justify-evenly gap-y-4 sm:w-fit sm:justify-normal sm:gap-x-6 sm:gap-y-5",
+        "grid-cols-[repeat(var(--tool-cols-m),auto)]",
         "sm:grid-cols-[repeat(var(--tool-cols),minmax(0,1fr))]",
       )}
     >
@@ -48,7 +48,8 @@ function ToolGrid({
  * En mobile, les cadres se rangent sur une grille de 4 colonnes au lieu de
  * s'enchaîner : `packToolGroups` donne à chacun sa largeur (2 à 4 colonnes)
  * et sa grille de logos pour que chaque ligne soit pleine, sans trou à
- * droite. Le cadre s'étire alors sur sa largeur, logos centrés.
+ * droite (sauf un groupe d'un ou deux outils seul en fin de section). Le cadre s'étire alors sur sa largeur et ses logos s'y répartissent,
+ * avec le même espace entre eux qu'aux deux bords.
  */
 export function ToolGroups({
   groups,
@@ -77,7 +78,7 @@ export function ToolGroups({
               key={group._id}
               style={{ "--tool-span": shape.span } as CSSProperties}
               className={cn(
-                "col-span-(--tool-span) flex flex-col items-center justify-between gap-4 rounded-3xl px-4 pt-6 pb-4 sm:px-6",
+                "col-span-(--tool-span) flex flex-col items-center justify-between gap-4 rounded-3xl pt-6 pb-4 sm:px-6",
                 group.color ? `bg-${group.color}-50` : "bg-zinc-50",
               )}
             >
