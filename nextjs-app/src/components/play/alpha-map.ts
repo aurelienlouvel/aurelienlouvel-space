@@ -10,7 +10,11 @@ const GRID = 72;
 /** Alpha (0..255) à partir duquel un point compte comme dessiné. */
 const SOLID = 20;
 
-export function readAlpha(img: HTMLImageElement): AlphaMap | null {
+/** `screen` : l'écran percé d'un cadre, que son média remplit (en parts de l'image). */
+export function readAlpha(
+  img: HTMLImageElement,
+  screen?: { x: number; y: number; w: number; h: number },
+): AlphaMap | null {
   const { naturalWidth: nw, naturalHeight: nh } = img;
   if (!nw || !nh) return null;
   const k = GRID / Math.max(nw, nh);
@@ -23,6 +27,7 @@ export function readAlpha(img: HTMLImageElement): AlphaMap | null {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0, w, h);
+    if (screen) ctx.fillRect(screen.x * w, screen.y * h, screen.w * w, screen.h * h);
     const px = ctx.getImageData(0, 0, w, h).data;
     const data = new Uint8Array(w * h);
     for (let i = 0; i < data.length; i++) data[i] = px[i * 4 + 3];

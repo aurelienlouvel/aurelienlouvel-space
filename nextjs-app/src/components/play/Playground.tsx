@@ -61,16 +61,18 @@ function useAlphaMaps(media: StickerMedia[]) {
       media.map(
         (m, i) =>
           new Promise<void>((resolve) => {
-            if (m.kind === "video" || !m.src) return resolve();
+            // Dans un objet, c'est le cadre qui donne la découpe, écran compris.
+            const shape = m.frame?.src ?? (m.kind === "image" ? m.src : "");
+            if (!shape) return resolve();
             const img = new Image();
             img.onload = () => {
-              found[i] = readAlpha(img);
+              found[i] = readAlpha(img, m.frame?.screen);
               // Arrivée après le délai : la découpe est donnée quand même.
               if (done) setMaps([...found]);
               resolve();
             };
             img.onerror = () => resolve();
-            img.src = m.src;
+            img.src = shape;
           }),
       ),
     ).then(finish);
@@ -96,12 +98,14 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
     const widest = artifacts.map(() => 0);
     for (const p of points) widest[p.artifactIndex] = Math.max(widest[p.artifactIndex], p.w);
     return scene.media.map((m, i) => {
-      if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout: false };
+      const { cutout, frame } = m;
+      if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, frame };
+      if (m.src) return { kind: "image", src: m.src, large: "", cutout, frame };
       const need = widest[i] * PLAY_TUNING.camera.zoom * 2;
       const width = REST_WIDTHS.find((w) => w >= need) ?? REST_WIDTHS[REST_WIDTHS.length - 1];
       const url = (w: number) =>
         m.ref ? playMediaUrl(buildImageUrl(m.ref, null, null, null, { width: w })) : "";
-      return { kind: "image", src: url(width), large: url(LARGE_WIDTH), cutout: m.cutout };
+      return { kind: "image", src: url(width), large: url(LARGE_WIDTH), cutout };
     });
   }, [artifacts, points, scene.media]);
 
@@ -229,7 +233,7 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
           <PlayPanel
             key={open._id}
             artifact={open}
-            image={media[selected].kind === "image" ? media[selected].src : null}
+            image={media[selected].kind === "image" ? media[selected].src : (media[selected].frame?.src ?? null)}
             frame={frame}
           />
         )}

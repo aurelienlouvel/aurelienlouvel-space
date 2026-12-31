@@ -29,9 +29,9 @@ export function focusFrame(vw: number, vh: number): FocusFrame {
     const w = Math.round(Math.min(672, vw * 0.42));
     const panel = { x: vw - w, y: 96, w, h: vh - 96 };
     const room = { w: panel.x - 96, h: vh - BAR_SPACE - 72 };
-    const size = Math.min(vw * 0.32, vh * 0.56);
-    const mw = Math.min(room.w, size);
-    const mh = Math.min(room.h, size);
+    // Un objet en hauteur (iPhone, borne d'arcade) prend plus de place : son écran doit rester lisible.
+    const mw = Math.min(room.w, vw * 0.32, vh * 0.56);
+    const mh = Math.min(room.h, vh * 0.74);
     return {
       wide,
       panel,

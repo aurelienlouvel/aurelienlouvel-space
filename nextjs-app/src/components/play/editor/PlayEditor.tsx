@@ -32,7 +32,7 @@ import {
   type PlayComposition,
   type PlayCompositionItem,
 } from "../play-composition";
-import { CARD_RADIUS } from "../PlaySticker";
+import { CARD_RADIUS, screenStyle } from "../PlaySticker";
 import {
   compositionFromAutoLayout,
   duplicateItem,
@@ -919,6 +919,7 @@ function EditorCard({
   const { w, h } = itemSize(item, media);
   const cutout = media?.cutout ?? false;
   const radius = cutout ? 0 : Math.min(CARD_RADIUS, w / 2, h / 2);
+  const fit = media?.frame ? screenStyle(media.frame, w) : undefined;
   return (
     <div
       className={cn(
@@ -946,11 +947,16 @@ function EditorCard({
           autoPlay={interactive}
           preload={interactive ? "auto" : "metadata"}
           className="pointer-events-none size-full object-cover"
+          style={fit}
         />
       ) : media?.src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={media.src} alt="" draggable={false} className="pointer-events-none size-full object-cover" />
+        <img src={media.src} alt="" draggable={false} className="pointer-events-none size-full object-cover" style={fit} />
       ) : null}
+      {media?.frame && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={media.frame.src} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full" />
+      )}
     </div>
   );
 }

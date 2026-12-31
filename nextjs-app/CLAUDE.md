@@ -148,8 +148,15 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   - `alpha-map.ts` : la découpe du PNG, pour que survol et clic suivent le dessin et non
     son rectangle ;
   - `Playground.tsx`, `PlaySticker.tsx`, `PlayPanel.tsx` : le rendu ; styles `.play-*` dans `globals.css`.
-- Le PNG vient du champ Sanity `artifact.playImage`. Sans lui, le premier média de la galerie s'affiche en
-  carte à coins arrondis (`resolveArtifactMedia`).
+- Un seul média par projet (`resolveArtifactMedia`), dans cet ordre : le PNG du champ Sanity
+  `artifact.playImage`, sinon l'objet choisi dans `play-objects.ts`, sinon le premier média de la galerie, en
+  carte à coins arrondis.
+- `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
+  (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
+  (Strava, Unlock), timbre (Sourire dérobé), borne d'arcade (Le Grand Crack, Période décès). Un objet = un
+  cadre détouré percé d'un écran (`public/play/frame-*.webp`) + un média au format de l'écran
+  (`public/play/`). Les mini vidéos des deux jeux sont montées depuis leur seule image, ce ne sont pas des
+  captures de jeu. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas
@@ -157,7 +164,7 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - Taille des visuels à l'écran : `PLAY_TUNING.camera.zoom` (0.42 ; `zoomPhone`, 0.3, sur
   téléphone). oré les veut petits ; la composition de
   l'éditeur ne change pas avec ce réglage, l'écart des points non plus (`DOTS_ZOOM`).
-- Dispersion : `SPREAD` (`play-scene.ts`, 1.4) écarte les visuels par rapport à ce qui est posé dans
+- Dispersion : `SPREAD` (`play-scene.ts`, 1.3) écarte les visuels par rapport à ce qui est posé dans
   `/play/edit`, sans toucher à la composition enregistrée ni aux tailles.
 - Side panel à droite, collé aux bords droit et bas (feuille basse sur mobile), fond blanc avec un halo aux
   couleurs du PNG ouvert (`panelHalo`). Pas de défilement dans le side panel : un contenu trop long rétrécit pour

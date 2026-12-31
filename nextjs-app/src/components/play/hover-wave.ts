@@ -80,6 +80,8 @@ type Slot = {
   time: WebGLUniformLocation | null;
   host: HTMLElement | null;
   media: Media | null;
+  /** Média posé dans un objet : l'écran et son cadre, recomposés en une seule image. */
+  scene: { ctx: CanvasRenderingContext2D; frame: HTMLImageElement } | null;
   /** Avancement 0..1. */
   t: number;
 };
@@ -128,6 +130,7 @@ function createSlot(): Slot | null {
     time: gl.getUniformLocation(program, "uTime"),
     host: null,
     media: null,
+    scene: null,
     t: 0,
   };
 }
@@ -160,9 +163,11 @@ export class HoverWave {
     canvas.height = Math.max(1, Math.round(h * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
     // Même cadrage que l'image (`object-fit: cover`).
+    const frame = host.querySelector<HTMLImageElement>("img[data-frame]");
+    slot.scene = frame?.naturalWidth ? this.compose(frame, canvas) : null;
     const mw = isVideo ? media.videoWidth : media.naturalWidth;
     const mh = isVideo ? media.videoHeight : media.naturalHeight;
-    const k = w / h / (mw / mh);
+    const k = slot.scene ? 1 : w / h / (mw / mh);
     gl.uniform2f(slot.cover, Math.min(1, k), Math.min(1, 1 / k));
     slot.host = host;
     slot.media = media;
@@ -171,10 +176,10 @@ export class HoverWave {
       this.release(slot);
       return;
     }
-    canvas.style.borderRadius = media.style.borderRadius;
+    canvas.style.borderRadius = slot.scene ? "" : media.style.borderRadius;
     host.append(canvas);
     // Un contour translucide dessiné deux fois s'épaissirait : l'image s'efface sous sa copie.
-    if (!isVideo) media.style.visibility = "hidden";
+    if (!isVideo && !slot.scene) media.style.visibility = "hidden";
   }
 
   step(dt: number) {
@@ -202,11 +207,39 @@ export class HoverWave {
     return slot;
   }
 
+  private compose(frame: HTMLImageElement, { width, height }: HTMLCanvasElement) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    return ctx && { ctx, frame };
+  }
+
+  /** Redessine le média à sa place dans l'écran (`object-fit: cover`), puis le cadre par-dessus. */
+  private paint({ ctx, frame }: NonNullable<Slot["scene"]>, media: Media, host: HTMLElement) {
+    const { width, height } = ctx.canvas;
+    const k = width / host.offsetWidth;
+    const [x, y, w, h] = [media.offsetLeft, media.offsetTop, media.offsetWidth, media.offsetHeight].map((v) => v * k);
+    const video = media instanceof HTMLVideoElement;
+    const mw = video ? media.videoWidth : media.naturalWidth;
+    const mh = video ? media.videoHeight : media.naturalHeight;
+    const s = Math.max(w / mw, h / mh);
+    ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, (parseFloat(media.style.borderRadius) || 0) * k);
+    ctx.clip();
+    ctx.drawImage(media, x + (w - mw * s) / 2, y + (h - mh * s) / 2, mw * s, mh * s);
+    ctx.restore();
+    ctx.drawImage(frame, 0, 0, width, height);
+  }
+
   private upload(slot: Slot): boolean {
-    const { gl, media } = slot;
-    if (!media) return false;
+    const { gl, media, scene, host } = slot;
+    if (!media || !host) return false;
     try {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, media);
+      if (scene) this.paint(scene, media, host);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene?.ctx.canvas ?? media);
       return true;
     } catch {
       return false;
@@ -230,5 +263,6 @@ export class HoverWave {
     slot.canvas.remove();
     slot.host = null;
     slot.media = null;
+    slot.scene = null;
   }
 }

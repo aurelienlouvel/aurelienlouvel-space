@@ -1,6 +1,7 @@
-import type { Ref } from "react";
+import type { CSSProperties, Ref } from "react";
 import { cn } from "@/lib/utils";
 import type { PlayPoint } from "./play-engine";
+import type { PlayFrame } from "./play-objects";
 
 /** Rayon des coins des visuels de galerie (pas des PNG détourés), en unités du plan. */
 export const CARD_RADIUS = 30;
@@ -11,7 +12,22 @@ export type StickerMedia = {
   /** Version plus fine, chargée quand on ouvre le PNG. */
   large: string;
   cutout: boolean;
+  /** L'objet (iPhone, timbre, borne) dans lequel le média est posé. */
+  frame?: PlayFrame;
 };
+
+/** Place du média dans l'écran de son objet. */
+export function screenStyle({ screen, radius }: PlayFrame, width: number): CSSProperties {
+  const pct = (v: number) => `${v * 100}%`;
+  return {
+    position: "absolute",
+    left: pct(screen.x),
+    top: pct(screen.y),
+    width: pct(screen.w),
+    height: pct(screen.h),
+    borderRadius: radius * width,
+  };
+}
 
 /**
  * Un exemplaire d'un PNG sur le plan. Placé et animé par `play-engine.ts` : ce composant
@@ -39,6 +55,8 @@ export function PlaySticker({
   onFocus: (el: HTMLElement) => void;
 }) {
   const radius = media.cutout ? 0 : Math.min(CARD_RADIUS, point.w / 2, point.h / 2);
+  const { frame } = media;
+  const fit = frame ? screenStyle(frame, point.w) : { borderRadius: radius };
   return (
     <button
       ref={elRef}
@@ -64,7 +82,7 @@ export function PlaySticker({
           playsInline
           preload="metadata"
           className="size-full object-cover"
-          style={{ borderRadius: radius }}
+          style={fit}
         />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
@@ -74,8 +92,19 @@ export function PlaySticker({
           alt=""
           draggable={false}
           decoding="async"
-          className={cn("size-full", media.cutout ? "object-contain" : "object-cover")}
-          style={{ borderRadius: radius }}
+          className={cn("size-full", media.cutout && !frame ? "object-contain" : "object-cover")}
+          style={fit}
+        />
+      )}
+      {frame && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={frame.src}
+          data-frame=""
+          alt=""
+          draggable={false}
+          decoding="async"
+          className="absolute inset-0 size-full"
         />
       )}
     </button>

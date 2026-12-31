@@ -7,6 +7,7 @@ import {
   type PlayCompositionDots,
 } from "./play-composition";
 import type { PlayPoint } from "./play-engine";
+import { isOnPlay } from "./play-objects";
 import { restRotation } from "./rest-rotation";
 import type { PlayArtifact } from "@/sanity/queries";
 
@@ -32,7 +33,7 @@ const AUTO_DOTS: PlayCompositionDots = {
  * Écartement des visuels par rapport à la composition : les positions s'éloignent les unes des
  * autres de ce facteur, les tailles et l'agencement ne changent pas (1 = comme dans l'éditeur).
  */
-const SPREAD = 1.4;
+const SPREAD = 1.3;
 /** Rotation « posée à la main » du placement automatique (± degrés). */
 const AUTO_ROTATION = 1.5;
 
@@ -41,9 +42,10 @@ const AUTO_ROTATION = 1.5;
  * Convertit au passage le repère de l'éditeur (y vers le haut, radians) en repère CSS.
  */
 export function buildPlayScene(
-  artifacts: PlayArtifact[],
+  all: PlayArtifact[],
   composition: PlayComposition | null,
 ): PlayScene {
+  const artifacts = all.filter((a) => isOnPlay(a._id));
   const media = artifacts.map(resolveArtifactMedia);
   const ratios = media.map((m) => m.ratio);
   const placed = buildCompositionTile(
@@ -56,8 +58,8 @@ export function buildPlayScene(
   const points = tile.points.map((p, i) => ({
     x: round(p.x * SPREAD),
     y: round(-p.y * SPREAD),
-    w: round(p.width),
-    h: round(p.height),
+    w: round(p.width * (media[p.artifactIndex].scale ?? 1)),
+    h: round(p.height * (media[p.artifactIndex].scale ?? 1)),
     rot: round((-(p.rotation ?? restRotation(i, AUTO_ROTATION)) * 180) / Math.PI),
     artifactIndex: p.artifactIndex,
   }));
