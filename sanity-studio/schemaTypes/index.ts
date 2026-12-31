@@ -6,6 +6,7 @@ import {profileType} from './profile'
 import {toolType} from './tool'
 import {toolGroupType} from './toolGroup'
 import {
+  inlineTools,
   blockText,
   blockMedia,
   blockCard,
@@ -32,6 +33,7 @@ export const schemaTypes = [
   organisationType,
   personType,
   // Block object types
+  inlineTools,
   blockText,
   blockMedia,
   blockCard,

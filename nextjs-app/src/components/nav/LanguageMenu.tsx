@@ -27,12 +27,11 @@ export function LanguageMenu() {
   if (onPlay && mode === "project") return null;
 
   return (
-    // Page défilée jusqu'au bout : sous l'ActionBar, dans ses 48 px de marge basse, ou à sa hauteur
-    // dès `xl`, comme `Copyright`. Sous `xl`, le cadre monte jusqu'en haut de la barre (112 px) : la
+    // Page défilée jusqu'au bout : tout en bas, plus bas que l'ActionBar, comme `Copyright`. Sous `xl`, le cadre monte jusqu'en haut de la barre (112 px) : la
     // carte, calée sur lui, s'ouvre au-dessus d'elle et non derrière.
     <div
       ref={ref}
-      className="pointer-events-none absolute right-5 bottom-2 z-10 flex h-26 items-end *:pointer-events-auto sm:right-10 xl:bottom-15 xl:h-10"
+      className="pointer-events-none absolute right-5 bottom-2 z-10 flex h-26 items-end *:pointer-events-auto sm:right-10 xl:bottom-3 xl:h-10"
     >
       <Popover>
         <PopoverTrigger
