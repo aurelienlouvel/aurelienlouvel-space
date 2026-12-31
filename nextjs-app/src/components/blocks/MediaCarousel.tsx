@@ -12,8 +12,8 @@ import { useLocale } from "@/i18n/LocaleContext";
 
 const GAP = 16;
 
-/** Part de la colonne qu'occupe un média 16:9 (oré, 30/12 : visuels moins hauts) */
-const SCALE = 0.72;
+/** Part de la colonne de texte qu'occupe un média 16:9 (oré, 30/12 : visuels moins hauts) */
+const SCALE = 0.82;
 
 /** Un média du carrousel, avec en option un texte riche et des raccourcis sous la légende */
 export type CarouselItem = MediaItem & {
@@ -112,22 +112,17 @@ export function MediaCarousel({
 
   // Hauteur commune : un média 16:9 fait SCALE de la colonne (oré, 30/12 :
   // visuels moins hauts), sans dépasser 88 % de l'écran, pour laisser voir
-  // le suivant sur téléphone. Les flèches s'alignent sur son bord droit.
+  // le suivant sur téléphone.
   const vw = bleedL + W + bleed;
   // Sur téléphone, le média garde toute la place : le texte dessous resterait trop étroit.
   const mediaW = Math.min(W, vw * 0.88) * (vw < 640 ? 1 : SCALE);
   // Sur téléphone, le média prend toute la largeur dans le format du premier.
   const h = W ? mediaW / (vw < 640 && items.length ? nativeRatio(items[0]) : 16 / 9) : 0;
-  // Les flèches et la fin de la piste s'alignent sur le bord droit du premier
-  // média, quel que soit son format.
-  const alignW = items.length ? Math.min(W, nativeRatio(items[0]) * h) : mediaW;
 
   return (
     <div ref={rootRef} className="w-full">
-      <div
-        className="mb-4 flex items-end justify-between gap-6 sm:max-w-(--media-w)"
-        style={{ "--media-w": alignW ? `${alignW}px` : "100%" } as React.CSSProperties}
-      >
+      {/* Les flèches s'arrêtent à la marge droite du texte (oré, 31/12) */}
+      <div className="mb-4 flex items-end justify-between gap-6">
         {title ? (
           <h3 className="pb-1.5 leading-9 text-balance sm:pb-3">{title}</h3>
         ) : (
@@ -159,7 +154,7 @@ export function MediaCarousel({
             paddingLeft: bleedL,
             scrollPaddingLeft: bleedL,
             marginRight: -bleed,
-            paddingRight: bleed + W - alignW,
+            paddingRight: bleed,
           }}
         >
           {items.map((item) => (
