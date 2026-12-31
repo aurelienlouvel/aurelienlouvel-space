@@ -128,8 +128,8 @@ export type BlockMedia = {
   _key: string;
   /** Carrousel : titre en haut à gauche, en face des flèches */
   title?: string | null;
-  /** "row" : tous les médias sur une ligne, même hauteur. Sinon, mise en page auto. */
-  layout?: "auto" | "row" | "carousel" | null;
+  /** "row" : tous les médias sur une ligne, même hauteur. "canvas" : planche à explorer (zoom, déplacement). Sinon, mise en page auto. */
+  layout?: "auto" | "row" | "carousel" | "canvas" | null;
   items: MediaItem[] | null;
 };
 

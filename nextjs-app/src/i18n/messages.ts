@@ -80,6 +80,12 @@ const en = {
     result: "result",
   },
   scrollEmbed: "Scroll the mockup",
+  canvas: {
+    label: "Board to explore: drag to move, pinch to zoom",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fit: "See the whole board",
+  },
   buildInProgress: "build in progress",
 };
 
@@ -160,6 +166,12 @@ const fr: Messages = {
     result: "résultat",
   },
   scrollEmbed: "Faire défiler la maquette",
+  canvas: {
+    label: "Planche à explorer : glisse pour te déplacer, pince pour zoomer",
+    zoomIn: "Zoomer",
+    zoomOut: "Dézoomer",
+    fit: "Voir toute la planche",
+  },
   buildInProgress: "en construction",
 };
 
