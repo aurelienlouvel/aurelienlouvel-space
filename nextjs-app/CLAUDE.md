@@ -197,14 +197,7 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - DA « Pixels » (`src/lib/da.ts`) : des carrés unis à coins à peine adoucis (`DA_RADIUS`, `--da-radius`), une
   couleur par pixel, sans flou. Elle sert au loader (`PlayLoader`, grille grise balayée par une vague), à la
   barre d'action (`nav/PillPixels.tsx`, tous les onglets sauf « let's chat », refusé par oré ; **gris** : des pixels
-  s'allument au hasard derrière l'onglet actif, dans la matière de `BuildProgress`, et une vague passe au survol) et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
-- En production (`VERCEL_ENV === "production"`, donc aurelienlouvel.space seulement), `/play` affiche
-  « build in progress » à la place de la scène (`components/pages/PlayPage.tsx`) ; le staging, les previews et le dev
-  gardent /play entier. Retirer ce garde quand /play est prêt à sortir. Sous le texte, `BuildProgress` : un
-  champ aéré de 18 × 5 cases, pixels arrondis à 30 %, dans une silhouette irrégulière tirée à chaque passage
-  (pas un rectangle) (DA de la pastille play : 40 à 60 % des cases portent un pixel gris très peu
-  opaque, les autres restent blanches) mi-progress mi-loader, qui se remplit de gauche à droite (front vif,
-  traîne qui retombe et scintille) avec un front tiré au hasard (motif « scatter », « columns », « diagonal » ou « rows », largeur et
-  rythme aléatoires), une vague sur les pixels allumés, puis se vide et repart sur un nouveau tirage.
+  s'allument au hasard derrière l'onglet actif, et une vague passe au survol) et aux pixels du coin du panneau (`PanelPixels`, aux couleurs du PNG ouvert).
+- /play est public en production depuis le 2026-12-31 (demande d'oré) : plus de page « build in progress ».
 - Curseur : celui du système, comme sur le reste du site, sans curseur dessiné ni traînée (retirés à la demande
   d'oré le 2026-12-30). La règle « flèche partout, main sur les liens externes » de `globals.css` vaut aussi ici.

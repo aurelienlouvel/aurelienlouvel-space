@@ -74,8 +74,8 @@ function light(wave: Wave, i: number, t: number): number {
 }
 
 /**
- * Le fond des onglets de la barre d'action : la matière de `BuildProgress` (la barre de /play en
- * production) en gris à peine visible, sur l'onglet actif et au survol des autres. La grille ne
+ * Le fond des onglets de la barre d'action : les pixels de la DA
+ * en gris à peine visible, sur l'onglet actif et au survol des autres. La grille ne
  * bouge pas : ce sont des vagues qui la traversent de gauche à droite, sans arrêt. Chaque pixel
  * s'allume et grossit à son seuil tiré au hasard, puis retombe en scintillant ; chaque vague a son
  * motif, sa vitesse et sa traîne.

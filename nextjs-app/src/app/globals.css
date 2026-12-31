@@ -580,12 +580,6 @@ html[data-language-swap="show"] body [data-swap-text] {
   transition: -webkit-text-fill-color 280ms ease-out !important;
 }
 
-/* Une case de BuildProgress : un carré de --da-cell de côté, dont l'opacité est écrite en JS. */
-.da-cell {
-  border-radius: var(--da-radius, 16%);
-  background-color: rgb(24 24 27);
-}
-
 /* Panel : une forme tramée de gros carrés dans le coin bas droit. Les cases ne bougent pas :
    PanelPixels (JS) écrit à chaque image l'opacité et la couleur de chacune, car leur nombre et
    leurs couleurs vivent (pixelFrame). Reste en CSS : la taille d'une case (--pg-size), le
