@@ -210,8 +210,3 @@ export function paletteFromImageUrl(url: string): Promise<RGB[] | null> {
   paletteCache.set(url, promise);
   return promise;
 }
-
-export function paletteFromVideo(video: HTMLVideoElement): RGB[] | null {
-  if (video.readyState < 2 || !video.videoWidth) return null;
-  return paletteOf(video);
-}
