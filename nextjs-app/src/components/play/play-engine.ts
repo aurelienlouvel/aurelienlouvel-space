@@ -14,7 +14,7 @@ import { isSolid, type AlphaMap } from "./alpha-map";
 import { anchorShift, cameraScreenSpeed, dezoomForSpeed, stepDezoom } from "./camera-dezoom";
 import { dampTowards } from "./damp";
 import { HoverWave } from "./hover-wave";
-import { edgeFade, focusFrame } from "./play-frame";
+import { focusFrame } from "./play-frame";
 import {
   cardPresence,
   PAGE_PRESENCE_DEFAULTS,
@@ -56,8 +56,8 @@ export const PLAY_TUNING = {
     /** Avancement du zoom auquel le panneau entre. */
     revealAt: 0.62,
     /** Flottement du PNG ouvert (px) et sa période (s). */
-    float: 6,
-    floatPeriod: 5.5,
+    float: 2,
+    floatPeriod: 7,
     /** Élastique quand on tire sur le PNG ouvert : part du geste suivie, puis ressort du retour. */
     pull: 0.55,
     pullFrequency: 15,
@@ -105,7 +105,6 @@ type Focus = {
   /** Avancement du zoom (peut dépasser 1 un instant : le rebond). */
   p: Spring;
   revealed: boolean;
-  landed: boolean;
   pullX: Spring;
   pullY: Spring;
   since: number;
@@ -114,7 +113,6 @@ type Focus = {
 export type PlayEngineRefs = {
   surface: HTMLElement;
   world: HTMLElement;
-  fade: HTMLElement;
 };
 
 export type PlayEngineEvents = {
@@ -303,7 +301,6 @@ export class PlayEngine {
       target: 1,
       p: zero(),
       revealed: false,
-      landed: false,
       pullX: zero(),
       pullY: zero(),
       since: performance.now(),
@@ -515,7 +512,6 @@ export class PlayEngine {
     this.vw = Math.max(1, window.innerWidth);
     this.vh = Math.max(1, window.innerHeight);
     this.zoom = this.vw < 768 ? PLAY_TUNING.camera.zoomPhone : PLAY_TUNING.camera.zoom;
-    this.refs.fade.style.setProperty("--fade", `${edgeFade(this.vw, this.vh)}px`);
   }
 
   private frame = (now: number) => {
@@ -609,10 +605,6 @@ export class PlayEngine {
       f.revealed = true;
       this.events.onReveal();
     }
-    if (opening && !f.landed && f.p.x >= 0.9) {
-      f.landed = true;
-      this.shine(f.sticker);
-    }
     if (!opening && f.p.x < 0.002 && Math.abs(f.p.v) < 0.05) {
       this.view = { x: this.cam.x, y: this.cam.y, zoom: this.restZoom };
       this.endFocus();
@@ -654,9 +646,10 @@ export class PlayEngine {
     const t = PLAY_TUNING.hover;
     const f = this.focus;
     const dragging = this.drag?.moved ?? false;
+    // Visuel ouvert : plus de survol ni de vague (demandé par oré).
     // Le plan peut bouger sous un pointeur immobile : le survol se relit à chaque image.
     let next: Sticker | null = null;
-    if (this.ready && this.active && this.pointer.inside && !dragging && (!f || f.landed)) {
+    if (this.ready && this.active && this.pointer.inside && !dragging && !f) {
       next = this.pick(this.pointer.x, this.pointer.y);
     }
     if (next !== this.hovered) {
@@ -731,7 +724,7 @@ export class PlayEngine {
   }
 
   private placeWorld() {
-    const { world, surface, fade } = this.refs;
+    const { world, surface } = this.refs;
     const spread = spreadPresence(this.page.presence, PAGE_PRESENCE_DEFAULTS);
     const z = this.view.zoom * spread;
     const ox = this.vw / 2 - this.view.x * z;
@@ -758,9 +751,6 @@ export class PlayEngine {
         `${(mod(ox, gap) - gap / 2).toFixed(2)}px ${(mod(oy, gap) - gap / 2).toFixed(2)}px`,
       );
     }
-    // Sur un PNG ouvert, plus rien à fondre sur les bords : le voile s'allège pour ne pas le toucher.
-    const open = Math.min(1, Math.max(0, this.focus?.p.x ?? 0));
-    this.write(fade, "opacity", (Math.min(1, this.page.presence * 2) * (1 - 0.8 * open)).toFixed(2));
   }
 
   // ── Effets ────────────────────────────────────────────────────────────────

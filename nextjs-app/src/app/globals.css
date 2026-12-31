@@ -776,25 +776,9 @@ html[data-language-swap="show"] body [data-swap-text] {
   height: 100%;
 }
 
-/* Fondus sur les bords (--fade, posé par le moteur) : le plan se perd dans le blanc.
-   Plusieurs arrêts pour une courbe douce, sans bord visible. */
-.play-fade {
-  --white-0: rgb(255 255 255);
-  --white-1: rgb(255 255 255 / 0.82);
-  --white-2: rgb(255 255 255 / 0.45);
-  --white-3: rgb(255 255 255 / 0.14);
-  --white-4: rgb(255 255 255 / 0);
-  --ramp: var(--white-0) 0, var(--white-1) calc(var(--fade) * 0.25), var(--white-2) calc(var(--fade) * 0.52),
-    var(--white-3) calc(var(--fade) * 0.78), var(--white-4) var(--fade);
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  background:
-    linear-gradient(to right, var(--ramp)),
-    linear-gradient(to left, var(--ramp)),
-    linear-gradient(to bottom, var(--ramp)),
-    linear-gradient(to top, var(--ramp));
+/* Autocollant : l'ombre suit la découpe, et reste sous la vague de survol (posée sur l'ensemble). */
+.play-sticker[data-shadow] {
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.2)) drop-shadow(0 14px 18px rgb(0 0 0 / 0.16));
 }
 
 @media (prefers-reduced-motion: reduce) {

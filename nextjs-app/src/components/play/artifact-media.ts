@@ -14,6 +14,10 @@ type Look = {
   ratio: number;
   /** Visuel détouré (PNG ou objet) : ni contour ni coins arrondis. */
   cutout: boolean;
+  /** Sans contour, mais avec les coins arrondis des cartes. */
+  rounded?: boolean;
+  /** Ombre portée qui suit la découpe. */
+  shadow?: boolean;
   /** L'objet dans lequel le média est posé ; `ratio` est alors celui de l'objet. */
   frame?: PlayFrame;
   /** Taille par rapport au gabarit commun (1 par défaut). */
@@ -40,8 +44,8 @@ export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): R
   }
   const object = playObject(_id);
   if (object) {
-    const { frame, scale } = object;
-    const look = { ratio: frame?.ratio ?? object.ratio ?? DEFAULT_THUMBNAIL_RATIO, cutout: true, frame, scale };
+    const { frame, scale, rounded, shadow } = object;
+    const look = { ratio: frame?.ratio ?? object.ratio ?? DEFAULT_THUMBNAIL_RATIO, cutout: true, rounded, shadow, frame, scale };
     return object.kind === "video"
       ? { kind: "video", url: object.src, ...look }
       : { kind: "image", ref: "", src: object.src, ...look };

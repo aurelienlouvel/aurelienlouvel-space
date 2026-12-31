@@ -12,7 +12,11 @@ export type StickerMedia = {
   /** Version plus fine, chargée quand on ouvre le PNG. */
   large: string;
   cutout: boolean;
-  /** L'objet (iPhone, timbre, borne) dans lequel le média est posé. */
+  /** Sans contour, mais avec les coins arrondis des cartes. */
+  rounded?: boolean;
+  /** Ombre portée qui suit la découpe. */
+  shadow?: boolean;
+  /** L'objet (iPhone, timbre, télé) dans lequel le média est posé. */
   frame?: PlayFrame;
 };
 
@@ -54,7 +58,7 @@ export function PlaySticker({
   onOpen: (el: HTMLElement) => void;
   onFocus: (el: HTMLElement) => void;
 }) {
-  const radius = media.cutout ? 0 : Math.min(CARD_RADIUS, point.w / 2, point.h / 2);
+  const radius = media.cutout && !media.rounded ? 0 : Math.min(CARD_RADIUS, point.w / 2, point.h / 2);
   const { frame } = media;
   const fit = frame ? screenStyle(frame, point.w) : { borderRadius: radius };
   return (
@@ -69,6 +73,7 @@ export function PlaySticker({
         if (e.currentTarget.matches(":focus-visible")) onFocus(e.currentTarget);
       }}
       className="play-sticker"
+      data-shadow={media.shadow ? "" : undefined}
       style={{ left: -point.w / 2, top: -point.h / 2, width: point.w, height: point.h }}
     >
       {!media.cutout && (

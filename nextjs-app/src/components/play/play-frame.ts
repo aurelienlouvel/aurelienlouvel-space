@@ -18,18 +18,13 @@ export type FocusFrame = {
 /** Hauteur occupée en bas par la barre de navigation (3rem + 4rem) et un peu d'air. */
 const BAR_SPACE = 132;
 
-/** Largeur des fondus sur les bords. */
-export function edgeFade(vw: number, vh: number): number {
-  return Math.round(Math.min(200, Math.max(40, Math.min(vw, vh) * 0.17)));
-}
-
 export function focusFrame(vw: number, vh: number): FocusFrame {
   const wide = vw >= 1024 && vw >= vh;
   if (wide) {
     const w = Math.round(Math.min(672, vw * 0.42));
     const panel = { x: vw - w, y: 96, w, h: vh - 96 };
     const room = { w: panel.x - 96, h: vh - BAR_SPACE - 72 };
-    // Un objet en hauteur (iPhone, borne d'arcade) prend plus de place : son écran doit rester lisible.
+    // Un objet en hauteur (iPhone, télé) prend plus de place : son écran doit rester lisible.
     const mw = Math.min(room.w, vw * 0.32, vh * 0.56);
     const mh = Math.min(room.h, vh * 0.74);
     return {

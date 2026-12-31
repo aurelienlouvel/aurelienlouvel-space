@@ -153,7 +153,8 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   carte à coins arrondis.
 - `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
   (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
-  (Strava, Unlock), timbre (Sourire dérobé), borne d'arcade (Le Grand Crack, Période décès). Un objet = un
+  (Strava, Unlock), timbre (Sourire dérobé), télé cathodique (Le Grand Crack, Période
+  décès ; la borne d'arcade a été essayée puis écartée par oré). SUBLIME est recadré bord à bord, sans contour. Un objet = un
   cadre détouré percé d'un écran (`public/play/frame-*.webp`) + un média au format de l'écran
   (`public/play/`). Les mini vidéos des deux jeux sont montées depuis leur seule image, ce ne sont pas des
   captures de jeu. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
@@ -166,15 +167,18 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   l'éditeur ne change pas avec ce réglage, l'écart des points non plus (`DOTS_ZOOM`).
 - Dispersion : `SPREAD` (`play-scene.ts`, 1.3) écarte les visuels par rapport à ce qui est posé dans
   `/play/edit`, sans toucher à la composition enregistrée ni aux tailles.
-- Side panel à droite, collé aux bords droit et bas (feuille basse sur mobile), fond blanc avec un halo aux
-  couleurs du PNG ouvert (`panelHalo`). Pas de défilement dans le side panel : un contenu trop long rétrécit pour
+- Side panel à droite, collé aux bords droit et bas (feuille basse sur mobile), fond blanc uni (le dégradé du
+  coin bas droit a été retiré à la demande d'oré) avec quelques pixels au coin. Pas de défilement dans le side panel : un contenu trop long rétrécit pour
   tenir (`MIN_ZOOM`). Seule la feuille basse du mobile défile.
 - Ouverture : un seul ressort (`focus.p`) pilote zoom, position et rotation. Fermer en pleine ouverture
   repart de l'état courant et revient exactement à la vue d'avant. Fermeture : Échap ou bouton retour de la
   barre, ou clic à côté du PNG et du panneau (demandé par oré le 2026-12-26). Le PNG ouvert se laisse tirer comme un élastique.
 - Le plan n'est une couche GPU (`will-change`) que pendant un déplacement : sinon les PNG resteraient flous
   après un zoom.
-- Fondus blancs sur les bords : `.play-fade`, largeur `edgeFade` ; ils s'allègent quand un PNG est ouvert.
+- Visuel ouvert : ni survol ni vague, et un flottement à peine visible (`focus.float`, 2 px), demandés par oré.
+- Liens et dates Dribbble de cinq projets : `withDribbble` (`play-objects.ts`), tant que Sanity n'en a pas.
+- Pas de fondu ni de vignettage blanc sur les bords : retirés à la demande d'oré (2026-12-31).
+- Badges : ombre d'autocollant en CSS (`data-shadow`), jamais dans l'image, sinon la vague de survol l'éclaire en rectangle.
 - Dézoom en mouvement : lié au retard de la caméra sur sa cible (`camera-dezoom.ts`), jamais à une vitesse
   lissée à part.
 - Le plan vit dans le layout (`PlayHost.tsx`) : monté à la première visite, puis gardé (invisible, boucle

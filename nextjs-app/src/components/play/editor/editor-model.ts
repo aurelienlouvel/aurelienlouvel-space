@@ -24,6 +24,7 @@ export type EditorMedia = {
   ratio: number;
   /** PNG détouré : ni cadre ni coins. */
   cutout: boolean;
+  rounded?: boolean;
   /** L'objet dans lequel le média est posé, et sa taille par rapport au gabarit (cf. `play-objects.ts`). */
   frame?: PlayFrame;
   scale?: number;
@@ -32,9 +33,9 @@ export type EditorMedia = {
 export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
   return artifacts.map((a) => {
     const m = resolveArtifactMedia(a);
-    const { ratio, cutout, frame, scale } = m;
+    const { ratio, cutout, rounded, frame, scale } = m;
     if (m.kind === "video") {
-      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio, cutout, frame, scale };
+      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio, cutout, rounded, frame, scale };
     }
     return {
       id: a._id,
@@ -44,6 +45,7 @@ export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
       thumb: m.src ?? (m.ref ? buildImageUrl(m.ref, null, null, null, { width: 120 }) : ""),
       ratio,
       cutout,
+      rounded,
       frame,
       scale,
     };

@@ -98,9 +98,9 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
     const widest = artifacts.map(() => 0);
     for (const p of points) widest[p.artifactIndex] = Math.max(widest[p.artifactIndex], p.w);
     return scene.media.map((m, i) => {
-      const { cutout, frame } = m;
-      if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, frame };
-      if (m.src) return { kind: "image", src: m.src, large: "", cutout, frame };
+      const { cutout, rounded, shadow, frame } = m;
+      if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, rounded, shadow, frame };
+      if (m.src) return { kind: "image", src: m.src, large: "", cutout, rounded, shadow, frame };
       const need = widest[i] * PLAY_TUNING.camera.zoom * 2;
       const width = REST_WIDTHS.find((w) => w >= need) ?? REST_WIDTHS[REST_WIDTHS.length - 1];
       const url = (w: number) =>
@@ -128,7 +128,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
-  const fadeRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<PlayEngine | null>(null);
   const elements = useRef(new Map<string, HTMLElement>());
 
@@ -139,14 +138,13 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   if (active && !shown) setShown(true);
 
   useLayoutEffect(() => {
-    const [surface, world, fade] = [
+    const [surface, world] = [
       surfaceRef.current,
       worldRef.current,
-      fadeRef.current,
     ];
-    if (!surface || !world || !fade) return;
+    if (!surface || !world) return;
     const engine = new PlayEngine(
-      { surface, world, fade },
+      { surface, world },
       scene.dots,
       {
         onOpen: (index) => {
@@ -225,8 +223,6 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
           />
         ))}
       </div>
-
-      <div ref={fadeRef} aria-hidden="true" className="play-fade" />
 
       <AnimatePresence custom={frame.wide}>
         {open && selected !== null && revealed && (

@@ -7,7 +7,7 @@ import {
   type PlayCompositionDots,
 } from "./play-composition";
 import type { PlayPoint } from "./play-engine";
-import { isOnPlay } from "./play-objects";
+import { isOnPlay, withDribbble } from "./play-objects";
 import { restRotation } from "./rest-rotation";
 import type { PlayArtifact } from "@/sanity/queries";
 
@@ -45,7 +45,7 @@ export function buildPlayScene(
   all: PlayArtifact[],
   composition: PlayComposition | null,
 ): PlayScene {
-  const artifacts = all.filter((a) => isOnPlay(a._id));
+  const artifacts = all.filter((a) => isOnPlay(a._id)).map(withDribbble);
   const media = artifacts.map(resolveArtifactMedia);
   const ratios = media.map((m) => m.ratio);
   const placed = buildCompositionTile(

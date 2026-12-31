@@ -45,29 +45,6 @@ const ITEM: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
 };
 
-/** Une teinte un peu délavée : le halo reste léger. */
-const halo = (c: RGB, alpha: number) =>
-  `rgb(${c.map((v) => Math.round(255 + (v - 255) * 0.75)).join(" ")} / ${alpha})`;
-
-/**
- * Le fond du panneau : trois halos aux couleurs du PNG ouvert, qui dérivent lentement autour du
- * coin bas droit. Le haut reste blanc, là où vit le texte.
- */
-function panelHalo([c0, c1, c2]: RGB[], t: number): string {
-  const x1 = 100 + 6 * Math.sin(t * 0.37);
-  const y1 = 100 + 5 * Math.cos(t * 0.29 + 1.1);
-  const x2 = 96 + 8 * Math.cos(t * 0.31 + 2);
-  const y2 = 66 + 8 * Math.sin(t * 0.43 + 0.4);
-  const x3 = 74 + 9 * Math.sin(t * 0.23 + 4);
-  const y3 = 100 + 5 * Math.cos(t * 0.35 + 2.7);
-  return [
-    "linear-gradient(to bottom, rgb(255 255 255) 0%, rgb(255 255 255 / 0.85) 24%, rgb(255 255 255 / 0) 62%)",
-    `radial-gradient(158% 112% at ${x1}% ${y1}%, ${halo(c0, 0.65)} 0%, transparent 72%)`,
-    `radial-gradient(112% 104% at ${x2}% ${y2}%, ${halo(c1, 0.55)} 0%, transparent 74%)`,
-    `radial-gradient(115% 83% at ${x3}% ${y3}%, ${halo(c2, 0.52)} 0%, transparent 76%)`,
-  ].join(",");
-}
-
 /** Les infos du projet ouvert, dans un side panel (feuille basse sur mobile). */
 export function PlayPanel({
   artifact,
@@ -91,23 +68,6 @@ export function PlayPanel({
       cancelled = true;
     };
   }, [image]);
-
-  const asideRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = asideRef.current;
-    if (!el) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
-    let shown = FALLBACK;
-    const tick = (now: number) => {
-      // Les couleurs du PNG arrivent en fondu une fois lues.
-      shown = shown.map((c, i) => c.map((v, k) => v + (paletteRef.current[i][k] - v) * 0.08) as RGB);
-      el.style.backgroundImage = panelHalo(shown, calm ? 0 : (now / 1000) * 1.8);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   // Le side panel ne défile pas : un contenu trop long pour l'écran rétrécit jusqu'à tenir.
   const contentRef = useRef<HTMLDivElement>(null);
@@ -134,7 +94,6 @@ export function PlayPanel({
       style={{ left: panel.x, top: panel.y, width: panel.w, height: panel.h }}
     >
       <motion.aside
-        ref={asideRef}
         data-play-panel=""
         role="dialog"
         aria-label={title}

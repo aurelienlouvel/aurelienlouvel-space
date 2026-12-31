@@ -918,7 +918,7 @@ function EditorCard({
 }) {
   const { w, h } = itemSize(item, media);
   const cutout = media?.cutout ?? false;
-  const radius = cutout ? 0 : Math.min(CARD_RADIUS, w / 2, h / 2);
+  const radius = cutout && !media?.rounded ? 0 : Math.min(CARD_RADIUS, w / 2, h / 2);
   const fit = media?.frame ? screenStyle(media.frame, w) : undefined;
   return (
     <div
