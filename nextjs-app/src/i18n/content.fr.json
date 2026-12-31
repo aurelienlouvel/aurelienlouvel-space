@@ -292,6 +292,6 @@
   "Shows how a variable is used, for example in how many dependencies it appears.": "Montre comment une variable est utilisée, par exemple dans combien de dépendances.",
   "A tooltip with an overview appears as soon as you hover over a variable’s name.": "Un tooltip avec un overview apparaît dès qu’on hover le nom d’une variable.",
   "still building": "toujours en chantier",
-  "I'm still building Apply, one piece at a time, with these tools.": "Apply est toujours en construction, j’avance brique par brique avec ces outils.",
+  "I'm still building Apply with <1/>, one piece at a time.": "Je construis toujours Apply avec <1/>, brique par brique.",
   "Want to join the alpha? Write to me at <1>hey@get-apply.app</1>, I'd love to have you on board.": "Envie de rejoindre l’alpha ? Écris-moi à <1>hey@get-apply.app</1>, je t’embarque avec plaisir."
 }

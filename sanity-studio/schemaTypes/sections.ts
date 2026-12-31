@@ -2,6 +2,53 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import {ColorInput} from './components/ColorInput'
 import {IconInput} from './components/IconInput'
 
+// ── inlineTools (au fil d'un texte) ───────────────────────────────────────────
+
+export const inlineTools = defineType({
+  name: 'inlineTools',
+  title: 'Tools',
+  type: 'object',
+  preview: {
+    select: {tools: 'tools'},
+    prepare({tools}: {tools?: unknown[]}) {
+      return {title: 'Tools', subtitle: `${tools?.length ?? 0} tools`}
+    },
+  },
+  fields: [
+    defineField({
+      name: 'tools',
+      title: 'Tools',
+      description: 'Shown as a small stack of icons inside the sentence, with the name on hover.',
+      type: 'array',
+      validation: (Rule) => Rule.required().min(1),
+      of: [
+        defineArrayMember({type: 'reference', to: [{type: 'tool'}]}),
+        defineArrayMember({
+          type: 'object',
+          name: 'customTool',
+          title: 'Other tool (not on the Info page)',
+          preview: {select: {title: 'name', media: 'logo'}},
+          fields: [
+            defineField({
+              name: 'name',
+              title: 'Name',
+              type: 'string',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'logo',
+              title: 'Logo',
+              type: 'image',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({name: 'url', title: 'Link', type: 'url'}),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
 // ── 1. blockText ──────────────────────────────────────────────────────────────
 
 export const blockText = defineType({
@@ -60,6 +107,7 @@ export const blockText = defineType({
               }),
             ],
           },
+          of: [defineArrayMember({type: 'inlineTools'})],
         }),
       ],
     }),
@@ -557,54 +605,7 @@ export const blockIntegration = defineType({
   ],
 })
 
-// ── 7. blockTools ─────────────────────────────────────────────────────────────
-
-export const blockTools = defineType({
-  name: 'blockTools',
-  title: 'Tools',
-  type: 'object',
-  preview: {
-    select: {tools: 'tools'},
-    prepare({tools}: {tools?: unknown[]}) {
-      return {title: 'Tools', subtitle: `${tools?.length ?? 0} tools`}
-    },
-  },
-  fields: [
-    defineField({
-      name: 'tools',
-      title: 'Tools',
-      description: 'Shown as stacked square icons, with the name on hover.',
-      type: 'array',
-      validation: (Rule) => Rule.required().min(1),
-      of: [
-        defineArrayMember({type: 'reference', to: [{type: 'tool'}]}),
-        defineArrayMember({
-          type: 'object',
-          name: 'customTool',
-          title: 'Other tool (not on the Info page)',
-          preview: {select: {title: 'name', media: 'logo'}},
-          fields: [
-            defineField({
-              name: 'name',
-              title: 'Name',
-              type: 'string',
-              validation: (Rule) => Rule.required(),
-            }),
-            defineField({
-              name: 'logo',
-              title: 'Logo',
-              type: 'image',
-              validation: (Rule) => Rule.required(),
-            }),
-            defineField({name: 'url', title: 'Link', type: 'url'}),
-          ],
-        }),
-      ],
-    }),
-  ],
-})
-
-// ── 8. sectionType ────────────────────────────────────────────────────────────
+// ── 7. sectionType ────────────────────────────────────────────────────────────
 
 export const sectionType = defineType({
   name: 'section',
@@ -645,7 +646,6 @@ export const sectionType = defineType({
         defineArrayMember({type: 'blockFeatures'}),
         defineArrayMember({type: 'blockQuote'}),
         defineArrayMember({type: 'blockCallout'}),
-        defineArrayMember({type: 'blockTools'}),
       ],
     }),
   ],
