@@ -1,6 +1,6 @@
 /**
  * Choix d'oré pour /play (2026-12-31), projet par projet : ce qui n'y est plus montré, et les
- * visuels posés dans un objet (iPhone, timbre, télé cathodique). Rien n'est changé dans Sanity.
+ * visuels posés dans un objet (iPhone, timbre, écran cathodique). Rien n'est changé dans Sanity.
  *
  * Un objet, c'est un cadre détouré (`public/play/frame-*.webp`) percé d'un écran, et un média
  * recadré au format exact de cet écran (`public/play/`), donc bord à bord.
@@ -60,8 +60,8 @@ function frame(
 
 const IPHONE = frame("iphone", 824, 1682, [40, 36, 744, 1610], 100);
 const STAMP = frame("timbre", 1180, 820, [84, 84, 1012, 613], 0);
-/** Télé cathodique, en noir ou en beige. */
-const crt = (name: string) => frame(name, 1240, 1180, [112, 296, 1016, 636], 60);
+/** Écran cathodique : le tube bombé seul, sans meuble ni boutons. */
+const CRT = frame("cathodique", 1088, 708, [36, 36, 1016, 636], 80);
 
 /** Retirés de /play : collection en disparition, JPO MMI, ËKO. */
 const HIDDEN = new Set([
@@ -98,15 +98,15 @@ const OBJECTS: Record<string, PlayObject> = {
   "abdaddc1-5313-4331-9e26-ba27e9c1f1a2": {
     kind: "video",
     src: "/play/le-grand-crack.mp4",
-    frame: crt("tele-noire"),
-    scale: 1.15,
+    frame: CRT,
+    scale: 1,
   },
   // Période décès
   "bdd61e3c-956d-4304-8ced-c4b97e8f961d": {
     kind: "video",
     src: "/play/periode-deces.mp4",
-    frame: crt("tele-beige"),
-    scale: 1.15,
+    frame: CRT,
+    scale: 1,
   },
   // SUBLIME : la vidéo d'origine a de larges marges transparentes, retirées ici
   "25677651-b066-411c-ad8b-c1edd3dd3092": {

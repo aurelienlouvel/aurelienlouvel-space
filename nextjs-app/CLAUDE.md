@@ -153,7 +153,7 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   carte à coins arrondis.
 - `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
   (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
-  (Strava, Unlock), timbre (Sourire dérobé), télé cathodique (Le Grand Crack, Période
+  (Strava, Unlock), timbre (Sourire dérobé), écran cathodique seul, sans meuble (Le Grand Crack, Période
   décès ; la borne d'arcade a été essayée puis écartée par oré). SUBLIME est recadré bord à bord, sans contour. Un objet = un
   cadre détouré percé d'un écran (`public/play/frame-*.webp`) + un média au format de l'écran
   (`public/play/`). Les mini vidéos des deux jeux sont montées depuis leur seule image, ce ne sont pas des
