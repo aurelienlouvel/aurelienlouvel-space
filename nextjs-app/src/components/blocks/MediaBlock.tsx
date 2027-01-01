@@ -382,6 +382,33 @@ function RowLayout({ items, W }: { items: MediaItem[]; W: number }) {
   );
 }
 
+// ─── Layout paire de carrés — 2 médias carrés, petits et centrés ─────────────
+//
+//  Une ligne de deux carrés prendrait toute la hauteur de l'écran : on la limite
+//  en largeur, et elle reste côte à côte sur téléphone.
+//
+const SQUARE_PAIR_MAX = 656;
+
+function isSquarePair(items: MediaItem[]) {
+  return (
+    items.length === 2 &&
+    items.every((item) => Math.abs(nativeRatio(item) - 1) < 0.02)
+  );
+}
+
+function SquarePairLayout({ items }: { items: MediaItem[] }) {
+  return (
+    <div
+      className="mx-auto grid grid-cols-2"
+      style={{ gap: GAP, maxWidth: SQUARE_PAIR_MAX }}
+    >
+      {items.map((item) => (
+        <MediaCell key={item._key} item={item} />
+      ))}
+    </div>
+  );
+}
+
 // ─── Layout 3 images — gauche + 2 droite empilées ─────────────────────────────
 //
 //  Contraintes :
@@ -593,6 +620,8 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
         <MediaCarousel items={items} title={block.title} />
       ) : items.length >= WALL_FROM && block.layout !== "row" ? (
         <WallLayout items={items} />
+      ) : block.layout === "row" && isSquarePair(items) ? (
+        <SquarePairLayout items={items} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
