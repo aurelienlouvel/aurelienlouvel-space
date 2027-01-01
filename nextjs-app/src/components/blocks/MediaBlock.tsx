@@ -441,7 +441,7 @@ function TrioLayout({
 
 // ─── Mur — 9 médias ou plus, petits et côte à côte ───────────────────────────
 //
-//  4 colonnes (2 sur téléphone ; 5 et 3 pour 15 médias), toutes les cases en 16:9, légende en petit.
+//  4 colonnes (2 sur téléphone), toutes les cases en 16:9, légende en petit.
 //  Les vidéos partent ensemble, une fois toutes prêtes, et rebouclent ensemble :
 //  des clips de même durée restent donc synchronisés (oré, 01/01).
 //
@@ -521,13 +521,7 @@ function WallLayout({ items }: { items: MediaItem[] }) {
   return (
     <div
       ref={ref}
-      className={cn(
-        "grid gap-2 sm:gap-3",
-        // 15 médias : 5 × 3 (3 × 5 sur téléphone), sans case vide
-        items.length === 15
-          ? "grid-cols-3 sm:grid-cols-5"
-          : "grid-cols-2 sm:grid-cols-4",
-      )}
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
     >
       {items.map((item) => {
         const image = item.imageRef
