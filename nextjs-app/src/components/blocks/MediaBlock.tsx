@@ -6,6 +6,7 @@ import type { BlockMedia, MediaItem } from "@/sanity/queries";
 import { buildImageUrl, hotspotToObjectPosition } from "@/lib/sanity-image";
 import { Slider } from "@/components/ui/Slider";
 import { cn } from "@/lib/utils";
+import { VideoPlayer } from "@/components/blocks/VideoPlayer";
 import { MediaCarousel } from "@/components/blocks/MediaCarousel";
 
 // ─── Gap (px) ─────────────────────────────────────────────────────────────────
@@ -71,8 +72,8 @@ function MaybeLink({
   );
 }
 
-// ─── Vidéo avec le son : elle attend le clic, avec les commandes du navigateur ─
-// L'image de l'item, si elle existe, sert d'affiche avant la lecture.
+// ─── Vidéo avec le son : muette au départ, un clic met le son ────────────────
+// L'image de l'item, si elle existe, sert d'affiche le temps du chargement.
 function SoundVideo({
   item,
   style,
@@ -80,17 +81,14 @@ function SoundVideo({
   item: MediaItem;
   style?: React.CSSProperties;
 }) {
+  if (!item.videoFileUrl) return null;
   return (
-    <video
-      src={item.videoFileUrl ?? undefined}
+    <VideoPlayer
+      src={item.videoFileUrl}
       poster={
         item.imageUrl ? `${item.imageUrl}?w=1920&q=80&auto=format` : undefined
       }
-      controls
-      playsInline
-      preload="metadata"
-      aria-label={item.caption ?? undefined}
-      className="aspect-video w-full rounded-2xl bg-black object-contain"
+      label={item.caption ?? undefined}
       style={style}
     />
   );
