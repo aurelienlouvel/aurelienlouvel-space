@@ -12,6 +12,8 @@ import { MediaCarousel } from "@/components/blocks/MediaCarousel";
 const GAP = 16;
 /** En dessous de cette largeur de conteneur, les galeries s'empilent. */
 const STACK_BELOW = 560;
+/** À partir de ce nombre de médias, la galerie devient un mur de petites vignettes. */
+const WALL_FROM = 9;
 
 // ─── Hook : largeur du container ──────────────────────────────────────────────
 function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
@@ -437,6 +439,69 @@ function TrioLayout({
   );
 }
 
+// ─── Mur — 9 médias ou plus, petits et côte à côte ───────────────────────────
+//
+//  4 colonnes (2 sur téléphone), toutes les cases en 16:9, légende en petit.
+//
+function WallLayout({ items }: { items: MediaItem[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-5">
+      {items.map((item) => (
+        <figure key={item._key} className="min-w-0">
+          <div className="aspect-video overflow-hidden rounded-xl bg-zinc-100">
+            {item.mediaType === "video" && item.videoFileUrl ? (
+              <WallVideo src={item.videoFileUrl} />
+            ) : item.imageRef || item.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.imageRef ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 }) : (item.imageUrl ?? "")}
+                alt={item.imageAlt ?? ""}
+                loading="lazy"
+                className="block h-full w-full object-cover"
+                style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
+              />
+            ) : null}
+          </div>
+          {item.caption && (
+            <figcaption className="mt-2 truncate px-1 text-sm font-[560] text-zinc-500 [--font-wght:560]">
+              {item.caption}
+            </figcaption>
+          )}
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/** Vidéo du mur : chargée et lue seulement quand elle est à l'écran. */
+function WallVideo({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) el.play().catch(() => {});
+        else el.pause();
+      },
+      { rootMargin: "100px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      preload="none"
+      className="block h-full w-full object-cover"
+    />
+  );
+}
+
 // ─── Composant principal ───────────────────────────────────────────────────────
 export function MediaBlock({ block }: { block: BlockMedia }) {
   const ref = useRef<HTMLDivElement>(null as unknown as HTMLDivElement);
@@ -463,6 +528,8 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
         <SingleLayout item={items[0]} />
       ) : block.layout === "carousel" ? (
         <MediaCarousel items={items} title={block.title} />
+      ) : items.length >= WALL_FROM && block.layout !== "row" ? (
+        <WallLayout items={items} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
