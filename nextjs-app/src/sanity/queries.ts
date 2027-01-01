@@ -59,6 +59,7 @@ const contentBlockFields = `
     "imageCrop": image.crop,
     "videoFileUrl": videoFile.asset->url,
     videoUrl,
+    videoSound,
     caption,
     embedProvider,
     embedUrl,
@@ -137,6 +138,8 @@ export type MediaItem = {
   imageCrop: { top: number; bottom: number; left: number; right: number } | null;
   videoFileUrl: string | null;
   videoUrl: string | null;
+  /** Vidéo à regarder avec le son : lecteur avec commandes, pas de lecture automatique */
+  videoSound?: boolean | null;
   caption: string | null;
   embedProvider: "figma" | "youtube" | "vimeo" | "lottie" | "codesandbox" | "other" | null;
   embedUrl: string | null;
