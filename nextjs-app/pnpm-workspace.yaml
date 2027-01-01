@@ -1,4 +1,5 @@
 allowBuilds:
+  '@ffmpeg-installer/linux-x64': false
   core-js: false
   esbuild: true
   msw: false

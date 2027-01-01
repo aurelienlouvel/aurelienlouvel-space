@@ -12,7 +12,7 @@ import { LocaleProvider } from "@/i18n/LocaleContext";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 import { coverScript, restoreScript } from "@/lib/language-swap-boot";
-import { PlayCanvasHost, PlayHostProvider } from "@/components/play/PlayHost";
+import { PlaygroundHost, PlayHostProvider } from "@/components/play/PlayHost";
 
 const neueMontreal = localFont({
   src: "../../app/fonts/PPNeueMontreal-Variable.ttf",
@@ -32,6 +32,19 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://aurelienlouvel.space"),
   title: "oré ˖ ࣪⊹) product designer",
   description: "aurélien louvel's internet space",
+  // L'image est donnée en adresse complète : `app/opengraph-image.png` est au-dessus des layouts de langue,
+  // donc Next la résout sans ce `metadataBase` et prend le domaine de production de Vercel (le .com, qui redirige).
+  openGraph: {
+    type: "website",
+    images: [
+      {
+        url: "https://aurelienlouvel.space/opengraph-image.png",
+        width: 2000,
+        height: 1212,
+        alt: "oré, @aurelienlouvel — product designer, paris, france",
+      },
+    ],
+  },
   icons: {
     // Supplementary animated favicon, additive to the file-convention icons
     // (favicon.ico, icon.png, icon.svg) which don't support animation. Must
@@ -75,8 +88,8 @@ export function RootShell({
             <PlayHostProvider>
               <ScrollInit />
               {children}
-              {/* Scène 3D de /play : montée une seule fois, gardée en vie entre les pages. */}
-              <PlayCanvasHost />
+              {/* Le plan de /play : monté une seule fois, gardé en vie entre les pages. */}
+              <PlaygroundHost />
               <ActionBar />
             </PlayHostProvider>
           </ActionBarProvider>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { client } from "@/sanity/client";
 import { playArtifactsQuery, playCompositionQuery, type PlayArtifact } from "@/sanity/queries";
 import { normalizeComposition, type PlayCompositionDoc } from "@/components/play/play-composition";
+import { isOnPlay } from "@/components/play/play-objects";
 import { PlayEditor } from "@/components/play/editor/PlayEditor";
 
 export const metadata: Metadata = {
@@ -18,10 +19,12 @@ export default async function PlayEditPage() {
     fresh.fetch<PlayArtifact[]>(playArtifactsQuery),
     fresh.fetch<PlayCompositionDoc>(playCompositionQuery),
   ]);
+  // Les projets retirés de /play ne sont pas à placer non plus.
+  const saved = compositionDoc ? normalizeComposition(compositionDoc) : null;
   return (
     <PlayEditor
-      artifacts={artifacts}
-      saved={compositionDoc ? normalizeComposition(compositionDoc) : null}
+      artifacts={artifacts.filter((a) => isOnPlay(a._id))}
+      saved={saved && { ...saved, items: saved.items.filter((it) => isOnPlay(it.artifactId)) }}
     />
   );
 }

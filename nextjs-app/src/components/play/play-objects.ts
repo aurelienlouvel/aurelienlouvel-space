@@ -1,0 +1,171 @@
+/**
+ * Choix d'oré pour /play (2026-12-31), projet par projet : ce qui n'y est plus montré, et les
+ * visuels posés dans un objet (iPhone, timbre, écran cathodique). Rien n'est changé dans Sanity.
+ *
+ * Un objet, c'est un cadre détouré (`public/play/frame-*.webp`) percé d'un écran, et un média
+ * recadré au format exact de cet écran (`public/play/`), donc bord à bord.
+ * Un PNG déposé dans le champ `playImage` du Studio passe avant tout ce fichier.
+ */
+
+import type { PlayArtifact } from "@/sanity/queries";
+
+export type PlayFrame = {
+  src: string;
+  /** Largeur / hauteur du cadre entier. */
+  ratio: number;
+  /** L'écran dans le cadre, en parts (0..1) de sa largeur et de sa hauteur. */
+  screen: { x: number; y: number; w: number; h: number };
+  /** Arrondi des coins de l'écran, en part de la largeur du cadre. */
+  radius: number;
+};
+
+export type PlayObject = {
+  kind: "image" | "video";
+  src: string;
+  /** Sans cadre : un visuel posé tel quel, sans contour (PNG détouré, ou capture bord à bord). */
+  frame?: PlayFrame;
+  /** Largeur / hauteur, quand il n'y a pas de cadre pour la donner. */
+  ratio?: number;
+  /** Ombre portée qui suit la découpe, comme un autocollant posé là (`.play-sticker[data-shadow]`). */
+  shadow?: boolean;
+  /** Coins arrondis comme les cartes, pour une capture. */
+  rounded?: boolean;
+  /** Taille par rapport au gabarit commun : un objet en hauteur y paraîtrait trop petit. */
+  scale: number;
+  /** Le premier média de la galerie Sanity vaut aussi le coup : il reste dans la galerie du panneau. */
+  keepFirst?: boolean;
+};
+
+/** Le média passe un peu sous le cadre : aucun liseré de fond entre les deux. */
+const BLEED = 4;
+
+/** Cadre dessiné sur `w` × `h`, avec l'écran `[x, y, largeur, hauteur]` dans ce repère. */
+function frame(
+  name: string,
+  w: number,
+  h: number,
+  [sx, sy, sw, sh]: [number, number, number, number],
+  radius: number,
+): PlayFrame {
+  return {
+    src: `/play/frame-${name}.webp`,
+    ratio: w / h,
+    screen: {
+      x: (sx - BLEED) / w,
+      y: (sy - BLEED) / h,
+      w: (sw + 2 * BLEED) / w,
+      h: (sh + 2 * BLEED) / h,
+    },
+    radius: radius / w,
+  };
+}
+
+const IPHONE = frame("iphone", 824, 1682, [40, 36, 744, 1610], 100);
+const STAMP = frame("timbre", 1180, 820, [84, 84, 1012, 613], 0);
+/** Écran cathodique : le tube bombé seul, sans meuble ni boutons. */
+const CRT = frame("cathodique", 1088, 708, [36, 36, 1016, 636], 80);
+
+/** Retirés de /play : collection en disparition, JPO MMI, ËKO. */
+const HIDDEN = new Set([
+  "ac53017e-acfb-4928-a935-97a9e84e6872",
+  "1fadacb7-0132-491f-b623-dd3f92710a3c",
+  "b933409a-3343-4677-b544-b0fc2fc9bde3",
+]);
+
+export const isOnPlay = (artifactId: string) => !HIDDEN.has(artifactId);
+
+const OBJECTS: Record<string, PlayObject> = {
+  // Strava Redesign
+  "1dc7584d-c386-437d-8cf9-19ad66935947": {
+    kind: "image",
+    src: "/play/strava.webp",
+    frame: IPHONE,
+    scale: 1.15,
+    keepFirst: true,
+  },
+  // UNLOCK! App Redesign
+  "fb30ddda-5138-48c2-8936-3e6d9c4b1d7a": {
+    kind: "video",
+    src: "/play/unlock.mp4",
+    frame: IPHONE,
+    scale: 1.15,
+  },
+  // Sourire dérobé
+  "47728f2b-48ef-4aa9-9a9c-4bb5dc693ed8": {
+    kind: "video",
+    src: "/play/sourire-derobe.mp4",
+    frame: STAMP,
+    scale: 1,
+  },
+  // Le Grand Crack
+  "abdaddc1-5313-4331-9e26-ba27e9c1f1a2": {
+    kind: "video",
+    src: "/play/le-grand-crack.mp4",
+    frame: CRT,
+    scale: 1,
+  },
+  // Période décès
+  "bdd61e3c-956d-4304-8ced-c4b97e8f961d": {
+    kind: "video",
+    src: "/play/periode-deces.mp4",
+    frame: CRT,
+    scale: 1,
+  },
+  // SUBLIME : la vidéo d'origine a de larges marges transparentes, retirées ici
+  "25677651-b066-411c-ad8b-c1edd3dd3092": {
+    kind: "video",
+    src: "/play/sublime.mp4",
+    ratio: 698 / 416,
+    rounded: true,
+    scale: 1,
+  },
+  // Ranking Badges : le PNG d'oré, sans son ombre d'origine, coupée en rectangle par les bords du fichier
+  "a5bb132d-b216-4bbf-9d8d-5e78b216341f": {
+    kind: "image",
+    src: "/play/badges.webp",
+    ratio: 1565 / 425,
+    shadow: true,
+    scale: 1,
+  },
+};
+
+export const playObject = (artifactId: string): PlayObject | undefined => OBJECTS[artifactId];
+
+/**
+ * Liens Dribbble donnés par oré, avec la date de publication du shot. Un lien ou une date
+ * remplis dans Sanity passent avant.
+ */
+const DRIBBBLE: Record<string, { link: string; date: string }> = {
+  // Strava Redesign
+  "1dc7584d-c386-437d-8cf9-19ad66935947": {
+    link: "https://dribbble.com/shots/24822268-Strava-Application-Redesign",
+    date: "2024-09-07",
+  },
+  // ValoGuessr Redesign
+  "cabf234b-afd8-4d86-a42e-8d7fec007576": {
+    link: "https://dribbble.com/shots/24864849-ValoGuessr-Website-Redesign",
+    date: "2024-09-15",
+  },
+  // Haize Project Redesign
+  "0d808ab4-e0f9-424d-b839-8a3ee3dae94e": {
+    link: "https://dribbble.com/shots/25061883-Haize-Project-Website-Redesign",
+    date: "2024-10-20",
+  },
+  // UNLOCK! App Redesign
+  "fb30ddda-5138-48c2-8936-3e6d9c4b1d7a": {
+    link: "https://dribbble.com/shots/25098418-Unlock-Application-Redesign",
+    date: "2024-10-27",
+  },
+  // Seed (« The Perfect Tree »)
+  "3d3ee75b-c436-4a1b-b8dc-de4d85966d25": {
+    link: "https://dribbble.com/shots/25234259-The-Perfect-Tree-Application-Concept",
+    date: "2024-11-23",
+  },
+};
+
+export function withDribbble(artifact: PlayArtifact): PlayArtifact {
+  const shot = DRIBBBLE[artifact._id];
+  if (!shot) return artifact;
+  const dates = artifact.startDate ? {} : { startDate: shot.date, endDate: shot.date };
+  return { ...artifact, link: artifact.link || shot.link, ...dates };
+}

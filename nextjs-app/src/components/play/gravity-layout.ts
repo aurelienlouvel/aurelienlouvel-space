@@ -1,6 +1,4 @@
-import * as THREE from "three";
 import {
-  buildNeighborGraph,
   containFit,
   createRng,
   wrappedDelta,
@@ -569,7 +567,7 @@ export function buildGravityTile(
   aspect: number,
 ): LayoutTile {
   const n = ratios.length;
-  if (n === 0) return { points: [], neighbors: [], originIndex: -1, TILE_W: 0, TILE_H: 0 };
+  if (n === 0) return { points: [], originIndex: -1, TILE_W: 0, TILE_H: 0 };
 
   const targetAspect =
     params.targetAspect && params.targetAspect > 0 ? params.targetAspect : aspect > 0 ? aspect : 1.6;
@@ -689,7 +687,6 @@ export function buildGravityTile(
 
   const result: LayoutTile = {
     points,
-    neighbors: buildNeighborGraph(points, TILE_W, TILE_H, true),
     originIndex,
     TILE_W,
     TILE_H,
@@ -702,113 +699,4 @@ export function buildGravityTile(
   tileCache.set(cacheKey, result);
 
   return result;
-}
-
-// ── Implémentation Three.js InstancedMesh demandée ────────────────────────────
-export function createCenterGravityInstancedMesh(options: {
-  items: { w: number; h: number; color?: number | string | THREE.Color }[];
-  gap: number;
-  antiNeighbor?: boolean;
-  repeatGap?: number;
-  scaleVariance?: number;
-  targetAspect?: number;
-  iterations?: number;
-  seed?: number;
-  material?: THREE.Material;
-}): {
-  mesh: THREE.InstancedMesh;
-  placed: (LayoutPoint & { z: number })[];
-  density: number;
-  stats: LayoutStats;
-} {
-  const {
-    items,
-    gap,
-    antiNeighbor = true,
-    repeatGap = 100,
-    scaleVariance = 0,
-    targetAspect = 1.6,
-    iterations = 10000,
-    seed = 1,
-    material = new THREE.MeshBasicMaterial({ color: 0xffffff }),
-  } = options;
-
-  const t0 = performance.now();
-  const rng = createRng(seed);
-  const variance = Math.max(0, Math.min(1, scaleVariance));
-
-  const gravityItems: GravityItem[] = items.map((it, i) => {
-    const scale = variance > 0 ? 1 + (rng() * 2 - 1) * variance : 1;
-    return {
-      w: Math.max(16, Math.round(it.w * scale)),
-      h: Math.max(16, Math.round(it.h * scale)),
-      artifactIndex: i,
-    };
-  });
-
-  const { placed, density, stats } = runMonteCarloPacking(
-    gravityItems,
-    gap,
-    repeatGap,
-    antiNeighbor,
-    iterations,
-    rng,
-    targetAspect,
-  );
-
-  const computeTimeMs = performance.now() - t0;
-  stats.computeTimeMs = computeTimeMs;
-  stats.computeTimeFormatted = formatComputeTime(computeTimeMs);
-
-  const centered = centerLayout(placed);
-
-  const geometry = new THREE.PlaneGeometry(1, 1);
-  geometry.rotateX(-Math.PI / 2);
-
-  const count = centered.length;
-  const mesh = new THREE.InstancedMesh(geometry, material, count);
-
-  const matrix = new THREE.Matrix4();
-  const position = new THREE.Vector3();
-  const rotation = new THREE.Quaternion();
-  const scale = new THREE.Vector3();
-
-  const colorHelper = new THREE.Color();
-  const placedResults: (LayoutPoint & { z: number })[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const item = centered[i];
-    const orig = items[item.artifactIndex];
-
-    position.set(item.x, 0, item.y);
-    scale.set(item.w, 1, item.h);
-
-    matrix.compose(position, rotation, scale);
-    mesh.setMatrixAt(i, matrix);
-
-    if (orig?.color !== undefined) {
-      if (orig.color instanceof THREE.Color) {
-        mesh.setColorAt(i, orig.color);
-      } else {
-        colorHelper.set(orig.color as string | number);
-        mesh.setColorAt(i, colorHelper);
-      }
-    }
-
-    placedResults.push({
-      x: item.x,
-      y: 0,
-      z: item.y,
-      width: item.w,
-      height: item.h,
-      artifactIndex: item.artifactIndex,
-    });
-  }
-
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) {
-    mesh.instanceColor.needsUpdate = true;
-  }
-
-  return { mesh, placed: placedResults, density, stats };
 }

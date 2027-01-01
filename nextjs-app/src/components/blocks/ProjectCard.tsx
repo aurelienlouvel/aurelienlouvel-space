@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import posthog from "posthog-js";
 import { fileRefToUrl, isVideoRef } from "@/lib/sanity-utils";
+import { thumbnailPlaceholder } from "@/lib/thumbnail-placeholders";
 import type { ProjectListItem } from "@/sanity/queries";
 import { useLocale } from "@/i18n/LocaleContext";
 import { localizePath } from "@/i18n/locale";
@@ -18,6 +19,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const locale = useLocale();
   const mediaUrl = fileRefToUrl(project.thumbnailRef);
   const isVideo = isVideoRef(project.thumbnailRef);
+  const placeholder = thumbnailPlaceholder(project.thumbnailRef);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Prefetch à l'intention (survol / focus clavier / début de touch) : tant que
@@ -63,12 +65,18 @@ export function ProjectCard({ project }: ProjectCardProps) {
     >
       {/* Le média garde son ratio natif (les thumbnails sont déjà cadrés à
           l'export, contours transparents inclus) : largeur de la colonne,
-          hauteur auto, aucun crop ni table de ratios. */}
-      <div className="relative overflow-hidden rounded-xl bg-muted">
+          hauteur auto, aucun crop. Ses dimensions mesurées réservent la hauteur
+          avant le chargement, et sa couleur majoritaire remplit la card. */}
+      <div
+        className="relative overflow-hidden rounded-xl bg-muted"
+        style={placeholder && { backgroundColor: placeholder.color }}
+      >
         {mediaUrl && isVideo ? (
           <video
             ref={videoRef}
             src={mediaUrl}
+            width={placeholder?.width}
+            height={placeholder?.height}
             className="block h-auto w-full"
             muted
             loop
@@ -79,8 +87,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
           <Image
             src={mediaUrl}
             alt={project.title}
-            width={0}
-            height={0}
+            width={placeholder?.width ?? 0}
+            height={placeholder?.height ?? 0}
             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
             className="block h-auto w-full"
             priority
