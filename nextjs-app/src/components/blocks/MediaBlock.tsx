@@ -450,7 +450,10 @@ function WallLayout({ items }: { items: MediaItem[] }) {
         <figure key={item._key} className="min-w-0">
           <div className="aspect-video overflow-hidden rounded-xl bg-zinc-100">
             {item.mediaType === "video" && item.videoFileUrl ? (
-              <WallVideo src={item.videoFileUrl} />
+              <WallVideo
+                src={item.videoFileUrl}
+                poster={item.imageRef ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 }) : undefined}
+              />
             ) : item.imageRef || item.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -473,8 +476,11 @@ function WallLayout({ items }: { items: MediaItem[] }) {
   );
 }
 
-/** Vidéo du mur : chargée et lue seulement quand elle est à l'écran. */
-function WallVideo({ src }: { src: string }) {
+/**
+ * Vidéo du mur : chargée et lue seulement quand elle est à l'écran. L'image de
+ * l'item sert d'attente, et reste si la lecture auto est refusée (économie d'énergie).
+ */
+function WallVideo({ src, poster }: { src: string; poster?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -493,6 +499,7 @@ function WallVideo({ src }: { src: string }) {
     <video
       ref={ref}
       src={src}
+      poster={poster}
       muted
       loop
       playsInline
@@ -533,6 +540,13 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
+      ) : W < STACK_BELOW && block.layout === "row" && items.length === 4 ? (
+        // Ligne de 4 sur petit écran : deux par deux plutôt qu'empilés
+        <div className="grid grid-cols-2" style={{ gap: GAP }}>
+          {items.map((item) => (
+            <MediaCell key={item._key} item={item} />
+          ))}
+        </div>
       ) : W < STACK_BELOW ? (
         // Petit écran : les médias s'empilent, pleine largeur, ratio natif
         <div className="flex flex-col" style={{ gap: GAP }}>

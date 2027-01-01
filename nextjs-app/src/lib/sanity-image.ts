@@ -29,6 +29,9 @@ export function buildImageUrl(
   // transforme (format, taille, qualité). On sert donc le fichier d'origine
   // pour qu'il reste animé. Les refs ont la forme image-<hash>-<w>x<h>-gif.
   if (ref.endsWith("-gif") && rawUrl) return rawUrl;
+  // WebP : même chose pour les WebP animés (objets 3D sur fond transparent).
+  // Le format est déjà léger, on sert aussi l'original s'il n'est pas recadré.
+  if (ref.endsWith("-webp") && rawUrl && !crop) return rawUrl;
 
   let b = builder
     .image({
