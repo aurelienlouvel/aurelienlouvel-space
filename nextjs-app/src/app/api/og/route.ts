@@ -7,21 +7,22 @@ import { NextRequest, NextResponse } from "next/server";
 function getMeta(html: string, ...keys: string[]): string | null {
   for (const key of keys) {
     const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Le guillemet fermant est le même que l'ouvrant : une apostrophe ne coupe pas le texte.
     const patterns = [
       // property/name first, then content
       new RegExp(
-        `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["']`,
+        `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=(["'])((?:(?!\\1)[^])+)\\1`,
         "i",
       ),
       // content first, then property/name
       new RegExp(
-        `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["']`,
+        `<meta[^>]+content=(["'])((?:(?!\\1)[^])+)\\1[^>]+(?:property|name)=["']${escaped}["']`,
         "i",
       ),
     ];
     for (const re of patterns) {
       const m = html.match(re);
-      if (m?.[1]?.trim()) return m[1].trim();
+      if (m?.[2]?.trim()) return m[2].trim();
     }
   }
   return null;
