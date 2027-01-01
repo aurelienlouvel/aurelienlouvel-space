@@ -79,6 +79,10 @@ const en = {
     tip: "tip",
     result: "result",
   },
+  player: {
+    mute: "Turn the sound off",
+    unmute: "Turn the sound on",
+  },
   scrollEmbed: "Scroll the mockup",
 };
 
@@ -157,6 +161,10 @@ const fr: Messages = {
     warning: "attention",
     tip: "astuce",
     result: "résultat",
+  },
+  player: {
+    mute: "Couper le son",
+    unmute: "Mettre le son",
   },
   scrollEmbed: "Faire défiler la maquette",
 };
