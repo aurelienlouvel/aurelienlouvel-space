@@ -12,6 +12,8 @@ import { MediaCarousel } from "@/components/blocks/MediaCarousel";
 const GAP = 16;
 /** En dessous de cette largeur de conteneur, les galeries s'empilent. */
 const STACK_BELOW = 560;
+/** À partir de ce nombre de médias, la galerie devient un mur de petites vignettes. */
+const WALL_FROM = 9;
 
 // ─── Hook : largeur du container ──────────────────────────────────────────────
 function useContainerWidth(ref: React.RefObject<HTMLDivElement>): number {
@@ -380,6 +382,14 @@ function RowLayout({ items, W }: { items: MediaItem[]; W: number }) {
   );
 }
 
+// Un carré à côté d'une bannière (un logo et un titre, par exemple) : empilé, le
+// carré prendrait tout l'écran d'un téléphone. Cette ligne-là reste une ligne.
+function isSquareAndBanner(items: MediaItem[]) {
+  if (items.length !== 2) return false;
+  const [low, high] = items.map(nativeRatio).sort((a, b) => a - b);
+  return Math.abs(low - 1) < 0.02 && high > 2;
+}
+
 // ─── Layout 3 images — gauche + 2 droite empilées ─────────────────────────────
 //
 //  Contraintes :
@@ -437,6 +447,132 @@ function TrioLayout({
   );
 }
 
+// ─── Mur — 9 médias ou plus, petits et côte à côte ───────────────────────────
+//
+//  4 colonnes (2 sur téléphone), toutes les cases en 16:9, légende en petit.
+//  Les vidéos partent ensemble, une fois toutes prêtes, et rebouclent ensemble :
+//  des clips de même durée restent donc synchronisés (oré, 01/01).
+//
+function WallLayout({ items }: { items: MediaItem[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const videos = Array.from(el.querySelectorAll("video"));
+    if (!videos.length) return;
+
+    let visible = false;
+    let started = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const playAll = () => videos.forEach((v) => v.play().catch(() => {}));
+    const restart = () => {
+      videos.forEach((v) => (v.currentTime = 0));
+      if (visible) playAll();
+    };
+    const start = () => {
+      if (started || !visible) return;
+      started = true;
+      clearTimeout(timer);
+      restart();
+    };
+    const onReady = () => {
+      if (videos.every((v) => v.readyState >= 3 || v.error)) start();
+    };
+    // Le clip le plus long donne le tempo de la boucle.
+    const onEnded = () => {
+      if (videos.every((v) => v.ended || v.error || v.readyState < 2)) restart();
+    };
+
+    videos.forEach((v) => {
+      v.addEventListener("canplay", onReady);
+      v.addEventListener("error", onReady);
+      v.addEventListener("ended", onEnded);
+    });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (!visible) {
+          clearTimeout(timer);
+          videos.forEach((v) => v.pause());
+        } else if (started) {
+          // Reprise ensemble, depuis le début
+          restart();
+        } else {
+          videos.forEach((v) => {
+            if (v.preload !== "auto") {
+              v.preload = "auto";
+              v.load();
+            }
+          });
+          onReady();
+          // Une vidéo qui traîne ne bloque pas tout le mur.
+          timer = setTimeout(start, 6000);
+        }
+      },
+      { rootMargin: "100px" },
+    );
+    io.observe(el);
+
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+      videos.forEach((v) => {
+        v.removeEventListener("canplay", onReady);
+        v.removeEventListener("error", onReady);
+        v.removeEventListener("ended", onEnded);
+      });
+    };
+  }, [items]);
+
+  return (
+    <div
+      ref={ref}
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+    >
+      {items.map((item) => {
+        const image = item.imageRef
+          ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 })
+          : (item.imageUrl ?? undefined);
+        return (
+          <figure key={item._key} className="min-w-0">
+            <div className="aspect-video overflow-hidden rounded-xl bg-zinc-100">
+              {item.mediaType === "video" && item.videoFileUrl ? (
+                // L'image de l'item sert d'attente, et reste affichée si la
+                // lecture auto est refusée (économie d'énergie).
+                <video
+                  src={item.videoFileUrl}
+                  poster={image}
+                  aria-label={item.imageAlt ?? undefined}
+                  muted
+                  playsInline
+                  preload="none"
+                  className="block h-full w-full object-cover"
+                />
+              ) : image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image}
+                  alt={item.imageAlt ?? ""}
+                  loading="lazy"
+                  className="block h-full w-full object-cover"
+                  style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
+                />
+              ) : null}
+            </div>
+            {item.caption && (
+              <figcaption className="mt-2 truncate px-1 text-sm font-[560] text-zinc-500 [--font-wght:560]">
+                {item.caption}
+              </figcaption>
+            )}
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Composant principal ───────────────────────────────────────────────────────
 export function MediaBlock({ block }: { block: BlockMedia }) {
   const ref = useRef<HTMLDivElement>(null as unknown as HTMLDivElement);
@@ -463,9 +599,20 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
         <SingleLayout item={items[0]} />
       ) : block.layout === "carousel" ? (
         <MediaCarousel items={items} title={block.title} />
+      ) : items.length >= WALL_FROM && block.layout !== "row" ? (
+        <WallLayout items={items} />
       ) : !W ? (
         // Placeholder SSR en attendant la mesure du container
         <div className="min-h-48" />
+      ) : W < STACK_BELOW && block.layout === "row" && items.length === 4 ? (
+        // Ligne de 4 sur petit écran : deux par deux plutôt qu'empilés
+        <div className="grid grid-cols-2" style={{ gap: GAP }}>
+          {items.map((item) => (
+            <MediaCell key={item._key} item={item} />
+          ))}
+        </div>
+      ) : block.layout === "row" && isSquareAndBanner(items) ? (
+        <RowLayout items={items} W={W} />
       ) : W < STACK_BELOW ? (
         // Petit écran : les médias s'empilent, pleine largeur, ratio natif
         <div className="flex flex-col" style={{ gap: GAP }}>
