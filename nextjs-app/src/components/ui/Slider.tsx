@@ -10,8 +10,14 @@ function Slider<Value extends number | readonly number[] = number>({
   value,
   min = 0,
   max = 100,
+  getThumbLabel,
+  getThumbValueText,
   ...props
-}: SliderPrimitive.Root.Props<Value>) {
+}: SliderPrimitive.Root.Props<Value> & {
+  /** Nom et valeur lus par les lecteurs d'écran, ex. « 0:12 / 0:45 » */
+  getThumbLabel?: SliderPrimitive.Thumb.Props["getAriaLabel"];
+  getThumbValueText?: SliderPrimitive.Thumb.Props["getAriaValueText"];
+}) {
   const current = value ?? defaultValue;
   const thumbCount = Array.isArray(current) ? current.length : 1;
 
@@ -40,6 +46,8 @@ function Slider<Value extends number | readonly number[] = number>({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
+            getAriaLabel={getThumbLabel}
+            getAriaValueText={getThumbValueText}
             className="block size-3 shrink-0 rounded-full border border-border/60 bg-white shadow-sm transition-[box-shadow,background-color] select-none hover:ring-2 hover:ring-ring/25 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-hidden data-disabled:pointer-events-none data-disabled:opacity-50"
           />
         ))}

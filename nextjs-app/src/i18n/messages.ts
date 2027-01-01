@@ -79,6 +79,18 @@ const en = {
     tip: "tip",
     result: "result",
   },
+  player: {
+    label: "Video player",
+    watch: "watch",
+    play: "Play",
+    pause: "Pause",
+    replay: "Replay",
+    progress: "Progress",
+    mute: "Mute",
+    unmute: "Unmute",
+    fullscreen: "Full screen",
+    exitFullscreen: "Exit full screen",
+  },
   scrollEmbed: "Scroll the mockup",
 };
 
@@ -157,6 +169,18 @@ const fr: Messages = {
     warning: "attention",
     tip: "astuce",
     result: "résultat",
+  },
+  player: {
+    label: "Lecteur vidéo",
+    watch: "regarder",
+    play: "Lire",
+    pause: "Mettre en pause",
+    replay: "Revoir",
+    progress: "Progression",
+    mute: "Couper le son",
+    unmute: "Remettre le son",
+    fullscreen: "Plein écran",
+    exitFullscreen: "Quitter le plein écran",
   },
   scrollEmbed: "Faire défiler la maquette",
 };
