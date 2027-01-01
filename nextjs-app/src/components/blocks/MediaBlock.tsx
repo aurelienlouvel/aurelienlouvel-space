@@ -72,8 +72,8 @@ function MaybeLink({
   );
 }
 
-// ─── Vidéo avec le son : elle attend le clic, dans le lecteur du site ─────────
-// L'image de l'item, si elle existe, sert d'affiche avant la lecture.
+// ─── Vidéo avec le son : muette au départ, un clic met le son ────────────────
+// L'image de l'item, si elle existe, sert d'affiche le temps du chargement.
 function SoundVideo({
   item,
   style,
