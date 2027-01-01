@@ -442,70 +442,126 @@ function TrioLayout({
 // ─── Mur — 9 médias ou plus, petits et côte à côte ───────────────────────────
 //
 //  4 colonnes (2 sur téléphone), toutes les cases en 16:9, légende en petit.
+//  Les vidéos partent ensemble, une fois toutes prêtes, et rebouclent ensemble :
+//  des clips de même durée restent donc synchronisés (oré, 01/01).
 //
 function WallLayout({ items }: { items: MediaItem[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-5">
-      {items.map((item) => (
-        <figure key={item._key} className="min-w-0">
-          <div className="aspect-video overflow-hidden rounded-xl bg-zinc-100">
-            {item.mediaType === "video" && item.videoFileUrl ? (
-              <WallVideo
-                src={item.videoFileUrl}
-                poster={item.imageRef ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 }) : undefined}
-              />
-            ) : item.imageRef || item.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.imageRef ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 }) : (item.imageUrl ?? "")}
-                alt={item.imageAlt ?? ""}
-                loading="lazy"
-                className="block h-full w-full object-cover"
-                style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
-              />
-            ) : null}
-          </div>
-          {item.caption && (
-            <figcaption className="mt-2 truncate px-1 text-sm font-[560] text-zinc-500 [--font-wght:560]">
-              {item.caption}
-            </figcaption>
-          )}
-        </figure>
-      ))}
-    </div>
-  );
-}
+  const ref = useRef<HTMLDivElement>(null);
 
-/**
- * Vidéo du mur : chargée et lue seulement quand elle est à l'écran. L'image de
- * l'item sert d'attente, et reste si la lecture auto est refusée (économie d'énergie).
- */
-function WallVideo({ src, poster }: { src: string; poster?: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const videos = Array.from(el.querySelectorAll("video"));
+    if (!videos.length) return;
+
+    let visible = false;
+    let started = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const playAll = () => videos.forEach((v) => v.play().catch(() => {}));
+    const restart = () => {
+      videos.forEach((v) => (v.currentTime = 0));
+      if (visible) playAll();
+    };
+    const start = () => {
+      if (started || !visible) return;
+      started = true;
+      clearTimeout(timer);
+      restart();
+    };
+    const onReady = () => {
+      if (videos.every((v) => v.readyState >= 3 || v.error)) start();
+    };
+    // Le clip le plus long donne le tempo de la boucle.
+    const onEnded = () => {
+      if (videos.every((v) => v.ended || v.error || v.readyState < 2)) restart();
+    };
+
+    videos.forEach((v) => {
+      v.addEventListener("canplay", onReady);
+      v.addEventListener("error", onReady);
+      v.addEventListener("ended", onEnded);
+    });
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) el.play().catch(() => {});
-        else el.pause();
+        visible = entry.isIntersecting;
+        if (!visible) {
+          clearTimeout(timer);
+          videos.forEach((v) => v.pause());
+        } else if (started) {
+          // Reprise ensemble, depuis le début
+          restart();
+        } else {
+          videos.forEach((v) => {
+            if (v.preload !== "auto") {
+              v.preload = "auto";
+              v.load();
+            }
+          });
+          onReady();
+          // Une vidéo qui traîne ne bloque pas tout le mur.
+          timer = setTimeout(start, 6000);
+        }
       },
       { rootMargin: "100px" },
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+      videos.forEach((v) => {
+        v.removeEventListener("canplay", onReady);
+        v.removeEventListener("error", onReady);
+        v.removeEventListener("ended", onEnded);
+      });
+    };
+  }, [items]);
+
   return (
-    <video
+    <div
       ref={ref}
-      src={src}
-      poster={poster}
-      muted
-      loop
-      playsInline
-      preload="none"
-      className="block h-full w-full object-cover"
-    />
+      className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
+    >
+      {items.map((item) => {
+        const image = item.imageRef
+          ? buildImageUrl(item.imageRef, item.imageUrl, item.imageHotspot, item.imageCrop, { width: 800 })
+          : (item.imageUrl ?? undefined);
+        return (
+          <figure key={item._key} className="min-w-0">
+            <div className="aspect-video overflow-hidden rounded-xl bg-zinc-100">
+              {item.mediaType === "video" && item.videoFileUrl ? (
+                // L'image de l'item sert d'attente, et reste affichée si la
+                // lecture auto est refusée (économie d'énergie).
+                <video
+                  src={item.videoFileUrl}
+                  poster={image}
+                  aria-label={item.imageAlt ?? undefined}
+                  muted
+                  playsInline
+                  preload="none"
+                  className="block h-full w-full object-cover"
+                />
+              ) : image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image}
+                  alt={item.imageAlt ?? ""}
+                  loading="lazy"
+                  className="block h-full w-full object-cover"
+                  style={{ objectPosition: hotspotToObjectPosition(item.imageHotspot) }}
+                />
+              ) : null}
+            </div>
+            {item.caption && (
+              <figcaption className="mt-2 truncate px-1 text-sm font-[560] text-zinc-500 [--font-wght:560]">
+                {item.caption}
+              </figcaption>
+            )}
+          </figure>
+        );
+      })}
+    </div>
   );
 }
 
