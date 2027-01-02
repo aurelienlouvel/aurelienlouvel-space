@@ -43,7 +43,7 @@ import { TooltipProvider } from "@/components/ui/Tooltip";
 import { AnimatedItem } from "@/components/AnimatedItem";
 import { AvailabilityDot } from "@/components/AvailabilityDot";
 import { ResumeDownload } from "@/components/resume/ResumeDownload";
-import { localize } from "@/i18n/content";
+import { localize, localizedBio } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 
@@ -368,6 +368,8 @@ export async function InfoPage({ locale }: { locale: Locale }) {
     );
   }
 
+  const bio = localizedBio(profile, locale);
+
   // Un promise par story, jamais awaited ici — StoryStack connaît le nombre
   // de slides tout de suite (juste la longueur du tableau) et anime la pile
   // dès le chargement de la page ; chaque carte reçoit son contenu dès que sa
@@ -420,10 +422,10 @@ export async function InfoPage({ locale }: { locale: Locale }) {
                   />
                 </div>
 
-                {profile.bio && (
+                {bio && (
                   <div className="rounded-3xl bg-zinc-50 p-6">
                     <p className="text-base leading-relaxed text-zinc-600">
-                      {profile.bio}
+                      {bio}
                     </p>
                   </div>
                 )}

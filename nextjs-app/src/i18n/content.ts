@@ -92,6 +92,14 @@ function translate(value: unknown, dictionary: Record<string, string>): unknown 
   );
 }
 
+/** La bio a ses deux langues dans Sanity. Sans version française, le dictionnaire traduit l'anglais. */
+export function localizedBio(
+  profile: { bio: string | null; bioFr: string | null },
+  locale: Locale,
+): string | null {
+  return (locale === "fr" && profile.bioFr) || profile.bio;
+}
+
 /** Le résultat d'une requête Sanity, dans la langue demandée. */
 export function localize<T>(data: T, locale: Locale): T {
   const dictionary = DICTIONARIES[locale];
