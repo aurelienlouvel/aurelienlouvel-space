@@ -209,3 +209,30 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - /play est public en production depuis le 2026-12-31 (demande d'oré) : plus de page « build in progress ».
 - Curseur : celui du système, comme sur le reste du site, sans curseur dessiné ni traînée (retirés à la demande
   d'oré le 2026-12-30). La règle « flèche partout, main sur les liens externes » de `globals.css` vaut aussi ici.
+
+### /play à plusieurs
+
+- Demande d'oré (2027-01-02) : sur /play, curseurs des autres visiteurs, stickers à coller, commentaires. Tout le
+  monde participe d'office sous le nom « anonymous » (`ANONYMOUS`) ; le pseudo est facultatif, toujours en minuscules
+  et sans émojis (`cleanName` dans `protocol.ts`, appliqué à la frappe puis par le serveur). Vider le champ rend anonyme.
+- Couleur au choix du visiteur : huit ronds tout faits (`COLOR_IDS`) ou une teinte de la réglette (`hue-<0 à 359>`),
+  validés par `isVisitorColor` dans `protocol.ts`, valeurs dans `visitor-colors.ts` (`visitorStyle` pose `--visitor`).
+  Tirée au hasard à la première visite, elle colore le curseur, le pseudo et les commentaires. Chaque élément posé
+  garde la couleur du moment ; ceux d'avant ce champ sont bleus (`sanity-store.ts`).
+- Barre : deux étages à toutes les tailles (demande d'oré), le playground en haut (`components/play/room/PlayBar.tsx`),
+  la nav en bas, un trait entre les deux, en retrait des bords. À gauche, son pseudo, un crayon pour le changer, puis le rond de sa couleur
+  (on reste dans la salle pendant qu'on écrit) ; à droite, les outils. Son propre curseur reste celui du système ; seul son pseudo le suit (`OwnCursor`).
+- `play-room.ts` : l'état partagé entre la barre et le plan (`usePlayRoom`), et la connexion. Les positions des curseurs ne
+  passent pas par React : elles vont droit au moteur (`moveCursor`).
+- Serveur : `/api/play-room`, un WebSocket porté par la fonction Vercel (`upgradeWebSocket`), coupé toutes les 5 min puis
+  rouvert par le navigateur. Protocole et limites dans `lib/play-room/protocol.ts`, règles dans `room.ts` (liens refusés,
+  20 poses par 5 min et par adresse, 300 éléments affichés). Une salle par instance : deux instances ne
+  partagent que le stockage.
+- Stockage : documents Sanity `playMark` (`sanity-store.ts`, avec `SANITY_API_WRITE_TOKEN`), lisibles avec un token
+  seulement. Le champ `space` sépare la production des previews et du staging. Supprimer un document dans le Studio le
+  retire du site (30 s au plus pour qui arrive, à la prochaine reconnexion pour qui est déjà là).
+- Positions en unités du plan, ramenées dans la tuile (`wrapToTile`) : un élément se répète avec elle, à la même place
+  pour tous. Changer `SPREAD` ou la taille du carré dans `/play/edit` les décale par rapport aux PNG.
+- Stickers dessinés en pixels dans `PixelSticker.tsx` ; en ajouter un = un dessin de 9 × 9 et son id dans `STICKER_IDS`.
+- En local : `pnpm play-room`, puis `NEXT_PUBLIC_PLAY_ROOM_URL=ws://localhost:3001 pnpm dev` (gardé en mémoire, rien dans
+  Sanity).

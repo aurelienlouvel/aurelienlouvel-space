@@ -14,12 +14,18 @@ import { useActionBar } from "@/contexts/ActionBarContext";
 import { buildImageUrl } from "@/lib/sanity-image";
 import { playMediaUrl } from "@/lib/sanity-utils";
 import { readAlpha, stackAlpha, type AlphaMap } from "./alpha-map";
-import { copiesFor, PLAY_TUNING, PlayEngine, type PlayPoint } from "./play-engine";
+import { copiesFor, PLAY_TUNING, PlayEngine, wrapToTile, type PlayPoint } from "./play-engine";
 import { focusFrame } from "./play-frame";
 import type { ResolvedMedia } from "./artifact-media";
 import type { PlayScene } from "./play-scene";
 import { PlayLoader } from "./PlayLoader";
 import { PlayPanel } from "./PlayPanel";
+import { ANONYMOUS } from "@/lib/play-room/protocol";
+import { PlayComposer } from "./room/PlayComposer";
+import { OwnCursor, PeerCursor } from "./room/PlayCursors";
+import { PlayMark } from "./room/PlayMark";
+import { playRoom } from "./room/play-room";
+import { usePlayRoom } from "./room/use-play-room";
 import { PlaySticker, type StickerMedia, type StickerSlide } from "./PlaySticker";
 
 /** Au-delà, on montre le plan même si une image traîne. */
@@ -29,6 +35,10 @@ const REST_WIDTHS = [480, 640, 960, 1280, 1600];
 const LARGE_WIDTH = 1800;
 /** Vignettes de la galerie du panneau. */
 const THUMB_WIDTH = 480;
+/** Envoi de sa propre position aux autres visiteurs. */
+const CURSOR_SEND_MS = 60;
+/** Inclinaison au hasard d'un sticker collé (± degrés). */
+const STICKER_TILT = 14;
 
 function stickerMedia(m: ResolvedMedia, width: number): StickerMedia {
   const { cutout, rounded, shadow, frame, stack } = m;
@@ -147,6 +157,20 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   /** Visuel montré à gauche : 0 = le principal, puis ceux de la galerie. */
   const [slide, setSlide] = useState(0);
   const [revealed, setRevealed] = useState(false);
+
+  // À plusieurs : curseurs, stickers et commentaires des visiteurs (`room/`).
+  const room = usePlayRoom();
+  const markElements = useRef(new Map<string, HTMLElement>());
+  const cursorElements = useRef(new Map<string, HTMLElement>());
+  /** Le commentaire en train d'être écrit, là où on a cliqué (unités du plan, sans répétition). */
+  const [draft, setDraft] = useState<{ x: number; y: number } | null>(null);
+  if (draft && room.tool.kind !== "comment") setDraft(null);
+  const marks = useMemo(() => {
+    const copies = Array.from({ length: nx * ny }, (_, i) => ({ copyX: i % nx, copyY: Math.floor(i / nx) }));
+    return room.marks.flatMap((mark) =>
+      copies.map((copy) => ({ key: `${mark.id}.${copy.copyX}.${copy.copyY}`, mark, ...copy })),
+    );
+  }, [room.marks, nx, ny]);
   // `shown` suit `active` à l'arrivée et retombe une fois la sortie de page jouée.
   const [shown, setShown] = useState(active);
   if (active && !shown) setShown(true);
@@ -173,6 +197,18 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
           setSlide(0);
           setRevealed(false);
         },
+        onPlace: (at) => {
+          const { tool } = playRoom.getState();
+          if (tool.kind === "comment") setDraft(at);
+          if (tool.kind !== "sticker") return;
+          playRoom.add({
+            id: crypto.randomUUID(),
+            kind: "sticker",
+            sticker: tool.sticker,
+            rot: (Math.random() * 2 - 1) * STICKER_TILT,
+            ...wrapToTile(at, tile),
+          });
+        },
         onHidden: () => setShown(false),
       },
       scene.start,
@@ -182,7 +218,7 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
       engine.destroy();
       engineRef.current = null;
     };
-  }, [scene]);
+  }, [scene, tile]);
 
   useLayoutEffect(() => {
     const list = stickers.flatMap((s) => {
@@ -196,6 +232,62 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   useLayoutEffect(() => {
     engineRef.current?.setPage(active, ready);
   }, [scene, active, ready]);
+
+  useLayoutEffect(() => {
+    const list = marks.flatMap(({ key, mark: { x, y }, copyX, copyY }) => {
+      const el = markElements.current.get(key);
+      return el ? [{ el, x, y, copyX, copyY }] : [];
+    });
+    const el = markElements.current.get("draft");
+    if (draft && el) list.push({ el, ...draft, copyX: 0, copyY: 0 });
+    engineRef.current?.setMarks(list);
+  }, [scene, marks, draft]);
+
+  useLayoutEffect(() => {
+    engineRef.current?.setPlacing(room.tool.kind !== "move");
+  }, [scene, room.tool]);
+
+  useLayoutEffect(() => {
+    engineRef.current?.setCursors([...cursorElements.current].map(([id, el]) => ({ id, el })));
+  }, [scene, room.peers]);
+
+  useEffect(() => playRoom.onCursor((id, at) => engineRef.current?.moveCursor(id, at)), []);
+
+  useEffect(() => {
+    playRoom.setActive(active);
+    return () => playRoom.setActive(false);
+  }, [active]);
+
+  // Lue à intervalle régulier et non au mouvement : le plan glisse aussi sous un pointeur immobile.
+  useEffect(() => {
+    if (!active) return;
+    let last = "";
+    const timer = setInterval(() => {
+      const at = engineRef.current?.pointerOnTile() ?? null;
+      const key = at ? `${Math.round(at.x)}.${Math.round(at.y)}` : "";
+      if (key === last) return;
+      last = key;
+      playRoom.moveCursor(at);
+    }, CURSOR_SEND_MS);
+    return () => clearInterval(timer);
+  }, [active]);
+
+  // Échap repose l'outil.
+  const placing = room.tool.kind !== "move";
+  useEffect(() => {
+    if (!active || !placing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") playRoom.setTool({ kind: "move" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, placing]);
+
+  const sendComment = (text: string) => {
+    if (!draft) return;
+    const sent = playRoom.add({ id: crypto.randomUUID(), kind: "comment", text, ...wrapToTile(draft, tile) });
+    if (sent) playRoom.setTool({ kind: "move" });
+  };
 
   // La barre du site passe en mode projet : titre, retour, lien.
   const open = selected !== null ? artifacts[selected] : null;
@@ -266,7 +358,47 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
             }}
           />
         ))}
+        {marks.map(({ key, mark, copyX, copyY }) => (
+          <PlayMark
+            key={key}
+            mark={mark}
+            onFocus={onFocus}
+            primary={copyX === 0 && copyY === 0}
+            elRef={(el) => {
+              if (el) markElements.current.set(key, el);
+              else markElements.current.delete(key);
+            }}
+          />
+        ))}
+        {draft && (
+          <PlayComposer
+            // Un clic ailleurs déplace le commentaire sans perdre le texte.
+            at={draft}
+            name={room.name ?? ANONYMOUS}
+            color={room.color}
+            onSend={sendComment}
+            elRef={(el) => {
+              if (el) markElements.current.set("draft", el);
+              else markElements.current.delete("draft");
+            }}
+          />
+        )}
       </div>
+
+      {room.peers.map((peer) => (
+        <PeerCursor
+          key={peer.id}
+          name={peer.name}
+          color={peer.color}
+          elRef={(el) => {
+            if (el) cursorElements.current.set(peer.id, el);
+            else cursorElements.current.delete(peer.id);
+          }}
+        />
+      ))}
+      {active && !open && (
+        <OwnCursor name={room.name ?? ANONYMOUS} color={room.color} tool={room.tool} drafting={draft !== null} />
+      )}
 
       <AnimatePresence custom={frame.wide}>
         {open && selected !== null && revealed && (

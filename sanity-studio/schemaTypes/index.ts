@@ -23,6 +23,7 @@ import {educationType} from './education'
 import {volunteerType} from './volunteer'
 import {sideProjectType} from './sideProject'
 import {playCompositionType} from './playComposition'
+import {playMarkType} from './playMark'
 import {awardType} from './award'
 import {projectType} from './project'
 
@@ -48,6 +49,7 @@ export const schemaTypes = [
   experienceType,
   sideProjectType,
   playCompositionType,
+  playMarkType,
   educationType,
   volunteerType,
   awardType,

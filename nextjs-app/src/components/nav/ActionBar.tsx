@@ -17,6 +17,8 @@ import { localizePath, stripLocale } from "@/i18n/locale";
 import { TOAST_COLORS } from "@/lib/toast-colors";
 import { cn } from "@/lib/utils";
 import { PillPixels } from "@/components/nav/PillPixels";
+import { PlayBar } from "@/components/play/room/PlayBar";
+import { usePlayRoom } from "@/components/play/room/use-play-room";
 import posthog from "posthog-js";
 
 const NAV_LINKS = [
@@ -106,6 +108,9 @@ export function ActionBar() {
   const t = useMessages().nav;
   const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
+  const { name: visitor } = usePlayRoom();
+  // Sur /play, la barre gagne un étage au-dessus de la nav : pseudo et outils du playground.
+  const stacked = mode === "nav" && pathname === "/play";
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -157,7 +162,7 @@ export function ActionBar() {
       cancelled = true;
       window.removeEventListener("resize", onResize);
     };
-  }, [mode, projectData]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, projectData, stacked, visitor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = () => {
     posthog.capture("contact_email_copied", { source: "action_bar" });
@@ -183,102 +188,114 @@ export function ActionBar() {
           ref={barRef}
           data-action-bar
           style={{ width: widthMv }}
-          className="relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl"
+          className={cn(
+            "relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl transition-[height] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
+            stacked && "h-30.25",
+          )}
         >
           {mode === "nav" ? (
-            <div className="flex h-full items-center px-2 whitespace-nowrap">
-              <Link
-                href={localizePath("/work", locale)}
-                onMouseEnter={() => setShimmerKey((k) => k + 1)}
-                className="flex h-11 shrink-0 items-center pl-3"
-              >
-                <span className="relative inline-block h-5 w-auto shrink-0 overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/logo.png"
-                    alt="oré"
-                    width={640}
-                    height={240}
-                    className="h-5 w-auto shrink-0"
-                  />
-                  {/* Blurry light band sweeping left -> right across the
-                      logo, once per hover — see shimmerKey above. */}
-                  {shimmerKey > 0 && (
-                    <AnimatePresence>
-                      <motion.span
-                        key={shimmerKey}
-                        initial={{ x: "-150%" }}
-                        animate={{ x: "250%" }}
-                        transition={{ duration: 0.9, ease: "easeOut" }}
-                        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent blur-sm"
-                      />
-                    </AnimatePresence>
-                  )}
-                </span>
-              </Link>
+            <div className="flex h-full flex-col-reverse items-stretch px-2 whitespace-nowrap">
+              <div className="flex h-15.5 shrink-0 items-center justify-center">
+                <Link
+                  href={localizePath("/work", locale)}
+                  onMouseEnter={() => setShimmerKey((k) => k + 1)}
+                  className="flex h-11 shrink-0 items-center pl-3"
+                >
+                  <span className="relative inline-block h-5 w-auto shrink-0 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/logo.png"
+                      alt="oré"
+                      width={640}
+                      height={240}
+                      className="h-5 w-auto shrink-0"
+                    />
+                    {/* Blurry light band sweeping left -> right across the
+                        logo, once per hover — see shimmerKey above. */}
+                    {shimmerKey > 0 && (
+                      <AnimatePresence>
+                        <motion.span
+                          key={shimmerKey}
+                          initial={{ x: "-150%" }}
+                          animate={{ x: "250%" }}
+                          transition={{ duration: 0.9, ease: "easeOut" }}
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent blur-sm"
+                        />
+                      </AnimatePresence>
+                    )}
+                  </span>
+                </Link>
 
-              {sep}
-
-              <nav className="flex items-center" aria-label={t.label}>
-                {NAV_LINKS.map(({ path, label }) => (
-                  <NavLink
-                    key={path}
-                    path={path}
-                    label={t[label]}
-                    isActive={pathname.startsWith(path)}
-                  />
-                ))}
-              </nav>
-
-              <div className="hidden sm:flex items-center">
                 {sep}
 
-                <div className="relative">
-                  <AnimatePresence>
-                    {toast !== null && (
-                      <motion.span
-                        key={toast.id}
-                        className={cn(
-                          "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs",
-                          toast.color,
-                        )}
-                        initial={{ opacity: 0, y: 40, rotate: toast.rotate }}
-                        animate={{ opacity: 1, y: -8, rotate: toast.rotate }}
-                        exit={{
-                          opacity: 0,
-                          y: -20,
-                          x: toast.rotate > 0 ? 10 : -10,
-                          rotate: toast.rotate,
-                          transition: { duration: 0.26, ease: "easeOut" },
-                        }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 460,
-                          damping: 28,
-                        }}
-                      >
-                        {t.copied}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-
-                  <motion.button
-                    onClick={handleCopy}
-                    className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
-                    style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
-                    whileHover={{ scale: 0.95, rotate: -1.5 }}
-                    whileTap={{ scale: 0.87, rotate: -2 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                  >
-                    <HugeiconsIcon
-                      icon={MessageMultiple02Icon}
-                      size={15}
-                      strokeWidth={2}
+                <nav className="flex items-center" aria-label={t.label}>
+                  {NAV_LINKS.map(({ path, label }) => (
+                    <NavLink
+                      key={path}
+                      path={path}
+                      label={t[label]}
+                      isActive={pathname.startsWith(path)}
                     />
-                    {t.contact}
-                  </motion.button>
+                  ))}
+                </nav>
+
+                <div className="hidden sm:flex items-center">
+                  {sep}
+
+                  <div className="relative">
+                    <AnimatePresence>
+                      {toast !== null && (
+                        <motion.span
+                          key={toast.id}
+                          className={cn(
+                            "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs",
+                            toast.color,
+                          )}
+                          initial={{ opacity: 0, y: 40, rotate: toast.rotate }}
+                          animate={{ opacity: 1, y: -8, rotate: toast.rotate }}
+                          exit={{
+                            opacity: 0,
+                            y: -20,
+                            x: toast.rotate > 0 ? 10 : -10,
+                            rotate: toast.rotate,
+                            transition: { duration: 0.26, ease: "easeOut" },
+                          }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 460,
+                            damping: 28,
+                          }}
+                        >
+                          {t.copied}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+
+                    <motion.button
+                      onClick={handleCopy}
+                      className="flex h-10 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500 cursor-pointer"
+                      style={{ fontWeight: 520, fontVariationSettings: "'wght' 520" }}
+                      whileHover={{ scale: 0.95, rotate: -1.5 }}
+                      whileTap={{ scale: 0.87, rotate: -2 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                    >
+                      <HugeiconsIcon
+                        icon={MessageMultiple02Icon}
+                        size={15}
+                        strokeWidth={2}
+                      />
+                      {t.contact}
+                    </motion.button>
+                  </div>
                 </div>
               </div>
+
+              {stacked && (
+                <>
+                  <span className="mx-3 h-px shrink-0 bg-border" aria-hidden="true" />
+                  <PlayBar className="my-2 h-10 w-full shrink-0" />
+                </>
+              )}
             </div>
           ) : (
             <div className="flex h-full items-center px-2 overflow-hidden">
