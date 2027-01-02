@@ -166,6 +166,10 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   (`public/play/`). Les vidéos des deux jeux (trois chacun, `extras`) sont de vraies parties, filmées dans les vrais
   jeux pilotés au joystick et aux boutons de la borne. Rien n'y est dessiné ni inventé (demande d'oré du 2027-01-02) :
   pour en refaire une, rejouer le jeu, jamais animer une image. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
+- « Game Jam Gobelins » (oré, 2027-01-02) : Le Grand Crack et Période décès ne font qu'un objet sur /play, leurs deux vidéos
+  superposées et inclinées (`stack`, rendu par `Stack`). `withGameJam` réunit leurs fiches Sanity sans les changer ;
+  l'objet prend la place du Grand Crack dans la composition. Dans la galerie, chaque vidéo donne à la barre d'action le
+  titre et le lien de son jeu (`extras[].of`).
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas

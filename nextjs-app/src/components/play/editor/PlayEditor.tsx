@@ -32,7 +32,7 @@ import {
   type PlayComposition,
   type PlayCompositionItem,
 } from "../play-composition";
-import { CARD_RADIUS, screenStyle } from "../PlaySticker";
+import { CARD_RADIUS, screenStyle, Stack } from "../PlaySticker";
 import {
   compositionFromAutoLayout,
   duplicateItem,
@@ -938,7 +938,9 @@ function EditorCard({
       }}
       onPointerDown={interactive ? (e) => onPointerDown(e, item._key) : undefined}
     >
-      {media?.kind === "video" ? (
+      {media?.stack ? (
+        <Stack stack={media.stack} width={w} autoPlay={interactive} />
+      ) : media?.kind === "video" ? (
         <video
           src={media.src}
           muted
