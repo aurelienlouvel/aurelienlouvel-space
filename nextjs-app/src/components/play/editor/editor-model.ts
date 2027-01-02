@@ -10,7 +10,7 @@ import {
   type PlayComposition,
   type PlayCompositionItem,
 } from "../play-composition";
-import type { PlayFrame } from "../play-objects";
+import type { PlayFrame, PlayStack } from "../play-objects";
 import { buildImageUrl } from "@/lib/sanity-image";
 import type { PlayArtifact } from "@/sanity/queries";
 
@@ -27,15 +27,16 @@ export type EditorMedia = {
   rounded?: boolean;
   /** L'objet dans lequel le média est posé, et sa taille par rapport au gabarit (cf. `play-objects.ts`). */
   frame?: PlayFrame;
+  stack?: PlayStack;
   scale?: number;
 };
 
 export function editorMedia(artifacts: PlayArtifact[]): EditorMedia[] {
   return artifacts.map((a) => {
     const m = resolveArtifactMedia(a);
-    const { ratio, cutout, rounded, frame, scale } = m;
+    const { ratio, cutout, rounded, frame, stack, scale } = m;
     if (m.kind === "video") {
-      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio, cutout, rounded, frame, scale };
+      return { id: a._id, title: a.title, kind: "video", src: m.url, thumb: m.url, ratio, cutout, rounded, frame, stack, scale };
     }
     return {
       id: a._id,

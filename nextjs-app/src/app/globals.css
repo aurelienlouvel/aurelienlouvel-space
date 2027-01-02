@@ -748,6 +748,13 @@ html[data-language-swap="show"] body [data-swap-text] {
   opacity: 0;
 }
 
+/* Une vidéo et son cadre, dans un visuel qui en superpose plusieurs. */
+.play-layer {
+  position: absolute;
+  display: block;
+  transition: opacity 0.32s ease-out;
+}
+
 /* Un autre visuel du projet, choisi dans la galerie du panneau, prend la place du principal. */
 .play-slide {
   position: absolute;
@@ -786,7 +793,8 @@ html[data-language-swap="show"] body [data-swap-text] {
 
 @media (prefers-reduced-motion: reduce) {
   .play-sticker > img,
-  .play-sticker > video {
+  .play-sticker > video,
+  .play-layer {
     transition: none;
   }
 }
