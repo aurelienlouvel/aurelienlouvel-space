@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   Analytics01Icon,
   ArrowUpRight01Icon,
-  BalanceScaleIcon,
+  ChartBarLineIcon,
   ComponentIcon,
   CubeIcon,
   Cursor01Icon,
@@ -15,7 +15,7 @@ import {
   SourceCodeIcon,
   TestTube01Icon,
   Telescope01Icon,
-  Timer01Icon,
+  Flag02Icon,
   TranslateIcon,
   UserSearch01Icon,
   WebDesign01Icon,
@@ -60,14 +60,14 @@ const SKILL_ICONS = [
   UserSearch01Icon,
   TestTube01Icon,
   Analytics01Icon,
-  BalanceScaleIcon,
+  ChartBarLineIcon,
   Diamond02Icon,
   WebDesign01Icon,
   Cursor01Icon,
   SmartPhone01Icon,
   Layers01Icon,
   ComponentIcon,
-  Timer01Icon,
+  Flag02Icon,
   SourceCodeIcon,
   CubeIcon,
 ];
@@ -100,7 +100,7 @@ const s = StyleSheet.create({
   jobTitle: {
     marginTop: 1,
     fontSize: 13.5,
-    fontWeight: 500,
+    fontWeight: 700,
     lineHeight: 1.2,
     letterSpacing: -0.2,
     color: ZINC[500],
@@ -148,7 +148,7 @@ const s = StyleSheet.create({
   list: { rowGap: 0.8 },
   // La police pose ses lettres bas dans la ligne : à côté d'un picto, on les remonte.
   raised: { position: "relative", top: -0.8 },
-  raisedSmall: { position: "relative", top: -0.4 },
+  raisedSmall: { position: "relative", top: -0.6 },
   skill: { flexDirection: "row", alignItems: "center", columnGap: 5 },
   // Dans sa ligne (interligne 1,36), le texte est plus haut que le centre : le picto remonte avec lui.
   skillIcon: { position: "relative", top: -1.1 },
