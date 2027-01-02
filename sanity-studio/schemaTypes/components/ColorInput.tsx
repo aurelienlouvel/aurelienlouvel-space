@@ -1,3 +1,4 @@
+import posthog from 'posthog-js'
 import {set, unset} from 'sanity'
 import type {StringInputProps} from 'sanity'
 import {tailwindColors} from '../lib/tailwindColors'
@@ -12,7 +13,16 @@ export function ColorInput(props: StringInputProps) {
           key={color.value}
           type="button"
           title={color.title}
-          onClick={() => onChange(value === color.value ? unset() : set(color.value))}
+          onClick={() => {
+            // Clicking the active swatch clears it, which is not a selection
+            if (value !== color.value) {
+              posthog.capture('color_selected', {
+                color: color.value,
+                field_name: props.schemaType.name,
+              })
+            }
+            onChange(value === color.value ? unset() : set(color.value))
+          }}
           style={{
             width: 26,
             height: 26,

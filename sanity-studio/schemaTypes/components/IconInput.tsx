@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
+import posthog from 'posthog-js'
 import {set, unset} from 'sanity'
 import type {StringInputProps} from 'sanity'
 import {HugeiconsIcon} from '@hugeicons/react'
@@ -44,6 +45,14 @@ export function IconInput(props: StringInputProps) {
   }, [isOpen])
 
   const handleSelect = (name: string) => {
+    // Picking the active icon clears it, which is not a selection
+    if (value !== name) {
+      posthog.capture('icon_selected', {
+        icon_name: name,
+        field_name: props.schemaType.name,
+        used_search: search.trim().length > 0,
+      })
+    }
     onChange(value === name ? unset() : set(name))
     setIsOpen(false)
   }

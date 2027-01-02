@@ -1,3 +1,5 @@
+import {PostHogDocumentEvents, PostHogIdentity} from './posthog'
+import posthog from 'posthog-js'
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
@@ -27,6 +29,23 @@ export default defineConfig({
 
   projectId: '87awwrcu',
   dataset: 'production',
+
+  studio: {
+    components: {
+      layout: PostHogIdentity,
+    },
+  },
+
+  document: {
+    components: {
+      unstable_layout: PostHogDocumentEvents,
+    },
+  },
+
+  // Errors caught by the Studio's React error boundaries never reach window.onerror
+  onUncaughtError: (error, errorInfo) => {
+    posthog.captureException(error, {component_stack: errorInfo.componentStack})
+  },
 
   plugins: [
     structureTool({

@@ -1,4 +1,5 @@
 allowBuilds:
+  core-js: false
   esbuild: true
 minimumReleaseAgeExclude:
   - '@sanity/access-ui@6.17.0'

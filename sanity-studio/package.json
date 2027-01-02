@@ -19,6 +19,7 @@
     "@hugeicons/react": "^1.1.6",
     "@sanity/orderable-document-list": "^2.0.25",
     "@sanity/vision": "^6.17.0",
+    "posthog-js": "^1.469.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "sanity": "^6.17.0",
