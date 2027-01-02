@@ -29,8 +29,8 @@ const TOOL =
   "flex size-10 items-center justify-center rounded-[14px] text-zinc-600 outline-none transition-[color,background-color,scale] hover:scale-95 hover:text-zinc-950 focus-visible:ring-3 focus-visible:ring-ring/30 data-active:bg-zinc-50 data-active:text-zinc-950";
 
 /**
- * Ce que la barre d'action gagne sur /play : un champ pour son pseudo et « enter », puis, une fois
- * entré, les outils (se balader, coller un sticker, commenter) et son pseudo.
+ * L'étage que la barre d'action gagne sur /play, au-dessus de la nav : un champ pour son pseudo et
+ * « enter », puis, une fois entré, les outils (se balader, coller un sticker, commenter) et son pseudo.
  */
 export function PlayBar({ className }: { className?: string }) {
   const { name, notice } = usePlayRoom();
@@ -111,78 +111,85 @@ function Tools({ name, onRename }: { name: string; onRename: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
 
   return (
-    <div ref={ref} className="flex w-full items-center gap-1">
-      <Tool
-        icon={Cursor02Icon}
-        label={t.move}
-        active={tool.kind === "move"}
-        onClick={() => playRoom.setTool({ kind: "move" })}
-      />
-      <Popover open={picking} onOpenChange={setPicking}>
-        <PopoverTrigger
-          aria-label={t.sticker}
-          title={t.sticker}
-          data-active={tool.kind === "sticker" || undefined}
-          className={TOOL}
-        >
-          {tool.kind === "sticker" ? (
-            <PixelSticker id={tool.sticker} className="size-6" />
-          ) : (
-            <HugeiconsIcon icon={StickerIcon} size={18} strokeWidth={2} />
-          )}
-        </PopoverTrigger>
-        <PopoverContent
-          container={ref}
-          side="top"
-          sideOffset={22}
-          aria-label={t.sticker}
+    // Cadre à part : la palette s'y insère sans décaler la rangée.
+    <div ref={ref} className="w-full">
+      <div className="flex items-center gap-1">
+        <Tool
+          icon={Cursor02Icon}
+          label={t.move}
+          active={tool.kind === "move"}
+          onClick={() => playRoom.setTool({ kind: "move" })}
+        />
+        <Popover open={picking} onOpenChange={setPicking}>
+          <PopoverTrigger
+            aria-label={t.sticker}
+            title={t.sticker}
+            data-active={tool.kind === "sticker" || undefined}
+            className={TOOL}
+          >
+            {tool.kind === "sticker" ? (
+              <PixelSticker id={tool.sticker} className="size-6" />
+            ) : (
+              <HugeiconsIcon icon={StickerIcon} size={18} strokeWidth={2} />
+            )}
+          </PopoverTrigger>
+          <PopoverContent
+            container={ref}
+            // Calée sur le bord gauche de la barre.
+            anchor={ref}
+            side="top"
+            align="start"
+            alignOffset={-9}
+            sideOffset={20}
+            aria-label={t.sticker}
+            className={cn(
+              "grid w-max grid-cols-4 gap-1 rounded-[24px] border border-border/60 bg-white p-2 shadow-md ring-0",
+              "transition-[scale,translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]",
+              "data-starting-style:translate-y-3 data-starting-style:scale-90 data-starting-style:opacity-0",
+              "data-ending-style:translate-y-2 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in",
+              "motion-reduce:transition-opacity",
+            )}
+          >
+            {STICKER_IDS.map((sticker) => (
+              <motion.button
+                key={sticker}
+                type="button"
+                aria-label={sticker}
+                whileHover={{ scale: 1.08, rotate: -4 }}
+                whileTap={{ scale: 0.9 }}
+                transition={PRESS.transition}
+                onClick={() => {
+                  playRoom.setTool({ kind: "sticker", sticker });
+                  setPicking(false);
+                }}
+                className="flex size-13 items-center justify-center rounded-[14px] outline-none hover:bg-zinc-50 focus-visible:ring-3 focus-visible:ring-ring/30"
+              >
+                <PixelSticker id={sticker} className="size-9" />
+              </motion.button>
+            ))}
+          </PopoverContent>
+        </Popover>
+        <Tool
+          icon={CommentAdd01Icon}
+          label={t.comment}
+          active={tool.kind === "comment"}
+          onClick={() => playRoom.setTool({ kind: "comment" })}
+        />
+        <motion.button
+          type="button"
+          {...PRESS}
+          title={t.rename}
+          aria-label={`${t.rename} (${name})`}
+          onClick={onRename}
           className={cn(
-            "grid w-max grid-cols-4 gap-1 rounded-[24px] border border-border/60 bg-white p-2 shadow-md ring-0",
-            "transition-[scale,translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]",
-            "data-starting-style:translate-y-3 data-starting-style:scale-90 data-starting-style:opacity-0",
-            "data-ending-style:translate-y-2 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in",
-            "motion-reduce:transition-opacity",
+            "ml-auto block h-10 max-w-40 min-w-0 truncate rounded-[14px] px-3 text-base",
+            visitorColor(name).soft,
           )}
+          style={BOLD}
         >
-          {STICKER_IDS.map((sticker) => (
-            <motion.button
-              key={sticker}
-              type="button"
-              aria-label={sticker}
-              whileHover={{ scale: 1.08, rotate: -4 }}
-              whileTap={{ scale: 0.9 }}
-              transition={PRESS.transition}
-              onClick={() => {
-                playRoom.setTool({ kind: "sticker", sticker });
-                setPicking(false);
-              }}
-              className="flex size-13 items-center justify-center rounded-[14px] outline-none hover:bg-zinc-50 focus-visible:ring-3 focus-visible:ring-ring/30"
-            >
-              <PixelSticker id={sticker} className="size-9" />
-            </motion.button>
-          ))}
-        </PopoverContent>
-      </Popover>
-      <Tool
-        icon={CommentAdd01Icon}
-        label={t.comment}
-        active={tool.kind === "comment"}
-        onClick={() => playRoom.setTool({ kind: "comment" })}
-      />
-      <motion.button
-        type="button"
-        {...PRESS}
-        title={t.rename}
-        aria-label={`${t.rename} (${name})`}
-        onClick={onRename}
-        className={cn(
-          "ml-1 block h-10 max-w-40 min-w-0 truncate rounded-[14px] px-3 text-base max-lg:ml-auto",
-          visitorColor(name).soft,
-        )}
-        style={BOLD}
-      >
-        {name}
-      </motion.button>
+          {name}
+        </motion.button>
+      </div>
     </div>
   );
 }

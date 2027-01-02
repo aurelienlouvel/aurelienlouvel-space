@@ -204,10 +204,10 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 
 ### /play à plusieurs
 
-- Demande d'oré (2027-01-02) : sur /play, la barre d'action s'élargit avec un champ pour son pseudo et « enter ». Une
+- Demande d'oré (2027-01-02) : sur /play, la barre d'action gagne un champ pour son pseudo et « enter ». Une
   fois entré : curseurs des autres visiteurs, stickers à coller, commentaires. Sans entrer, on voit tout, sans rien poser.
-- Barre : `components/play/room/PlayBar.tsx`, sur une deuxième rangée sous `lg`. Son propre curseur reste celui du
-  système ; seul son pseudo le suit (`OwnCursor`).
+- Barre : deux étages à toutes les tailles (demande d'oré), le playground en haut (`components/play/room/PlayBar.tsx`),
+  la nav en bas. Son propre curseur reste celui du système ; seul son pseudo le suit (`OwnCursor`).
 - `play-room.ts` : l'état partagé entre la barre et le plan (`usePlayRoom`), et la connexion. Les positions des curseurs ne
   passent pas par React : elles vont droit au moteur (`moveCursor`).
 - Serveur : `/api/play-room`, un WebSocket porté par la fonction Vercel (`upgradeWebSocket`), coupé toutes les 5 min puis

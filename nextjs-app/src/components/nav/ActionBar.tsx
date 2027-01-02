@@ -109,8 +109,8 @@ export function ActionBar() {
   const closeProject = useCloseProject();
   const { mode, projectData } = useActionBar();
   const { name: visitor } = usePlayRoom();
-  // Sur /play, la barre s'élargit : pseudo et outils, sur une deuxième rangée quand l'écran est étroit.
-  const wide = mode === "nav" && pathname === "/play";
+  // Sur /play, la barre gagne un étage au-dessus de la nav : pseudo et outils du playground.
+  const stacked = mode === "nav" && pathname === "/play";
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,7 +162,7 @@ export function ActionBar() {
       cancelled = true;
       window.removeEventListener("resize", onResize);
     };
-  }, [mode, projectData, wide, visitor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, projectData, stacked, visitor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = () => {
     posthog.capture("contact_email_copied", { source: "action_bar" });
@@ -190,12 +190,12 @@ export function ActionBar() {
           style={{ width: widthMv }}
           className={cn(
             "relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl transition-[height] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
-            wide && "max-lg:h-29",
+            stacked && "h-29",
           )}
         >
           {mode === "nav" ? (
-            <div className="flex h-full items-center px-2 whitespace-nowrap max-lg:flex-col-reverse max-lg:items-stretch">
-              <div className="flex h-15.5 shrink-0 items-center max-lg:justify-center">
+            <div className="flex h-full flex-col-reverse items-stretch px-2 whitespace-nowrap">
+              <div className="flex h-15.5 shrink-0 items-center justify-center">
                 <Link
                   href={localizePath("/work", locale)}
                   onMouseEnter={() => setShimmerKey((k) => k + 1)}
@@ -290,12 +290,7 @@ export function ActionBar() {
                 </div>
               </div>
 
-              {wide && (
-                <>
-                  <span className="contents max-lg:hidden">{sep}</span>
-                  <PlayBar className="max-lg:mt-2 max-lg:h-10 max-lg:w-full" />
-                </>
-              )}
+              {stacked && <PlayBar className="mt-2 h-10 w-full" />}
             </div>
           ) : (
             <div className="flex h-full items-center px-2 overflow-hidden">
