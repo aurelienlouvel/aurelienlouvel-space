@@ -606,6 +606,10 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
   const W = useContainerWidth(ref);
   const items = block.items ?? [];
 
+  // Hors carrousel, le titre du bloc devient une légende commune, sous le groupe.
+  const groupCaption =
+    block.layout !== "carousel" && items.length > 1 ? block.title : null;
+
   // If any item is an embed, render all items individually (no justified math)
   const hasEmbeds = items.some((item) => item.mediaType === "embed");
 
@@ -660,6 +664,11 @@ export function MediaBlock({ block }: { block: BlockMedia }) {
             <MediaCell key={item._key} item={item} />
           ))}
         </div>
+      )}
+      {groupCaption && (
+        <p className="mt-4 px-1 text-center text-balance font-mono text-[13px] font-[600] uppercase tracking-[0.06em] text-zinc-400 [--font-wght:600]">
+          {groupCaption}
+        </p>
       )}
     </div>
   );
