@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   main: { flex: 1, justifyContent: "space-between" },
   aside: {
     width: ASIDE_WIDTH,
-    justifyContent: "space-between",
+    rowGap: 18,
     fontSize: 7,
   },
   title: {
@@ -379,7 +379,8 @@ export function ResumeDocument({
             </Section>
             {data.tools.length > 0 && (
               <Section title={t.tools}>
-                <List items={data.tools} />
+                {/* Côte à côte, séparés par des virgules (oré, 02/01) : la colonne est moins haute. */}
+                <Text>{data.tools.join(", ")}</Text>
               </Section>
             )}
             {data.awards.length > 0 && (
