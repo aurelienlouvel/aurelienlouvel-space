@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { VolumeHighIcon, VolumeOffIcon } from "@hugeicons/core-free-icons";
 import { useMessages } from "@/i18n/LocaleContext";
@@ -26,8 +27,11 @@ export function VideoPlayer({
   style?: React.CSSProperties;
 }) {
   const t = useMessages().player;
+  const reduced = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
+  // L'icône ne rebondit qu'après un clic, jamais au chargement de la page.
+  const [clicked, setClicked] = useState(false);
 
   // Hors de l'écran, la vidéo s'arrête : le son ne continue pas plus bas.
   useEffect(() => {
@@ -52,6 +56,7 @@ export function VideoPlayer({
   const toggleSound = () => {
     const video = videoRef.current;
     if (!video) return;
+    setClicked(true);
     video.muted = !video.muted;
     // Lecture automatique refusée (économie d'énergie) : le clic la lance.
     if (video.paused) video.play().catch(() => {});
@@ -85,19 +90,31 @@ export function VideoPlayer({
         className="absolute inset-0 flex items-center justify-center outline-none"
       >
         {/* Au doigt, pas de survol : le bouton reste visible tant que c'est muet. */}
+        {/* Trois mouvements : il grandit en apparaissant, se resserre au survol
+            comme les autres boutons du site, et l'icône rebondit au clic. */}
         <span
+          data-slot="sound-button"
           className={cn(
-            "flex size-16 scale-90 items-center justify-center rounded-full bg-white text-zinc-700 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-has-focus-visible:scale-100 group-has-focus-visible:opacity-100 group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 motion-reduce:transition-none sm:size-20",
+            "group/disc scale-70 rounded-full opacity-0 transition-[scale,opacity] duration-350 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-100 group-hover:opacity-100 group-has-focus-visible:scale-100 group-has-focus-visible:opacity-100 motion-reduce:transition-none",
             muted
               ? "[@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100"
-              : "[@media(hover:none)]:scale-90 [@media(hover:none)]:opacity-0",
+              : "[@media(hover:none)]:scale-70 [@media(hover:none)]:opacity-0",
           )}
         >
-          <HugeiconsIcon
-            icon={muted ? VolumeOffIcon : VolumeHighIcon}
-            size={28}
-            strokeWidth={2}
-          />
+          <span className="flex size-16 items-center justify-center rounded-full bg-white text-zinc-700 shadow-md transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 group-hover/disc:scale-93 group-active:scale-85! motion-reduce:transition-none sm:size-20">
+            <motion.span
+              key={muted ? "muted" : "sound"}
+              initial={clicked && !reduced ? { scale: 0.6 } : false}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500, damping: 14 }}
+            >
+              <HugeiconsIcon
+                icon={muted ? VolumeOffIcon : VolumeHighIcon}
+                size={28}
+                strokeWidth={2}
+              />
+            </motion.span>
+          </span>
         </span>
       </button>
     </div>
