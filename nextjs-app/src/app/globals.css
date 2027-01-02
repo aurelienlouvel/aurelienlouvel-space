@@ -567,8 +567,8 @@ html[data-language-swap]:not([data-language-swap="show"]) body * {
   -webkit-text-fill-color: transparent !important;
   text-decoration-color: transparent !important;
 }
-/* Le menu de langue disparaît avec la page : il garde ses textes. */
-html[data-language-swap="cover"] body [data-slot="popover-content"] * {
+/* Le choix de la langue, bouton et carte, reste hors de l'animation (demande d'oré). */
+html[data-language-swap] body [data-language-menu] * {
   -webkit-text-fill-color: currentcolor !important;
 }
 /* Le fondu ne porte que sur les textes à l'écran : la couleur s'hérite, et une transition sur
