@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Vidéo avec le son : elle tourne seule, en boucle et muette. Le survol montre
- * un seul bouton gris, au centre, et un clic n'importe où sur l'image met ou
+ * un seul bouton blanc, au centre, et un clic n'importe où sur l'image met ou
  * coupe le son. Ni pause, ni progression, ni plein écran (oré, 02/01).
  */
 export function VideoPlayer({
@@ -87,7 +87,7 @@ export function VideoPlayer({
         {/* Au doigt, pas de survol : le bouton reste visible tant que c'est muet. */}
         <span
           className={cn(
-            "flex size-12 scale-90 items-center justify-center rounded-full bg-zinc-200 text-zinc-600 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-has-focus-visible:scale-100 group-has-focus-visible:opacity-100 group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 motion-reduce:transition-none sm:size-14",
+            "flex size-16 scale-90 items-center justify-center rounded-full bg-white text-zinc-700 opacity-0 transition duration-200 group-hover:scale-100 group-hover:opacity-100 group-has-focus-visible:scale-100 group-has-focus-visible:opacity-100 group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 motion-reduce:transition-none sm:size-20",
             muted
               ? "[@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100"
               : "[@media(hover:none)]:scale-90 [@media(hover:none)]:opacity-0",
@@ -95,7 +95,7 @@ export function VideoPlayer({
         >
           <HugeiconsIcon
             icon={muted ? VolumeOffIcon : VolumeHighIcon}
-            size={20}
+            size={28}
             strokeWidth={2}
           />
         </span>
