@@ -292,7 +292,7 @@ export function ActionBar() {
 
               {stacked && (
                 <>
-                  <span className="-mx-2 h-px shrink-0 bg-border/60" aria-hidden="true" />
+                  <span className="mx-3 h-px shrink-0 bg-border" aria-hidden="true" />
                   <PlayBar className="my-2 h-10 w-full shrink-0" />
                 </>
               )}

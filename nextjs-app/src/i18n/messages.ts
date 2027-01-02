@@ -16,7 +16,7 @@ const en = {
     visit: "visit",
   },
   room: {
-    username: "username",
+    username: "nickname",
     enter: "enter",
     move: "Look around",
     sticker: "Stick a sticker",
@@ -130,7 +130,7 @@ const fr: Messages = {
     visit: "visiter",
   },
   room: {
-    username: "ton pseudo",
+    username: "pseudonyme",
     enter: "entrer",
     move: "Se balader",
     sticker: "Coller un sticker",

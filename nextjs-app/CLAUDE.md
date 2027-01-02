@@ -204,14 +204,15 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 
 ### /play à plusieurs
 
-- Demande d'oré (2027-01-02) : sur /play, la barre d'action gagne un champ pour son pseudo et « enter ». Une
-  fois entré : curseurs des autres visiteurs, stickers à coller, commentaires. Sans entrer, on voit tout, sans rien poser.
+- Demande d'oré (2027-01-02) : sur /play, curseurs des autres visiteurs, stickers à coller, commentaires. Tout le
+  monde participe d'office sous le nom « anonymous » (`ANONYMOUS`) ; le pseudo est facultatif, toujours en minuscules
+  et sans émojis (`cleanName` dans `protocol.ts`, appliqué à la frappe puis par le serveur). Vider le champ rend anonyme.
 - Couleur au choix du visiteur : huit ronds tout faits (`COLOR_IDS`) ou une teinte de la réglette (`hue-<0 à 359>`),
   validés par `isVisitorColor` dans `protocol.ts`, valeurs dans `visitor-colors.ts` (`visitorStyle` pose `--visitor`).
   Tirée au hasard à la première visite, elle colore le curseur, le pseudo et les commentaires. Chaque élément posé
   garde la couleur du moment ; ceux d'avant ce champ sont bleus (`sanity-store.ts`).
 - Barre : deux étages à toutes les tailles (demande d'oré), le playground en haut (`components/play/room/PlayBar.tsx`),
-  la nav en bas, un trait entre les deux. À gauche, son pseudo, un crayon pour le changer, puis le rond de sa couleur
+  la nav en bas, un trait entre les deux, en retrait des bords. À gauche, son pseudo, un crayon pour le changer, puis le rond de sa couleur
   (on reste dans la salle pendant qu'on écrit) ; à droite, les outils. Son propre curseur reste celui du système ; seul son pseudo le suit (`OwnCursor`).
 - `play-room.ts` : l'état partagé entre la barre et le plan (`usePlayRoom`), et la connexion. Les positions des curseurs ne
   passent pas par React : elles vont droit au moteur (`moveCursor`).

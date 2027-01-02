@@ -20,6 +20,7 @@ import type { ResolvedMedia } from "./artifact-media";
 import type { PlayScene } from "./play-scene";
 import { PlayLoader } from "./PlayLoader";
 import { PlayPanel } from "./PlayPanel";
+import { ANONYMOUS } from "@/lib/play-room/protocol";
 import { PlayComposer } from "./room/PlayComposer";
 import { OwnCursor, PeerCursor } from "./room/PlayCursors";
 import { PlayMark } from "./room/PlayMark";
@@ -254,9 +255,8 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
   }, [active]);
 
   // Lue à intervalle régulier et non au mouvement : le plan glisse aussi sous un pointeur immobile.
-  const entered = room.name !== null;
   useEffect(() => {
-    if (!active || !entered) return;
+    if (!active) return;
     let last = "";
     const timer = setInterval(() => {
       const at = engineRef.current?.pointerOnTile() ?? null;
@@ -266,7 +266,7 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
       playRoom.moveCursor(at);
     }, CURSOR_SEND_MS);
     return () => clearInterval(timer);
-  }, [active, entered]);
+  }, [active]);
 
   // Échap repose l'outil.
   const placing = room.tool.kind !== "move";
@@ -364,11 +364,11 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
             }}
           />
         ))}
-        {draft && room.name && (
+        {draft && (
           <PlayComposer
             // Un clic ailleurs déplace le commentaire sans perdre le texte.
             at={draft}
-            name={room.name}
+            name={room.name ?? ANONYMOUS}
             color={room.color}
             onSend={sendComment}
             elRef={(el) => {
@@ -390,8 +390,8 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
           }}
         />
       ))}
-      {room.name && active && !open && (
-        <OwnCursor name={room.name} color={room.color} tool={room.tool} drafting={draft !== null} />
+      {active && !open && (
+        <OwnCursor name={room.name ?? ANONYMOUS} color={room.color} tool={room.tool} drafting={draft !== null} />
       )}
 
       <AnimatePresence custom={frame.wide}>

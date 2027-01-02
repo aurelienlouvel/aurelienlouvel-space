@@ -8,7 +8,7 @@ export function CommentPin({ name, color, className }: Visitor & { className?: s
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-9 items-center justify-center rounded-full rounded-bl-[4px] border-2 border-white text-sm font-semibold text-white uppercase shadow-md",
+        "flex size-9 items-center justify-center rounded-full rounded-bl-[4px] border-2 border-white text-sm font-semibold text-white shadow-md",
         VISITOR.solid,
         className,
       )}

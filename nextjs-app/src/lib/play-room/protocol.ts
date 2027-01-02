@@ -51,9 +51,8 @@ export type Refusal = "slow" | "link" | "failed";
 export type ClientMessage =
   /** Premier message : `secret` prouve d'une visite à l'autre qu'un élément est à soi. */
   | { t: "hello"; secret: string }
-  /** Entre, ou change de pseudo ou de couleur. */
+  /** Arrive, ou change de pseudo ou de couleur. */
   | ({ t: "join" } & Visitor)
-  | { t: "leave" }
   | { t: "cursor"; x: number; y: number }
   /** Le curseur a quitté le plan. */
   | { t: "away" }
@@ -76,6 +75,22 @@ export function cleanText(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
   const line = value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, (c) => (c === "\u200d" ? c : " "));
   return [...line.replace(/\s+/g, " ").trim()].slice(0, max).join("").trim();
+}
+
+/** Le nom de qui n'a pas encore choisi de pseudo. */
+export const ANONYMOUS = "anonymous";
+
+/** Émojis, avec ce qui les compose : drapeaux, teintes de peau, variantes et liaisons. */
+const EMOJI = /[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u{FE0F}\u{20E3}\u{200D}]/gu;
+
+/** Un pseudo en cours de frappe : en minuscules, sans émojis. */
+export function nameChars(value: string): string {
+  return value.toLowerCase().replace(EMOJI, "");
+}
+
+/** Un pseudo prêt à servir, vide s'il n'en reste rien. */
+export function cleanName(value: unknown): string {
+  return typeof value === "string" ? cleanText(nameChars(value), LIMITS.name) : "";
 }
 
 const LINK = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|ru|cn|xyz|top|info|shop|site|online|link|fr)\b)/i;

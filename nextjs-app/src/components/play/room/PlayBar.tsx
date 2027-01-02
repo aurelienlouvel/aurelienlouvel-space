@@ -14,7 +14,7 @@ import posthog from "posthog-js";
 import { Input } from "@/components/ui/Input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { useMessages } from "@/i18n/LocaleContext";
-import { COLOR_IDS, LIMITS, STICKER_IDS, type VisitorColor } from "@/lib/play-room/protocol";
+import { COLOR_IDS, LIMITS, STICKER_IDS, nameChars, type VisitorColor } from "@/lib/play-room/protocol";
 import { cn } from "@/lib/utils";
 import { PixelSticker } from "./PixelSticker";
 import { playRoom } from "./play-room";
@@ -34,9 +34,9 @@ const TOOL = cn(
 );
 
 /**
- * L'étage que la barre d'action gagne sur /play, au-dessus de la nav : un champ pour son pseudo et
- * « enter », puis, une fois entré, son pseudo à gauche (couleur, crayon) et les outils à droite (se
- * balader, coller un sticker, commenter).
+ * L'étage que la barre d'action gagne sur /play, au-dessus de la nav : à gauche son pseudo et sa couleur, à
+ * droite les outils (se balader, coller un sticker, commenter). Le pseudo est facultatif : sans lui, on est
+ * « anonymous ».
  */
 export function PlayBar({ className }: { className?: string }) {
   const { name, color, notice } = usePlayRoom();
@@ -47,7 +47,7 @@ export function PlayBar({ className }: { className?: string }) {
 
   return (
     // Les palettes s'insèrent dans ce cadre et se calent sur lui : pas de flex, elles décaleraient la rangée.
-    <div ref={ref} className={cn("relative min-w-[min(20rem,calc(100vw-2.75rem))]", className)}>
+    <div ref={ref} className={cn("relative min-w-[min(22rem,calc(100vw-2.75rem))]", className)}>
       <AnimatePresence>
         {notice && (
           <motion.span
@@ -66,7 +66,7 @@ export function PlayBar({ className }: { className?: string }) {
       <div className="flex items-center gap-1.5">
         <div
           className={cn(
-            "flex h-10 min-w-0 flex-1 items-center rounded-[14px] transition-colors",
+            "flex h-10 w-44 min-w-0 items-center rounded-[14px] transition-colors",
             naming ? "bg-zinc-50" : VISITOR.soft,
           )}
           style={visitorStyle(color)}
@@ -77,7 +77,7 @@ export function PlayBar({ className }: { className?: string }) {
               onDone={() => setEditing(false)}
               onEnter={(value) => {
                 if (!playRoom.enter(value)) return;
-                if (!name) posthog.capture("play_room_entered");
+                if (!name && playRoom.getState().name) posthog.capture("play_room_entered");
                 setEditing(false);
               }}
             />
@@ -104,7 +104,7 @@ export function PlayBar({ className }: { className?: string }) {
           )}
           <ColorPicker color={color} frame={ref} />
         </div>
-        {naming ? (
+        {naming && (
           <motion.button
             type="submit"
             form={FORM_ID}
@@ -112,12 +112,11 @@ export function PlayBar({ className }: { className?: string }) {
             className="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] bg-zinc-50 px-3 text-base text-zinc-600 transition-colors hover:text-zinc-950"
             style={BOLD}
           >
-            {t.enter}
+            <span className="max-sm:sr-only">{t.enter}</span>
             <HugeiconsIcon icon={ArrowMoveDownLeftIcon} size={15} strokeWidth={2} />
           </motion.button>
-        ) : (
-          <Tools frame={ref} />
         )}
+        <Tools frame={ref} />
       </div>
     </div>
   );
@@ -148,7 +147,7 @@ function NameForm({
     >
       <Input
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => setDraft(nameChars(e.target.value))}
         onKeyDown={(e) => {
           if (e.key === "Escape") onDone();
         }}
@@ -310,7 +309,7 @@ function Tools({ frame }: { frame: RefObject<HTMLDivElement | null> }) {
 
   return (
     <motion.div
-      className="flex shrink-0 items-center gap-1"
+      className="ml-auto flex shrink-0 items-center gap-1"
       initial={{ opacity: 0, x: 12 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}

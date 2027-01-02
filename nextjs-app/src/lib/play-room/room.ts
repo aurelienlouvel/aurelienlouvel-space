@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  ANONYMOUS,
+  cleanName,
   cleanText,
   COLOR_IDS,
   hasLink,
@@ -111,20 +113,15 @@ export class PlayRoomServer {
 
     switch (msg.t) {
       case "join": {
-        const name = cleanText(msg.name, LIMITS.name);
+        const name = cleanName(msg.name) || ANONYMOUS;
         const color = isVisitorColor(msg.color) ? msg.color : COLOR_IDS[0];
-        if (!name || (name === client.name && color === client.color)) return;
+        if (name === client.name && color === client.color) return;
         if (hasLink(name)) return this.send(socket, { t: "refused", id: "", why: "link" });
         client.name = name;
         client.color = color;
         this.broadcast(socket, { t: "peer", peer: { id: client.id, name, color } });
         return;
       }
-      case "leave":
-        if (!client.name) return;
-        client.name = "";
-        this.broadcast(socket, { t: "gone", id: client.id });
-        return;
       case "cursor": {
         const now = Date.now();
         if (!client.name || !isCoord(msg.x) || !isCoord(msg.y)) return;

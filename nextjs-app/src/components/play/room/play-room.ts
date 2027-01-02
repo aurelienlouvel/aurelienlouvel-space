@@ -1,5 +1,6 @@
 import {
-  cleanText,
+  ANONYMOUS,
+  cleanName,
   COLOR_IDS,
   hasLink,
   LIMITS,
@@ -87,17 +88,22 @@ class PlayRoom {
     this.sync();
   }
 
+  /** Prend un pseudo ; vide, on redevient anonyme. */
   enter(raw: string): boolean {
-    const name = cleanText(raw, LIMITS.name);
-    if (!name) return false;
+    const name = cleanName(raw);
     if (hasLink(name)) {
       this.notify("link");
       return false;
     }
-    this.set({ name });
+    this.set({ name: name || null });
     this.remember();
-    this.send({ t: "join", name, color: this.state.color });
+    this.join();
     return true;
+  }
+
+  private join() {
+    const { name, color } = this.state;
+    this.send({ t: "join", name: name ?? ANONYMOUS, color });
   }
 
   /** Ce qui est déjà posé garde sa couleur. */
@@ -107,17 +113,8 @@ class PlayRoom {
     clearTimeout(this.colorTimer);
     this.colorTimer = setTimeout(() => {
       this.remember();
-      const { name } = this.state;
-      if (name) this.send({ t: "join", name, color });
+      this.join();
     }, 120);
-  }
-
-  /** Ressort, pseudo refusé par le serveur ; ce qu'on a posé reste. */
-  private leave() {
-    this.set({ name: null, tool: INITIAL.tool });
-    this.remember();
-    this.away = true;
-    this.send({ t: "leave" });
   }
 
   setTool(tool: PlayTool) {
@@ -125,7 +122,7 @@ class PlayRoom {
   }
 
   moveCursor(at: { x: number; y: number } | null) {
-    if (!this.state.name || (!at && this.away)) return;
+    if (!at && this.away) return;
     this.away = !at;
     this.send(at ? { t: "cursor", ...at } : { t: "away" });
   }
@@ -133,7 +130,6 @@ class PlayRoom {
   /** Pose tout de suite à l'écran ; le serveur confirme, ou refuse et l'élément repart. */
   add(mark: NewMark): boolean {
     const { name, color } = this.state;
-    if (!name) return false;
     // Dit avant l'envoi, pour que le commentaire reste à corriger.
     if (mark.kind === "comment" && hasLink(mark.text)) {
       this.notify("link");
@@ -143,7 +139,7 @@ class PlayRoom {
       this.notify("offline");
       return false;
     }
-    this.put({ ...mark, name, color, at: new Date().toISOString(), mine: true });
+    this.put({ ...mark, name: name ?? ANONYMOUS, color, at: new Date().toISOString(), mine: true });
     return true;
   }
 
@@ -182,7 +178,7 @@ class PlayRoom {
         secret?: string;
       };
       this.secret = saved.secret ?? "";
-      const name = cleanText(saved.name, LIMITS.name);
+      const name = cleanName(saved.name);
       if (name) this.set({ name });
       if (isVisitorColor(saved.color)) this.set({ color: saved.color });
     } catch {
@@ -250,13 +246,13 @@ class PlayRoom {
   }
 
   private receive(msg: ServerMessage) {
-    const { peers, name, color } = this.state;
+    const { peers } = this.state;
     switch (msg.t) {
       case "welcome":
         this.ready = true;
         this.retry = 0;
         this.set({ marks: msg.marks, peers: msg.peers });
-        if (name) this.send({ t: "join", name, color });
+        this.join();
         return;
       case "peer":
         this.set({ peers: [...peers.filter((p) => p.id !== msg.peer.id), msg.peer] });
@@ -278,7 +274,7 @@ class PlayRoom {
         return;
       case "refused":
         if (msg.id) this.drop(msg.id);
-        else this.leave();
+        else this.enter("");
         this.notify(msg.why);
     }
   }
