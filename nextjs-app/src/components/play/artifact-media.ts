@@ -9,7 +9,7 @@
 import { fileRefToUrl } from "@/lib/sanity-utils";
 import { DEFAULT_THUMBNAIL_RATIO, thumbnailRatio } from "@/lib/thumbnail-ratios";
 import type { PlayArtifact, PlayMedia } from "@/sanity/queries";
-import { playObject, type PlayFrame, type PlayObject } from "./play-objects";
+import { playObject, type PlayFrame, type PlayObject, type PlayStack } from "./play-objects";
 
 type Look = {
   ratio: number;
@@ -21,6 +21,8 @@ type Look = {
   shadow?: boolean;
   /** L'objet dans lequel le média est posé ; `ratio` est alors celui de l'objet. */
   frame?: PlayFrame;
+  /** Des vidéos superposées, à la place du média. */
+  stack?: PlayStack;
   /** Taille par rapport au gabarit commun (1 par défaut). */
   scale?: number;
 };
@@ -48,8 +50,9 @@ export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): R
 }
 
 /** Un média du site, posé dans l'objet choisi pour le projet. */
-function objectMedia({ kind, src, frame, ratio, scale, rounded, shadow }: PlayObject): ResolvedMedia {
-  const look = { ratio: frame?.ratio ?? ratio ?? DEFAULT_THUMBNAIL_RATIO, cutout: true, rounded, shadow, frame, scale };
+function objectMedia({ kind, src, stack, frame, ratio, scale, rounded, shadow }: PlayObject): ResolvedMedia {
+  const shape = stack?.ratio ?? frame?.ratio ?? ratio ?? DEFAULT_THUMBNAIL_RATIO;
+  const look = { ratio: shape, cutout: true, rounded, shadow, frame, stack, scale };
   return kind === "video" ? { kind, url: src, ...look } : { kind, ref: "", src, ...look };
 }
 
@@ -74,7 +77,7 @@ function galleryMedia(media: PlayMedia | null | undefined): ResolvedMedia {
  */
 export function resolveExtraMedia({ _id, playImage, gallery }: PlayArtifact): ResolvedMedia[] {
   const object = playObject(_id);
-  const extras = (object?.extras ?? []).map((src) => objectMedia({ ...object!, kind: "video", src }));
+  const extras = (object?.extras ?? []).map(({ src, frame }) => objectMedia({ kind: "video", src, frame, scale: 1 }));
   const all = gallery ?? [];
   const keepFirst = playImage?.ref ? true : (object?.keepFirst ?? false);
   return [...extras, ...(keepFirst ? all : all.slice(1)).map(galleryMedia)];
