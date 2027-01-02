@@ -184,7 +184,14 @@ export const profileType = defineType({
     }),
     defineField({
       name: 'bio',
-      title: 'Bio',
+      title: 'Bio (English)',
+      type: 'text',
+      rows: 4,
+    }),
+    defineField({
+      name: 'bioFr',
+      title: 'Bio (French)',
+      description: 'Shown on the French Info page and in the French resume.',
       type: 'text',
       rows: 4,
     }),

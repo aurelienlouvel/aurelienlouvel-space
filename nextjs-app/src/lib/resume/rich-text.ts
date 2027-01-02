@@ -25,10 +25,7 @@ export function richLines(value: unknown[] | null): RichLine[] {
   return blocks.flatMap((block): RichLine[] => {
     const children = block.children ?? [];
     const lines = (children[0].text ?? "").split("\n");
-    if (
-      children.length === 1 &&
-      lines.every((line) => line.startsWith("• "))
-    ) {
+    if (children.length === 1 && lines.every((line) => line.startsWith("• "))) {
       return lines.map((line, i) => ({
         bullet: true,
         first: i === 0,

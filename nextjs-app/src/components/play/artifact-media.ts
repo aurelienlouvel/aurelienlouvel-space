@@ -9,7 +9,7 @@
 import { fileRefToUrl } from "@/lib/sanity-utils";
 import { DEFAULT_THUMBNAIL_RATIO, thumbnailRatio } from "@/lib/thumbnail-ratios";
 import type { PlayArtifact, PlayMedia } from "@/sanity/queries";
-import { playObject, type PlayFrame } from "./play-objects";
+import { playObject, type PlayFrame, type PlayObject, type PlayStack } from "./play-objects";
 
 type Look = {
   ratio: number;
@@ -21,6 +21,8 @@ type Look = {
   shadow?: boolean;
   /** L'objet dans lequel le média est posé ; `ratio` est alors celui de l'objet. */
   frame?: PlayFrame;
+  /** Des vidéos superposées, à la place du média. */
+  stack?: PlayStack;
   /** Taille par rapport au gabarit commun (1 par défaut). */
   scale?: number;
 };
@@ -44,14 +46,14 @@ export function resolveArtifactMedia({ _id, playImage, media }: PlayArtifact): R
     };
   }
   const object = playObject(_id);
-  if (object) {
-    const { frame, scale, rounded, shadow } = object;
-    const look = { ratio: frame?.ratio ?? object.ratio ?? DEFAULT_THUMBNAIL_RATIO, cutout: true, rounded, shadow, frame, scale };
-    return object.kind === "video"
-      ? { kind: "video", url: object.src, ...look }
-      : { kind: "image", ref: "", src: object.src, ...look };
-  }
-  return galleryMedia(media);
+  return object ? objectMedia(object) : galleryMedia(media);
+}
+
+/** Un média du site, posé dans l'objet choisi pour le projet. */
+function objectMedia({ kind, src, stack, frame, ratio, scale, rounded, shadow }: PlayObject): ResolvedMedia {
+  const shape = stack?.ratio ?? frame?.ratio ?? ratio ?? DEFAULT_THUMBNAIL_RATIO;
+  const look = { ratio: shape, cutout: true, rounded, shadow, frame, stack, scale };
+  return kind === "video" ? { kind, url: src, ...look } : { kind, ref: "", src, ...look };
 }
 
 /** Un média de la galerie Sanity, montré en carte. */
@@ -70,11 +72,13 @@ function galleryMedia(media: PlayMedia | null | undefined): ResolvedMedia {
 }
 
 /**
- * Les autres visuels du projet, parcourus depuis le panneau. Le premier média de la galerie n'y
- * est pas quand le visuel principal en est déjà tiré.
+ * Les autres visuels du projet, parcourus depuis le panneau : ceux de son objet, puis ceux de la
+ * galerie Sanity. Le premier média de la galerie n'y est pas quand le visuel principal en est déjà tiré.
  */
 export function resolveExtraMedia({ _id, playImage, gallery }: PlayArtifact): ResolvedMedia[] {
+  const object = playObject(_id);
+  const extras = (object?.extras ?? []).map(({ src, frame }) => objectMedia({ kind: "video", src, frame, scale: 1 }));
   const all = gallery ?? [];
-  const keepFirst = playImage?.ref ? true : (playObject(_id)?.keepFirst ?? false);
-  return (keepFirst ? all : all.slice(1)).map(galleryMedia);
+  const keepFirst = playImage?.ref ? true : (object?.keepFirst ?? false);
+  return [...extras, ...(keepFirst ? all : all.slice(1)).map(galleryMedia)];
 }

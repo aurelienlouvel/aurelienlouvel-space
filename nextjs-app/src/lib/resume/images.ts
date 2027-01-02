@@ -24,6 +24,7 @@ export async function loadLogos(data: ResumeData): Promise<LogoImages> {
     [
       ...data.sections.flatMap((section) => section.entries),
       ...data.awards,
+      ...data.tools,
     ].flatMap((entry) => (entry.logoUrl ? [entry.logoUrl] : [])),
   );
   return new Map(

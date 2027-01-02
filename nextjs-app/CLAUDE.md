@@ -58,13 +58,16 @@ src/
   en toutes lettres, chevron) en bas à droite, à la fin de chaque page (`PageShell`) et jamais fixe à l'écran, qui ouvre une carte au
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
-  Les deux sont tout en bas, plus bas que l'ActionBar : à 8 px du bord, 12 px dès `xl`.
+  Les deux sont tout en bas, plus bas que l'ActionBar : à 12 px du bord, 20 px dès `xl`.
+  Sur téléphone (sous `sm`), ils s'empilent au centre à 56 px au-dessus de l'ActionBar, le copyright puis la langue.
+  Le sélecteur reste hors de l'animation de changement de langue (`data-language-menu`).
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
 - Contenu Sanity : écrit en anglais, traduit par `localize(data, locale)` avec `i18n/content.fr.json`, qui associe
   chaque texte anglais exact à sa traduction. **Un texte modifié dans Sanity repasse en anglais sur /fr** tant que
   sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
   rang dans le bloc (voir `i18n/content.ts`).
+  Exception : la bio a ses deux langues dans Sanity (`bio` et `bioFr`), lues par `localizedBio(profile, locale)`.
 - Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
   « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
 - Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
@@ -153,15 +156,20 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   carte à coins arrondis.
 - `PlayGallery.tsx` : dans le panneau, entre les tags et les infos, les vignettes du projet et deux flèches (clavier
   aussi), dès qu'il a deux visuels. Le choix remplace le visuel de gauche (`.play-slide`, posé dans l'exemplaire ouvert,
-  sans toucher au zoom). La liste vient de la galerie Sanity (`resolveExtraMedia`) : son premier média est sauté quand
+  sans toucher au zoom). La liste (`resolveExtraMedia`) : les `extras` de l'objet, puis la galerie Sanity, dont le premier média est sauté quand
   le visuel principal en est tiré, sauf `keepFirst` dans `play-objects.ts`.
 - `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
   (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
   (Strava, Unlock), timbre (Sourire dérobé), écran cathodique seul, sans meuble (Le Grand Crack, Période
   décès ; la borne d'arcade a été essayée puis écartée par oré). SUBLIME est recadré bord à bord, sans contour. Un objet = un
   cadre détouré percé d'un écran (`public/play/frame-*.webp`) + un média au format de l'écran
-  (`public/play/`). Les mini vidéos des deux jeux sont montées depuis leur seule image, ce ne sont pas des
-  captures de jeu. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
+  (`public/play/`). Les vidéos des deux jeux (trois chacun, `extras`) sont de vraies parties, filmées dans les vrais
+  jeux pilotés au joystick et aux boutons de la borne. Rien n'y est dessiné ni inventé (demande d'oré du 2027-01-02) :
+  pour en refaire une, rejouer le jeu, jamais animer une image. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
+- « Game Jam Gobelins » (oré, 2027-01-02) : Le Grand Crack et Période décès ne font qu'un objet sur /play, leurs deux vidéos
+  superposées et inclinées (`stack`, rendu par `Stack`). `withGameJam` réunit leurs fiches Sanity sans les changer ;
+  l'objet prend la place du Grand Crack dans la composition. Dans la galerie, chaque vidéo donne à la barre d'action le
+  titre et le lien de son jeu (`extras[].of`).
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas

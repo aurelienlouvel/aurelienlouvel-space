@@ -91,7 +91,7 @@ type Sticker = {
   x: number;
   y: number;
   el: HTMLElement;
-  video: HTMLVideoElement | null;
+  videos: HTMLVideoElement[];
   playing: boolean;
   alpha: AlphaMap | null;
   /** Avancement du survol (0..1). */
@@ -260,7 +260,7 @@ export class PlayEngine {
         x: 0,
         y: 0,
         el,
-        video: null,
+        videos: [],
         playing: false,
         alpha: null,
         hover: 0,
@@ -274,7 +274,7 @@ export class PlayEngine {
         sticker.playing = false;
       }
       sticker.point = point;
-      sticker.video = el.querySelector("video");
+      sticker.videos = [...el.querySelectorAll("video")];
       sticker.baseX = point.x + copyX * tile.w;
       sticker.baseY = point.y + copyY * tile.h;
       return sticker;
@@ -810,7 +810,7 @@ export class PlayEngine {
       const opacity = alpha >= 1 ? "" : alpha.toFixed(3);
       if (opacity !== s.opacity) s.el.style.opacity = s.opacity = opacity;
 
-      if (s.video) {
+      if (s.videos.length > 0) {
         const half = Math.hypot(s.point.w, s.point.h) / 2;
         const seen =
           Math.abs(s.x - this.view.x) < this.vw / 2 / this.view.zoom + half &&
@@ -900,9 +900,11 @@ export class PlayEngine {
   }
 
   private playVideo(s: Sticker, on: boolean) {
-    if (!s.video || s.playing === on) return;
+    if (s.videos.length === 0 || s.playing === on) return;
     s.playing = on;
-    if (on) s.video.play().catch(() => {});
-    else s.video.pause();
+    for (const video of s.videos) {
+      if (on) video.play().catch(() => {});
+      else video.pause();
+    }
   }
 }
