@@ -201,3 +201,24 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - /play est public en production depuis le 2026-12-31 (demande d'oré) : plus de page « build in progress ».
 - Curseur : celui du système, comme sur le reste du site, sans curseur dessiné ni traînée (retirés à la demande
   d'oré le 2026-12-30). La règle « flèche partout, main sur les liens externes » de `globals.css` vaut aussi ici.
+
+### /play à plusieurs
+
+- Demande d'oré (2027-01-02) : sur /play, la barre d'action s'élargit avec un champ pour son pseudo et « enter ». Une
+  fois entré : curseurs des autres visiteurs, stickers à coller, commentaires. Sans entrer, on voit tout, sans rien poser.
+- Barre : `components/play/room/PlayBar.tsx`, sur une deuxième rangée sous `lg`. Son propre curseur reste celui du
+  système ; seul son pseudo le suit (`OwnCursor`).
+- `play-room.ts` : l'état partagé entre la barre et le plan (`usePlayRoom`), et la connexion. Les positions des curseurs ne
+  passent pas par React : elles vont droit au moteur (`moveCursor`).
+- Serveur : `/api/play-room`, un WebSocket porté par la fonction Vercel (`upgradeWebSocket`), coupé toutes les 5 min puis
+  rouvert par le navigateur. Protocole et limites dans `lib/play-room/protocol.ts`, règles dans `room.ts` (liens refusés,
+  20 poses par 5 min et par adresse, 300 éléments affichés). Une salle par instance : deux instances ne
+  partagent que le stockage.
+- Stockage : documents Sanity `playMark` (`sanity-store.ts`, avec `SANITY_API_WRITE_TOKEN`), lisibles avec un token
+  seulement. Le champ `space` sépare la production des previews et du staging. Supprimer un document dans le Studio le
+  retire du site (30 s au plus pour qui arrive, à la prochaine reconnexion pour qui est déjà là).
+- Positions en unités du plan, ramenées dans la tuile (`wrapToTile`) : un élément se répète avec elle, à la même place
+  pour tous. Changer `SPREAD` ou la taille du carré dans `/play/edit` les décale par rapport aux PNG.
+- Stickers dessinés en pixels dans `PixelSticker.tsx` ; en ajouter un = un dessin de 9 × 9 et son id dans `STICKER_IDS`.
+- En local : `pnpm play-room`, puis `NEXT_PUBLIC_PLAY_ROOM_URL=ws://localhost:3001 pnpm dev` (gardé en mémoire, rien dans
+  Sanity).

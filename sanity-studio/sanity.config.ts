@@ -49,6 +49,14 @@ export default defineConfig({
                   .documentId('playComposition')
                   .title('Play composition'),
               ),
+            S.listItem()
+              .title('Play marks')
+              .icon(PlayNavIcon)
+              .child(
+                S.documentTypeList('playMark')
+                  .title('Play marks')
+                  .defaultOrdering([{field: 'at', direction: 'desc'}]),
+              ),
             orderableDocumentListDeskItem({
               type: 'project',
               title: 'Project',

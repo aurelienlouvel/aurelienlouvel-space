@@ -748,6 +748,35 @@ html[data-language-swap="show"] body [data-swap-text] {
   opacity: 0;
 }
 
+/* Ce que les visiteurs ajoutent (cf. components/play/room) : un point du plan, placé par le moteur. */
+.play-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  transition: opacity 0.32s ease-out;
+}
+.play-mark:is(:hover, :focus-within, [data-open]) {
+  z-index: 2;
+}
+/* Commentaires et boutons : à leur taille réelle, le plan étant affiché réduit. */
+.play-unzoom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  scale: var(--play-unzoom, 1);
+  transform-origin: 0 0;
+}
+.play-surface[data-open] .play-mark {
+  opacity: 0;
+  visibility: hidden;
+}
+.play-mark svg {
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.16));
+}
+
 /* Un autre visuel du projet, choisi dans la galerie du panneau, prend la place du principal. */
 .play-slide {
   position: absolute;

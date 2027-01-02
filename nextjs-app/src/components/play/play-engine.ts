@@ -63,6 +63,8 @@ export const PLAY_TUNING = {
     pullFrequency: 15,
     pullDamping: 0.32,
   },
+  /** Raideur (par seconde) des curseurs des autres, entre deux positions reçues. */
+  cursorFollow: 16,
   /** Déplacement en px avant qu'un clic devienne un glisser. */
   dragThreshold: 6,
 } as const;
@@ -98,6 +100,12 @@ type Sticker = {
   opacity: string;
 };
 
+/** Ce que les visiteurs ajoutent au plan (sticker, commentaire) : se répète avec la tuile, sans survol ni zoom. */
+type Mark = { el: HTMLElement; baseX: number; baseY: number; x: number; y: number; transform: string };
+
+/** Le curseur d'un autre visiteur, qui rejoint sa dernière position connue. */
+type Cursor = { el: HTMLElement; x: number; y: number; toX: number; toY: number; seen: boolean };
+
 type Focus = {
   sticker: Sticker;
   /** 1 = ouvert, 0 = retour au plan. */
@@ -120,6 +128,8 @@ export type PlayEngineEvents = {
   /** Le PNG est presque en place : le panneau peut entrer. */
   onReveal: () => void;
   onClose: () => void;
+  /** Un outil est choisi : ce clic pose quelque chose ici (unités du plan), au lieu d'ouvrir un PNG. */
+  onPlace: (at: { x: number; y: number }) => void;
   /** La sortie de page est jouée : la surface peut disparaître. */
   onHidden: () => void;
 };
@@ -134,6 +144,11 @@ const DOTS_ZOOM = 0.8;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const mod = (v: number, m: number) => ((v % m) + m) % m;
+
+/** Ramène un point du plan dans la tuile qui se répète : la même place pour tous les visiteurs. */
+export function wrapToTile(at: { x: number; y: number }, tile: { w: number; h: number }) {
+  return { x: mod(at.x, tile.w), y: mod(at.y, tile.h) };
+}
 
 /** Un pas de ressort amorti, découpé pour rester stable à toute fréquence d'affichage. */
 function springStep(s: Spring, target: number, frequency: number, damping: number, dt: number) {
@@ -156,6 +171,10 @@ export class PlayEngine {
   private stickers: Sticker[] = [];
   private tileW = 1;
   private tileH = 1;
+  private marks: Mark[] = [];
+  private cursors = new Map<string, Cursor>();
+  /** Un clic pose quelque chose (cf. `onPlace`). */
+  private placing = false;
   private nx = 1;
   private ny = 1;
   private dots: PlayCompositionDots;
@@ -272,6 +291,64 @@ export class PlayEngine {
     this.slide = slide;
   }
 
+  setPlacing(placing: boolean) {
+    this.placing = placing;
+  }
+
+  /** Les stickers et commentaires des visiteurs, un élément par exemplaire de la tuile. */
+  setMarks(list: { el: HTMLElement; x: number; y: number; copyX: number; copyY: number }[]) {
+    const before = new Map(this.marks.map((m) => [m.el, m]));
+    this.marks = list.map(({ el, x, y, copyX, copyY }) => ({
+      el,
+      baseX: x + copyX * this.tileW,
+      baseY: y + copyY * this.tileH,
+      x: 0,
+      y: 0,
+      transform: before.get(el)?.transform ?? "",
+    }));
+    this.placeMarks();
+  }
+
+  setCursors(list: { id: string; el: HTMLElement }[]) {
+    const before = this.cursors;
+    this.cursors = new Map(
+      list.map(({ id, el }) => [id, { ...(before.get(id) ?? { x: 0, y: 0, toX: 0, toY: 0, seen: false }), el }]),
+    );
+  }
+
+  /** Position reçue d'un autre visiteur, ou `null` s'il a quitté le plan. */
+  moveCursor(id: string, at: { x: number; y: number } | null) {
+    const c = this.cursors.get(id);
+    if (!c) return;
+    if (!at) {
+      c.seen = false;
+      return;
+    }
+    // La même place existe dans chaque tuile. Un curseur déjà là va au plus court ; un nouveau
+    // arrive dans la tuile qu'on regarde.
+    const from = c.seen ? c : this.view;
+    c.toX = at.x + this.tileW * Math.round((from.x - at.x) / this.tileW);
+    c.toY = at.y + this.tileH * Math.round((from.y - at.y) / this.tileH);
+    if (!c.seen || this.reduced.matches) {
+      c.x = c.toX;
+      c.y = c.toY;
+      c.seen = true;
+    }
+  }
+
+  /** La place du pointeur dans la tuile, ou `null` s'il n'est pas sur le plan. */
+  pointerOnTile(): { x: number; y: number } | null {
+    if (!this.pointer.inside || this.focus) return null;
+    return wrapToTile(this.toWorld(this.pointer.x, this.pointer.y), { w: this.tileW, h: this.tileH });
+  }
+
+  private toWorld(px: number, py: number) {
+    return {
+      x: this.view.x + (px - this.vw / 2) / this.view.zoom,
+      y: this.view.y + (py - this.vh / 2) / this.view.zoom,
+    };
+  }
+
   /** /play est la page affichée, et ses images sont chargées. */
   setPage(active: boolean, ready: boolean) {
     this.active = active;
@@ -325,7 +402,7 @@ export class PlayEngine {
 
   /** Amène un exemplaire au centre (focus au clavier). */
   revealElement(el: HTMLElement) {
-    const s = this.stickers.find((it) => it.el === el);
+    const s = this.stickers.find((it) => it.el === el) ?? this.marks.find((it) => it.el === el);
     if (!s || this.focus) return;
     this.velocity = { x: 0, y: 0 };
     this.target = { x: s.x, y: s.y };
@@ -378,8 +455,13 @@ export class PlayEngine {
     return e.target instanceof Element && Boolean(e.target.closest("[data-play-panel]"));
   }
 
+  /** Un élément du plan qui gère lui-même ses clics (commentaire, sticker à soi). */
+  private inMark(e: Event) {
+    return e.target instanceof Element && Boolean(e.target.closest("[data-play-mark]"));
+  }
+
   private onDown = (e: PointerEvent) => {
-    if (!this.active || this.drag || this.inPanel(e)) return;
+    if (!this.active || this.drag || this.inPanel(e) || this.inMark(e)) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
@@ -403,7 +485,7 @@ export class PlayEngine {
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;
       this.pointer.inside =
-        e.target instanceof Node && this.refs.surface.contains(e.target) && !this.inPanel(e);
+        e.target instanceof Node && this.refs.surface.contains(e.target) && !this.inPanel(e) && !this.inMark(e);
     }
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
@@ -432,6 +514,8 @@ export class PlayEngine {
       // PNG ouvert : un clic à côté (ni sur lui, ni sur le panneau) ramène à la vue d'avant.
       if (this.focus) {
         if (!d.sticker) this.close();
+      } else if (this.placing && this.ready) {
+        this.events.onPlace(this.toWorld(e.clientX, e.clientY));
       } else if (d.sticker && this.pick(e.clientX, e.clientY) === d.sticker) {
         this.open(d.sticker);
       }
@@ -466,6 +550,8 @@ export class PlayEngine {
 
   private onKey = (e: KeyboardEvent) => {
     if (!this.active) return;
+    // On écrit son pseudo ou un commentaire : les flèches sont au texte.
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === "Escape" && this.focus) {
       e.preventDefault();
       this.close();
@@ -489,8 +575,7 @@ export class PlayEngine {
   /** Le PNG sous ce point de l'écran, d'après sa découpe : le vide autour du dessin ne compte pas. */
   private pick(px: number, py: number): Sticker | null {
     const f = this.focus;
-    const wx = this.view.x + (px - this.vw / 2) / this.view.zoom;
-    const wy = this.view.y + (py - this.vh / 2) / this.view.zoom;
+    const { x: wx, y: wy } = this.toWorld(px, py);
     const list = f ? [f.sticker] : this.stickers;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i];
@@ -520,6 +605,8 @@ export class PlayEngine {
     this.vw = Math.max(1, window.innerWidth);
     this.vh = Math.max(1, window.innerHeight);
     this.zoom = this.vw < 768 ? PLAY_TUNING.camera.zoomPhone : PLAY_TUNING.camera.zoom;
+    // Les commentaires se lisent à leur taille réelle, quel que soit le zoom de repos.
+    this.refs.world.style.setProperty("--play-unzoom", String(1 / this.zoom));
   }
 
   private frame = (now: number) => {
@@ -538,6 +625,8 @@ export class PlayEngine {
     this.stepHover(dt);
     this.wave.step(dt);
     this.placeStickers();
+    this.placeMarks();
+    this.placeCursors(dt);
     this.placeWorld();
 
     if (!this.active && this.page.presence <= 0) {
@@ -657,7 +746,7 @@ export class PlayEngine {
     // Visuel ouvert : plus de survol ni de vague (demandé par oré).
     // Le plan peut bouger sous un pointeur immobile : le survol se relit à chaque image.
     let next: Sticker | null = null;
-    if (this.ready && this.active && this.pointer.inside && !dragging && !f) {
+    if (this.ready && this.active && this.pointer.inside && !dragging && !f && !this.placing) {
       next = this.pick(this.pointer.x, this.pointer.y);
     }
     if (next !== this.hovered) {
@@ -729,6 +818,32 @@ export class PlayEngine {
         this.playVideo(s, seen && (!f || f.sticker === s));
       }
     });
+  }
+
+  private placeMarks() {
+    if (this.focus) return;
+    const periodX = this.nx * this.tileW;
+    const periodY = this.ny * this.tileH;
+    for (const m of this.marks) {
+      m.x = m.baseX + periodX * Math.round((this.view.x - m.baseX) / periodX);
+      m.y = m.baseY + periodY * Math.round((this.view.y - m.baseY) / periodY);
+      const transform = `translate(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px)`;
+      if (transform !== m.transform) m.el.style.transform = m.transform = transform;
+    }
+  }
+
+  /** Les curseurs vivent à l'écran et non dans le plan : même taille à tout zoom. */
+  private placeCursors(dt: number) {
+    for (const c of this.cursors.values()) {
+      const shown = c.seen && !this.focus && this.page.presence > 0.5;
+      this.write(c.el, "opacity", shown ? "1" : "0");
+      if (!shown) continue;
+      c.x = dampTowards(c.x, c.toX, PLAY_TUNING.cursorFollow, dt);
+      c.y = dampTowards(c.y, c.toY, PLAY_TUNING.cursorFollow, dt);
+      const sx = (c.x - this.view.x) * this.view.zoom + this.vw / 2;
+      const sy = (c.y - this.view.y) * this.view.zoom + this.vh / 2;
+      this.write(c.el, "transform", `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`);
+    }
   }
 
   private placeWorld() {
