@@ -16,12 +16,10 @@ const en = {
     visit: "visit",
   },
   language: "Language",
-  copyright: (year: number) => `© ${year} Aurélien Louvel, designed & built with <333`,
+  /** Le retour à la ligne ne se voit que sur téléphone (`Copyright`). */
+  copyright: (year: number) => `© ${year} Aurélien Louvel,\ndesigned & built with <333`,
   /** Écrit dans le titre de l'onglet (`AnimatedTitle`) et sur le point vert de /info. */
   available: "available for work",
-  work: {
-    outro: "that’s all for now, more soon ;)",
-  },
   project: {
     role: "role",
     roles: "roles",
@@ -100,11 +98,8 @@ const fr: Messages = {
     visit: "visiter",
   },
   language: "Langue",
-  copyright: (year: number) => `© ${year} Aurélien Louvel, designé & développé avec <333`,
+  copyright: (year: number) => `© ${year} Aurélien Louvel,\ndesigné & développé avec <333`,
   available: "disponible",
-  work: {
-    outro: "c’est tout pour l’instant, la suite arrive ;)",
-  },
   project: {
     role: "rôle",
     roles: "rôles",
