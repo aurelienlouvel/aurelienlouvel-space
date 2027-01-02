@@ -23,6 +23,7 @@ const en = {
     comment: "Leave a comment",
     rename: "Change username",
     color: "Pick a color",
+    hue: "Hue",
     colors: {
       blue: "Blue",
       green: "Green",
@@ -136,6 +137,7 @@ const fr: Messages = {
     comment: "Laisser un commentaire",
     rename: "Changer de pseudo",
     color: "Choisir une couleur",
+    hue: "Teinte",
     colors: {
       blue: "Bleu",
       green: "Vert",

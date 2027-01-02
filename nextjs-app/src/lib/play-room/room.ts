@@ -6,18 +6,19 @@ import {
   LIMITS,
   STICKER_IDS,
   type ClientMessage,
-  type ColorId,
   type Mark,
   type NewMark,
   type Refusal,
   type ServerMessage,
+  isVisitorColor,
+  type VisitorColor,
 } from "./protocol.ts";
 
 /** Un élément tel qu'il est gardé : `owner` est l'empreinte du secret de son auteur, jamais envoyée. */
 export type StoredMark = (
   | { kind: "sticker"; sticker: (typeof STICKER_IDS)[number]; rot: number }
   | { kind: "comment"; text: string }
-) & { id: string; name: string; color: ColorId; x: number; y: number; at: string; owner: string };
+) & { id: string; name: string; color: VisitorColor; x: number; y: number; at: string; owner: string };
 
 export type MarkStore = {
   list(): Promise<StoredMark[]>;
@@ -33,7 +34,7 @@ type Client = {
   owner: string;
   /** Vide tant qu'il n'a pas choisi de pseudo : il regarde, sans rien poser. */
   name: string;
-  color: ColorId;
+  color: VisitorColor;
   lastCursor: number;
 };
 
@@ -111,7 +112,7 @@ export class PlayRoomServer {
     switch (msg.t) {
       case "join": {
         const name = cleanText(msg.name, LIMITS.name);
-        const color = COLOR_IDS.includes(msg.color) ? msg.color : COLOR_IDS[0];
+        const color = isVisitorColor(msg.color) ? msg.color : COLOR_IDS[0];
         if (!name || (name === client.name && color === client.color)) return;
         if (hasLink(name)) return this.send(socket, { t: "refused", id: "", why: "link" });
         client.name = name;

@@ -4,7 +4,8 @@ import {
   hasLink,
   LIMITS,
   type ClientMessage,
-  type ColorId,
+  isVisitorColor,
+  type VisitorColor,
   type Mark,
   type NewMark,
   type Peer,
@@ -19,7 +20,7 @@ export type PlayTool = { kind: "move" } | { kind: "sticker"; sticker: StickerId 
 export type PlayRoomState = {
   /** Le pseudo choisi ; `null` tant qu'on n'est pas entré. */
   name: string | null;
-  color: ColorId;
+  color: VisitorColor;
   tool: PlayTool;
   marks: Mark[];
   peers: Peer[];
@@ -56,6 +57,7 @@ class PlayRoom {
   private retry = 0;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  private colorTimer?: ReturnType<typeof setTimeout>;
   private secret = "";
   private away = true;
 
@@ -99,11 +101,15 @@ class PlayRoom {
   }
 
   /** Ce qui est déjà posé garde sa couleur. */
-  setColor(color: ColorId) {
+  setColor(color: VisitorColor) {
     this.set({ color });
-    this.remember();
-    const { name } = this.state;
-    if (name) this.send({ t: "join", name, color });
+    // La réglette en envoie des dizaines par seconde : les autres reçoivent celle où elle s'arrête.
+    clearTimeout(this.colorTimer);
+    this.colorTimer = setTimeout(() => {
+      this.remember();
+      const { name } = this.state;
+      if (name) this.send({ t: "join", name, color });
+    }, 120);
   }
 
   /** Ressort, pseudo refusé par le serveur ; ce qu'on a posé reste. */
@@ -172,13 +178,13 @@ class PlayRoom {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
         name?: string;
-        color?: ColorId;
+        color?: string;
         secret?: string;
       };
       this.secret = saved.secret ?? "";
       const name = cleanText(saved.name, LIMITS.name);
       if (name) this.set({ name });
-      if (saved.color && COLOR_IDS.includes(saved.color)) this.set({ color: saved.color });
+      if (isVisitorColor(saved.color)) this.set({ color: saved.color });
     } catch {
       // Stockage bloqué ou illisible : une visite sans mémoire.
     }

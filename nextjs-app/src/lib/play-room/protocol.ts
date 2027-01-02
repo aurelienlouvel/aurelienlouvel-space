@@ -16,12 +16,21 @@ export const LIMITS = {
 export const STICKER_IDS = ["heart", "smile", "star", "flower", "bolt", "ghost", "cherry", "eyes"] as const;
 export type StickerId = (typeof STICKER_IDS)[number];
 
-/** Les couleurs au choix d'un visiteur ; leurs classes sont dans `components/play/room/visitor-colors.ts`. */
+/** Les couleurs toutes faites d'un visiteur ; leurs valeurs sont dans `components/play/room/visitor-colors.ts`. */
 export const COLOR_IDS = ["blue", "green", "pink", "violet", "yellow", "orange", "red", "black"] as const;
 export type ColorId = (typeof COLOR_IDS)[number];
+/** Une couleur toute faite, ou une teinte prise sur la réglette (0 à 359). */
+export type VisitorColor = ColorId | `hue-${number}`;
+
+/** Vient du réseau ou du navigateur : à vérifier avant de s'en servir. */
+export function isVisitorColor(value: unknown): value is VisitorColor {
+  if (typeof value !== "string") return false;
+  const hue = /^hue-(\d{1,3})$/.exec(value);
+  return hue ? Number(hue[1]) < 360 : (COLOR_IDS as readonly string[]).includes(value);
+}
 
 /** Qui on est aux yeux des autres. */
-export type Visitor = { name: string; color: ColorId };
+export type Visitor = { name: string; color: VisitorColor };
 
 type MarkBase = Visitor & { id: string; x: number; y: number; at: string };
 export type StickerMark = MarkBase & { kind: "sticker"; sticker: StickerId; rot: number };

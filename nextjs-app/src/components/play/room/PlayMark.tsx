@@ -12,7 +12,7 @@ import { CommentPin } from "./CommentPin";
 import { FloatingCard } from "./FloatingCard";
 import { PixelSticker } from "./PixelSticker";
 import { playRoom } from "./play-room";
-import { VISITOR_COLORS } from "./visitor-colors";
+import { VISITOR, visitorStyle } from "./visitor-colors";
 
 /** Côté d'un sticker, en unités du plan. */
 export const STICKER_SIZE = 170;
@@ -136,7 +136,9 @@ function Comment({
       {open && (
         <FloatingCard className="p-4">
           <p className="flex items-baseline gap-2 text-sm">
-            <span className={cn("min-w-0 truncate font-semibold", VISITOR_COLORS[mark.color].ink)}>{mark.name}</span>
+            <span className={cn("min-w-0 truncate font-semibold", VISITOR.ink)} style={visitorStyle(mark.color)}>
+              {mark.name}
+            </span>
             <span className="shrink-0 text-xs text-zinc-600">{dayLabel(mark.at, locale)}</span>
           </p>
           <p className="mt-1 text-base break-words text-zinc-950">{mark.text}</p>

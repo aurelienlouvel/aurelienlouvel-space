@@ -8,16 +8,17 @@ import { CommentPin } from "./CommentPin";
 import { PixelSticker } from "./PixelSticker";
 import { STICKER_SIZE } from "./PlayMark";
 import type { PlayTool } from "./play-room";
-import { VISITOR_COLORS } from "./visitor-colors";
+import { VISITOR, visitorStyle } from "./visitor-colors";
 
 function NameTag({ name, color, className }: Visitor & { className?: string }) {
   return (
     <span
       className={cn(
         "absolute rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white",
-        VISITOR_COLORS[color].solid,
+        VISITOR.solid,
         className,
       )}
+      style={visitorStyle(color)}
     >
       {name}
     </span>
@@ -33,7 +34,7 @@ export function PeerCursor({ name, color, elRef }: Visitor & { elRef: Ref<HTMLDi
       className="pointer-events-none absolute top-0 left-0 z-10 transition-opacity duration-200"
       style={{ opacity: 0 }}
     >
-      <svg viewBox="0 0 20 20" className={cn("size-5 overflow-visible drop-shadow-sm", VISITOR_COLORS[color].ink)}>
+      <svg viewBox="0 0 20 20" className={cn("size-5 overflow-visible drop-shadow-sm", VISITOR.ink)} style={visitorStyle(color)}>
         <path
           d="M1 1 L17 7.2 L9.8 9.8 L7.2 17 Z"
           fill="currentColor"

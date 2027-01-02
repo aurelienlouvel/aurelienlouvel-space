@@ -14,12 +14,12 @@ import posthog from "posthog-js";
 import { Input } from "@/components/ui/Input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { useMessages } from "@/i18n/LocaleContext";
-import { COLOR_IDS, LIMITS, STICKER_IDS, type ColorId } from "@/lib/play-room/protocol";
+import { COLOR_IDS, LIMITS, STICKER_IDS, type VisitorColor } from "@/lib/play-room/protocol";
 import { cn } from "@/lib/utils";
 import { PixelSticker } from "./PixelSticker";
 import { playRoom } from "./play-room";
 import { usePlayRoom } from "./use-play-room";
-import { VISITOR_COLORS } from "./visitor-colors";
+import { HUE_TRACK, VISITOR, visitorHue, visitorStyle } from "./visitor-colors";
 
 const PRESS = {
   whileHover: { scale: 0.95, rotate: -1.5 },
@@ -67,10 +67,10 @@ export function PlayBar({ className }: { className?: string }) {
         <div
           className={cn(
             "flex h-10 min-w-0 flex-1 items-center rounded-[14px] transition-colors",
-            naming ? "bg-zinc-50" : VISITOR_COLORS[color].soft,
+            naming ? "bg-zinc-50" : VISITOR.soft,
           )}
+          style={visitorStyle(color)}
         >
-          <ColorPicker color={color} frame={ref} />
           {naming ? (
             <NameForm
               name={name}
@@ -90,7 +90,7 @@ export function PlayBar({ className }: { className?: string }) {
                 playRoom.setTool({ kind: "move" });
                 setEditing(true);
               }}
-              className={cn("group flex h-full min-w-0 flex-1 items-center gap-2 rounded-[14px] pr-3 pl-1", FOCUS)}
+              className={cn("group flex h-full min-w-0 flex-1 items-center gap-2 rounded-[14px] pr-1 pl-3", FOCUS)}
               style={BOLD}
             >
               <span className="min-w-0 flex-1 truncate text-left text-base">{name}</span>
@@ -102,13 +102,14 @@ export function PlayBar({ className }: { className?: string }) {
               />
             </button>
           )}
+          <ColorPicker color={color} frame={ref} />
         </div>
         {naming ? (
           <motion.button
             type="submit"
             form={FORM_ID}
             {...PRESS}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] bg-main-50 px-3 text-base text-main-500"
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] bg-zinc-50 px-3 text-base text-zinc-600 transition-colors hover:text-zinc-950"
             style={BOLD}
           >
             {t.enter}
@@ -160,7 +161,7 @@ function NameForm({
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
-        className="h-10 rounded-[14px] border-0 bg-transparent pr-3 pl-1 text-zinc-950 placeholder:text-zinc-500 focus-visible:ring-0"
+        className="h-10 rounded-[14px] border-0 bg-transparent pr-1 pl-3 text-zinc-950 placeholder:text-zinc-500 focus-visible:ring-0"
       />
     </form>
   );
@@ -171,11 +172,13 @@ function Palette({
   frame,
   align,
   label,
+  className,
   children,
 }: {
   frame: RefObject<HTMLDivElement | null>;
   align: "start" | "end";
   label: string;
+  className: string;
   children: ReactNode;
 }) {
   return (
@@ -188,11 +191,12 @@ function Palette({
       sideOffset={20}
       aria-label={label}
       className={cn(
-        "grid w-max grid-cols-4 gap-1 rounded-[24px] border border-border/60 bg-white p-2 shadow-md ring-0",
+        "rounded-[24px] border border-border/60 bg-white p-2 shadow-md ring-0",
         "transition-[scale,translate,opacity] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]",
         "data-starting-style:translate-y-3 data-starting-style:scale-90 data-starting-style:opacity-0",
         "data-ending-style:translate-y-2 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-in",
         "motion-reduce:transition-opacity",
+        className,
       )}
     >
       {children}
@@ -231,38 +235,69 @@ function PaletteItem({
   );
 }
 
-/** Sa couleur, pour son curseur, son pseudo et ses commentaires. */
-function ColorPicker({ color, frame }: { color: ColorId; frame: RefObject<HTMLDivElement | null> }) {
+/**
+ * Sa couleur, pour son curseur, son pseudo et ses commentaires : huit ronds tout faits, et une réglette pour
+ * toutes les autres teintes. La palette reste ouverte, la barre change en direct.
+ */
+function ColorPicker({ color, frame }: { color: VisitorColor; frame: RefObject<HTMLDivElement | null> }) {
   const t = useMessages().room;
-  const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover>
       <PopoverTrigger
-        aria-label={`${t.color} (${t.colors[color]})`}
+        aria-label={t.color}
         title={t.color}
-        className={cn("group flex size-10 shrink-0 items-center justify-center rounded-[14px]", FOCUS)}
+        className={cn("group flex size-10 shrink-0 items-center justify-center rounded-full", FOCUS)}
       >
         <span
           className={cn(
-            "size-5 rounded-[6px] transition-[scale,background-color] group-hover:scale-110",
-            VISITOR_COLORS[color].solid,
+            "size-5 rounded-full ring-2 ring-white transition-[scale] group-hover:scale-110 group-data-popup-open:scale-110",
+            VISITOR.solid,
           )}
         />
       </PopoverTrigger>
-      <Palette frame={frame} align="start" label={t.color}>
-        {COLOR_IDS.map((id) => (
-          <PaletteItem
-            key={id}
-            label={t.colors[id]}
-            selected={id === color}
-            onClick={() => {
-              playRoom.setColor(id);
-              setOpen(false);
-            }}
-          >
-            <span className={cn("size-8 rounded-[10px]", VISITOR_COLORS[id].solid)} />
-          </PaletteItem>
-        ))}
+      <Palette
+        frame={frame}
+        align="start"
+        label={t.color}
+        // La largeur de la barre, ses marges comprises.
+        className="flex w-[calc(var(--anchor-width)+18px)] flex-col gap-4 p-4"
+      >
+        <div className="flex justify-between">
+          {COLOR_IDS.map((id) => (
+            <motion.button
+              key={id}
+              type="button"
+              aria-label={t.colors[id]}
+              title={t.colors[id]}
+              aria-pressed={id === color}
+              whileHover={{ scale: 1.12 }}
+              whileTap={{ scale: 0.88 }}
+              transition={PRESS.transition}
+              onClick={() => playRoom.setColor(id)}
+              className={cn(
+                "size-7 rounded-full aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-(--visitor)",
+                "focus-visible:ring-3 focus-visible:ring-ring/30",
+                VISITOR.solid,
+              )}
+              style={visitorStyle(id)}
+            />
+          ))}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={359}
+          value={visitorHue(color)}
+          onChange={(e) => playRoom.setColor(`hue-${Number(e.target.value)}`)}
+          aria-label={t.hue}
+          className={cn(
+            "h-5 w-full touch-none appearance-none rounded-full",
+            "[&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-solid [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-(--visitor) [&::-webkit-slider-thumb]:shadow-md",
+            "[&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-4 [&::-moz-range-thumb]:border-solid [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-(--visitor) [&::-moz-range-thumb]:shadow-md",
+            FOCUS,
+          )}
+          style={{ ...visitorStyle(color), backgroundImage: HUE_TRACK }}
+        />
       </Palette>
     </Popover>
   );
@@ -299,7 +334,7 @@ function Tools({ frame }: { frame: RefObject<HTMLDivElement | null> }) {
             <HugeiconsIcon icon={StickerIcon} size={18} strokeWidth={2} />
           )}
         </PopoverTrigger>
-        <Palette frame={frame} align="end" label={t.sticker}>
+        <Palette frame={frame} align="end" label={t.sticker} className="grid w-max grid-cols-4 gap-1">
           {STICKER_IDS.map((sticker) => (
             <PaletteItem
               key={sticker}

@@ -1,13 +1,38 @@
-import type { ColorId } from "@/lib/play-room/protocol";
+import type { CSSProperties } from "react";
+import { COLOR_IDS, type ColorId, type VisitorColor } from "@/lib/play-room/protocol";
 
-/** Les couleurs des visiteurs : celles du site d'abord. `solid` : aplat, `soft` : pastille, `ink` : texte et tracé. */
-export const VISITOR_COLORS: Record<ColorId, { solid: string; soft: string; ink: string }> = {
-  blue: { solid: "bg-main-500", soft: "bg-main-50 text-main-700", ink: "text-main-500" },
-  green: { solid: "bg-emerald-500", soft: "bg-emerald-50 text-emerald-700", ink: "text-emerald-500" },
-  pink: { solid: "bg-pink-500", soft: "bg-pink-50 text-pink-700", ink: "text-pink-500" },
-  violet: { solid: "bg-violet-500", soft: "bg-violet-50 text-violet-700", ink: "text-violet-500" },
-  yellow: { solid: "bg-amber-400", soft: "bg-amber-50 text-amber-700", ink: "text-amber-400" },
-  orange: { solid: "bg-orange-500", soft: "bg-orange-50 text-orange-700", ink: "text-orange-500" },
-  red: { solid: "bg-red-500", soft: "bg-red-50 text-red-700", ink: "text-red-500" },
-  black: { solid: "bg-zinc-900", soft: "bg-zinc-100 text-zinc-900", ink: "text-zinc-900" },
+/** Les couleurs toutes faites, celles du site d'abord ; `hue` : leur place sur la réglette. */
+const PRESETS: Record<ColorId, { css: string; hue: number }> = {
+  blue: { css: "var(--color-main-500)", hue: 226 },
+  green: { css: "var(--color-emerald-500)", hue: 163 },
+  pink: { css: "var(--color-pink-500)", hue: 354 },
+  violet: { css: "var(--color-violet-500)", hue: 293 },
+  yellow: { css: "var(--color-amber-400)", hue: 84 },
+  orange: { css: "var(--color-orange-500)", hue: 48 },
+  red: { css: "var(--color-red-500)", hue: 25 },
+  black: { css: "var(--color-zinc-900)", hue: 0 },
 };
+
+const isPreset = (color: VisitorColor): color is ColorId => (COLOR_IDS as readonly string[]).includes(color);
+
+/** Clarté et intensité fixes : le blanc reste lisible sur toutes les teintes. */
+const hueCss = (hue: number) => `oklch(0.7 0.17 ${hue})`;
+
+export function visitorHue(color: VisitorColor) {
+  return isPreset(color) ? PRESETS[color].hue : Number(color.slice(4));
+}
+
+/** Pose `--visitor`, que lisent les classes ci-dessous. */
+export function visitorStyle(color: VisitorColor) {
+  return { "--visitor": isPreset(color) ? PRESETS[color].css : hueCss(visitorHue(color)) } as CSSProperties;
+}
+
+/** Aplat, pastille claire, texte ou tracé. */
+export const VISITOR = {
+  solid: "bg-(--visitor)",
+  soft: "bg-[color-mix(in_oklab,var(--visitor)_10%,white)] text-[color-mix(in_oklab,var(--visitor)_72%,black)]",
+  ink: "text-(--visitor)",
+};
+
+/** Le fond de la réglette : toutes les teintes qu'elle propose. */
+export const HUE_TRACK = `linear-gradient(to right, ${Array.from({ length: 37 }, (_, i) => hueCss(i * 10)).join(", ")})`;
