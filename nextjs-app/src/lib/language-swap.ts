@@ -49,8 +49,8 @@ function textBars(root: Element, except?: Element): SwapBar[] {
     const node = walker.currentNode;
     const parent = node.parentElement;
     if (!parent || !node.textContent?.trim() || except?.contains(node)) continue;
-    // Le menu de langue disparaît avec la page : il garde ses textes.
-    if (parent.closest('[data-slot="popover-content"]')) continue;
+    // Le choix de la langue, bouton et carte, reste hors de l'animation (demande d'oré).
+    if (parent.closest("[data-language-menu]")) continue;
     if (!parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     range.selectNodeContents(node);
     for (const rect of range.getClientRects()) {
