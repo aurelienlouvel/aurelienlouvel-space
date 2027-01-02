@@ -169,6 +169,10 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
 - `spread-love.ts` : #spreadthatfckinloveinsideus n'a pas de fiche Sanity, ses infos et ses deux places sont dans ce
   fichier (donc absent de `/play/edit`). Le visuel (logo, pancarte et chocolat en autocollants) et la planche de messages
   sont faits d'après les images d'oré ; ses photos et vidéos 9:16, sans son, passent par `gallery` dans `play-objects.ts`.
+- « Game Jam Gobelins » (oré, 2027-01-02) : Le Grand Crack et Période décès ne font qu'un objet sur /play, leurs deux vidéos
+  superposées et inclinées (`stack`, rendu par `Stack`). `withGameJam` réunit leurs fiches Sanity sans les changer ;
+  l'objet prend la place du Grand Crack dans la composition. Dans la galerie, chaque vidéo donne à la barre d'action le
+  titre et le lien de son jeu (`extras[].of`).
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas

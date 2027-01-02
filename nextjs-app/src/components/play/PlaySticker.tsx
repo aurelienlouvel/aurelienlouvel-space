@@ -2,7 +2,7 @@ import type { CSSProperties, Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import type { PlayPoint } from "./play-engine";
-import type { PlayFrame } from "./play-objects";
+import type { PlayFrame, PlayStack } from "./play-objects";
 
 /** Rayon des coins des visuels de galerie (pas des PNG détourés), en unités du plan. */
 export const CARD_RADIUS = 30;
@@ -19,6 +19,8 @@ export type StickerMedia = {
   shadow?: boolean;
   /** L'objet (iPhone, timbre, télé) dans lequel le média est posé. */
   frame?: PlayFrame;
+  /** Des vidéos superposées, à la place du média. */
+  stack?: PlayStack;
 };
 
 /** Un autre visuel du projet, montré à la place du principal ; taille en unités du plan. */
@@ -86,7 +88,9 @@ export function PlaySticker({
       {!media.cutout && (
         <span aria-hidden="true" className="play-outline" style={{ borderRadius: radius }} />
       )}
-      {media.kind === "video" ? (
+      {media.stack ? (
+        <Stack stack={media.stack} width={point.w} />
+      ) : media.kind === "video" ? (
         <video
           src={media.src}
           muted
@@ -120,6 +124,36 @@ function Frame({ src }: { src: string }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} data-frame="" alt="" draggable={false} decoding="async" className="absolute inset-0 size-full" />
   );
+}
+
+/** Des vidéos l'une sur l'autre, chacune inclinée dans son cadre. `width` : largeur de l'ensemble. */
+export function Stack({ stack, width, autoPlay }: { stack: PlayStack; width: number; autoPlay?: boolean }) {
+  return stack.layers.map(({ src, frame, x, y, w, rot }) => (
+    <span
+      key={src}
+      data-layer={rot}
+      className="play-layer"
+      style={{
+        left: `${x * 100}%`,
+        top: `${y * 100}%`,
+        width: `${w * 100}%`,
+        aspectRatio: frame.ratio,
+        transform: `rotate(${rot}deg)`,
+      }}
+    >
+      <video
+        src={src}
+        muted
+        loop
+        playsInline
+        autoPlay={autoPlay}
+        preload="metadata"
+        className="object-cover"
+        style={screenStyle(frame, width * w)}
+      />
+      <Frame src={frame.src} />
+    </span>
+  ));
 }
 
 /** Centré sur l'exemplaire ouvert, à la taille qu'il prendrait s'il était le visuel principal. */

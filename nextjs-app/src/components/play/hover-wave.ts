@@ -72,6 +72,9 @@ void main() {
 
 type Media = HTMLImageElement | HTMLVideoElement;
 
+/** Un média et son cadre ; `box` : leur calque incliné (`data-layer`), sinon le visuel entier. */
+type Part = { media: Media; frame: HTMLImageElement; box: HTMLElement };
+
 type Slot = {
   canvas: HTMLCanvasElement;
   gl: WebGL2RenderingContext;
@@ -80,8 +83,8 @@ type Slot = {
   time: WebGLUniformLocation | null;
   host: HTMLElement | null;
   media: Media | null;
-  /** Média posé dans un objet : l'écran et son cadre, recomposés en une seule image. */
-  scene: { ctx: CanvasRenderingContext2D; frame: HTMLImageElement } | null;
+  /** Médias posés dans un objet : les écrans et leurs cadres, recomposés en une seule image. */
+  scene: { ctx: CanvasRenderingContext2D; parts: Part[] } | null;
   /** Avancement 0..1. */
   t: number;
 };
@@ -163,8 +166,7 @@ export class HoverWave {
     canvas.height = Math.max(1, Math.round(h * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
     // Même cadrage que l'image (`object-fit: cover`).
-    const frame = host.querySelector<HTMLImageElement>("img[data-frame]");
-    slot.scene = frame?.naturalWidth ? this.compose(frame, canvas) : null;
+    slot.scene = this.compose(host, canvas);
     const mw = isVideo ? media.videoWidth : media.naturalWidth;
     const mh = isVideo ? media.videoHeight : media.naturalHeight;
     const k = slot.scene ? 1 : w / h / (mw / mh);
@@ -207,24 +209,45 @@ export class HoverWave {
     return slot;
   }
 
-  private compose(frame: HTMLImageElement, { width, height }: HTMLCanvasElement) {
+  private compose(host: HTMLElement, { width, height }: HTMLCanvasElement): Slot["scene"] {
+    const layers = [...host.querySelectorAll<HTMLElement>(":scope > [data-layer]")];
+    const parts = (layers.length > 0 ? layers : [host]).flatMap((box) => {
+      const media = box.querySelector<Media>("img, video");
+      const frame = box.querySelector<HTMLImageElement>("img[data-frame]");
+      return media && frame?.naturalWidth ? [{ media, frame, box }] : [];
+    });
+    if (parts.length === 0) return null;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    return ctx && { ctx, frame };
+    return ctx && { ctx, parts };
   }
 
-  /** Redessine le média à sa place dans l'écran (`object-fit: cover`), puis le cadre par-dessus. */
-  private paint({ ctx, frame }: NonNullable<Slot["scene"]>, media: Media, host: HTMLElement) {
-    const { width, height } = ctx.canvas;
-    const k = width / host.offsetWidth;
+  /** Redessine chaque média à sa place dans l'écran (`object-fit: cover`), puis son cadre par-dessus. */
+  private paint({ ctx, parts }: NonNullable<Slot["scene"]>, host: HTMLElement) {
+    const k = ctx.canvas.width / host.offsetWidth;
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    for (const part of parts) {
+      const { box } = part;
+      const [w, h] = [box.offsetWidth * k, box.offsetHeight * k];
+      ctx.save();
+      if (box !== host) {
+        ctx.translate(box.offsetLeft * k + w / 2, box.offsetTop * k + h / 2);
+        ctx.rotate((Number(box.dataset.layer) * Math.PI) / 180);
+        ctx.translate(-w / 2, -h / 2);
+      }
+      this.paintPart(ctx, part, k, w, h);
+      ctx.restore();
+    }
+  }
+
+  private paintPart(ctx: CanvasRenderingContext2D, { media, frame }: Part, k: number, width: number, height: number) {
     const [x, y, w, h] = [media.offsetLeft, media.offsetTop, media.offsetWidth, media.offsetHeight].map((v) => v * k);
     const video = media instanceof HTMLVideoElement;
     const mw = video ? media.videoWidth : media.naturalWidth;
     const mh = video ? media.videoHeight : media.naturalHeight;
     const s = Math.max(w / mw, h / mh);
-    ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, (parseFloat(media.style.borderRadius) || 0) * k);
@@ -238,7 +261,7 @@ export class HoverWave {
     const { gl, media, scene, host } = slot;
     if (!media || !host) return false;
     try {
-      if (scene) this.paint(scene, media, host);
+      if (scene) this.paint(scene, host);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene?.ctx.canvas ?? media);
       return true;
     } catch {

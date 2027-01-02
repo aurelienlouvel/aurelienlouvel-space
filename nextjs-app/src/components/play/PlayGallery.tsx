@@ -5,7 +5,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLocale } from "@/i18n/LocaleContext";
 import { cn } from "@/lib/utils";
-import type { StickerMedia } from "./PlaySticker";
+import { Stack, type StickerMedia } from "./PlaySticker";
 
 /**
  * Les visuels du projet ouvert, dans le panneau : une vignette par visuel et deux flèches
@@ -61,7 +61,11 @@ export function PlayGallery({
               i === current ? "ring-2 ring-main-500" : "opacity-60 hover:opacity-100",
             )}
           >
-            {slide.kind === "video" ? (
+            {slide.stack ? (
+              <span className="relative block w-full" style={{ aspectRatio: slide.stack.ratio }}>
+                <Stack stack={slide.stack} width={64} />
+              </span>
+            ) : slide.kind === "video" ? (
               <video src={`${slide.src}#t=0.1`} muted playsInline preload="metadata" className="size-full object-cover" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element

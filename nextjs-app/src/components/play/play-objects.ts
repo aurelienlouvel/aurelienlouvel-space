@@ -20,9 +20,19 @@ export type PlayFrame = {
   radius: number;
 };
 
+/** Plusieurs vidéos posées l'une sur l'autre, chacune dans son cadre. */
+export type PlayStack = {
+  /** Largeur / hauteur de l'ensemble. */
+  ratio: number;
+  /** Du dessous au dessus. Place du coin haut gauche et largeur en parts (0..1) de l'ensemble ; `rot` en degrés. */
+  layers: { src: string; frame: PlayFrame; x: number; y: number; w: number; rot: number }[];
+};
+
 export type PlayObject = {
   kind: "image" | "video";
   src: string;
+  /** Remplace `src` et `frame` : des vidéos superposées. */
+  stack?: PlayStack;
   /** Sans cadre : un visuel posé tel quel, sans contour (PNG détouré, ou capture bord à bord). */
   frame?: PlayFrame;
   /** Largeur / hauteur, quand il n'y a pas de cadre pour la donner. */
@@ -35,10 +45,10 @@ export type PlayObject = {
   scale: number;
   /** Le premier média de la galerie Sanity vaut aussi le coup : il reste dans la galerie du panneau. */
   keepFirst?: boolean;
-  /** D'autres vidéos du projet, dans le même cadre, parcourues depuis le panneau. */
-  extras?: string[];
   /** D'autres visuels du projet, chacun à son format, parcourus depuis le panneau. */
   gallery?: PlayObject[];
+  /** D'autres vidéos, parcourues depuis le panneau. `of` : l'artifact dont la barre prend le titre et le lien. */
+  extras?: { src: string; frame: PlayFrame; of: string }[];
 };
 
 /** Le média passe un peu sous le cadre : aucun liseré de fond entre les deux. */
@@ -79,8 +89,12 @@ const story = (kind: PlayObject["kind"], file: string): PlayObject => ({
   scale: 1,
 });
 
-/** Retirés de /play : collection en disparition, JPO MMI, ËKO. */
+const CRACK = "abdaddc1-5313-4331-9e26-ba27e9c1f1a2";
+const DECES = "bdd61e3c-956d-4304-8ced-c4b97e8f961d";
+
+/** Retirés de /play : collection en disparition, JPO MMI, ËKO, et Période décès (dans « Game Jam Gobelins »). */
 const HIDDEN = new Set([
+  DECES,
   "ac53017e-acfb-4928-a935-97a9e84e6872",
   "1fadacb7-0132-491f-b623-dd3f92710a3c",
   "b933409a-3343-4677-b544-b0fc2fc9bde3",
@@ -111,21 +125,26 @@ const OBJECTS: Record<string, PlayObject> = {
     frame: STAMP,
     scale: 1,
   },
-  // Le Grand Crack
-  "abdaddc1-5313-4331-9e26-ba27e9c1f1a2": {
+  // Game Jam Gobelins : Le Grand Crack et Période décès réunis (cf. `withGameJam`)
+  [CRACK]: {
     kind: "video",
     src: "/play/le-grand-crack.mp4",
-    frame: CRT,
-    scale: 1,
-    extras: ["/play/le-grand-crack-recettes.mp4", "/play/le-grand-crack-fatigue.mp4"],
-  },
-  // Période décès
-  "bdd61e3c-956d-4304-8ced-c4b97e8f961d": {
-    kind: "video",
-    src: "/play/periode-deces.mp4",
-    frame: CRT,
-    scale: 1,
-    extras: ["/play/periode-deces-telephone.mp4", "/play/periode-deces-collegue.mp4"],
+    stack: {
+      ratio: 1.42,
+      layers: [
+        { src: "/play/periode-deces.mp4", frame: CRT, x: 0.03, y: 0.05, w: 0.63, rot: -6 },
+        { src: "/play/le-grand-crack.mp4", frame: CRT, x: 0.34, y: 0.36, w: 0.63, rot: 4 },
+      ],
+    },
+    scale: 1.55,
+    extras: [
+      { src: "/play/le-grand-crack.mp4", frame: CRT, of: CRACK },
+      { src: "/play/le-grand-crack-recettes.mp4", frame: CRT, of: CRACK },
+      { src: "/play/le-grand-crack-fatigue.mp4", frame: CRT, of: CRACK },
+      { src: "/play/periode-deces.mp4", frame: CRT, of: DECES },
+      { src: "/play/periode-deces-telephone.mp4", frame: CRT, of: DECES },
+      { src: "/play/periode-deces-collegue.mp4", frame: CRT, of: DECES },
+    ],
   },
   // SUBLIME : la vidéo d'origine a de larges marges transparentes, retirées ici
   "25677651-b066-411c-ad8b-c1edd3dd3092": {
@@ -158,6 +177,31 @@ const OBJECTS: Record<string, PlayObject> = {
 };
 
 export const playObject = (artifactId: string): PlayObject | undefined => OBJECTS[artifactId];
+
+/** Réunit par clé, sans doublon, deux listes qui peuvent être absentes. */
+function union<T>(a: T[] | null | undefined, b: T[] | null | undefined, key: (item: T) => string): T[] {
+  return [...new Map([...(b ?? []), ...(a ?? [])].map((item) => [key(item), item])).values()];
+}
+
+/**
+ * Les deux jeux d'arcade n'en font qu'un sur /play, « Game Jam Gobelins » (demande d'oré, 2027-01-02).
+ * Il prend la place du Grand Crack ; ses infos viennent des deux fiches Sanity, qui ne changent pas.
+ */
+export function withGameJam(artifacts: PlayArtifact[]): PlayArtifact[] {
+  const crack = artifacts.find((a) => a._id === CRACK);
+  const deces = artifacts.find((a) => a._id === DECES);
+  if (!crack || !deces) return artifacts;
+  const jam: PlayArtifact = {
+    ...crack,
+    title: "Game Jam Gobelins",
+    description: crack.description ?? deces.description,
+    link: null,
+    startDate: deces.startDate,
+    tags: union(crack.tags, deces.tags, (t) => t._id),
+    roles: union(crack.roles, deces.roles, (r) => r._id),
+  };
+  return artifacts.map((a) => (a === crack ? jam : a));
+}
 
 /**
  * Liens Dribbble donnés par oré, avec la date de publication du shot. Un lien ou une date

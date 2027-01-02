@@ -7,7 +7,7 @@ import {
   type PlayCompositionDots,
 } from "./play-composition";
 import type { PlayPoint } from "./play-engine";
-import { isOnPlay, withDribbble } from "./play-objects";
+import { isOnPlay, playObject, withDribbble, withGameJam } from "./play-objects";
 import { restRotation } from "./rest-rotation";
 import { placeSpreadLove } from "./spread-love";
 import type { PlayArtifact } from "@/sanity/queries";
@@ -18,6 +18,8 @@ export type PlayScene = {
   media: ResolvedMedia[];
   /** Les autres visuels de chaque projet, pour la galerie du panneau. */
   extras: ResolvedMedia[][];
+  /** Le projet montré par chacun de ces visuels, quand ce n'est pas le projet ouvert lui-même. */
+  extraProjects: (Pick<PlayArtifact, "title" | "link"> | undefined)[][];
   points: PlayPoint[];
   tile: { w: number; h: number };
   /** Où regarde la caméra à l'arrivée : l'élément le plus proche du centre. */
@@ -49,7 +51,7 @@ export function buildPlayScene(
   saved: PlayComposition | null,
 ): PlayScene {
   const composition = placeSpreadLove(saved);
-  const artifacts = all.filter((a) => isOnPlay(a._id)).map(withDribbble);
+  const artifacts = withGameJam(all).filter((a) => isOnPlay(a._id)).map(withDribbble);
   const media = artifacts.map(resolveArtifactMedia);
   const ratios = media.map((m) => m.ratio);
   const placed = buildCompositionTile(
@@ -72,6 +74,7 @@ export function buildPlayScene(
     artifacts,
     media,
     extras: artifacts.map(resolveExtraMedia),
+    extraProjects: artifacts.map((a) => (playObject(a._id)?.extras ?? []).map(({ of }) => all.find((o) => o._id === of))),
     points,
     tile: { w: tile.TILE_W * SPREAD, h: tile.TILE_H * SPREAD },
     start: origin ? { x: origin.x, y: origin.y } : { x: 0, y: 0 },
