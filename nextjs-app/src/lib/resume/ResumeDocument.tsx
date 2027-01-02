@@ -99,7 +99,8 @@ const s = StyleSheet.create({
   stars: { marginBottom: 3.2 },
   jobTitle: {
     marginTop: 1,
-    fontSize: 12,
+    fontSize: 13.5,
+    fontWeight: 500,
     lineHeight: 1.2,
     letterSpacing: -0.2,
     color: ZINC[500],
@@ -149,6 +150,8 @@ const s = StyleSheet.create({
   raised: { position: "relative", top: -0.8 },
   raisedSmall: { position: "relative", top: -0.4 },
   skill: { flexDirection: "row", alignItems: "center", columnGap: 5 },
+  // Dans sa ligne (interligne 1,36), le texte est plus haut que le centre : le picto remonte avec lui.
+  skillIcon: { position: "relative", top: -1.1 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
   badge: {
     flexDirection: "row",
@@ -461,8 +464,12 @@ export function ResumeDocument({
               <View style={s.list}>
                 {data.skills.map((skill, i) => (
                   <View key={skill} style={s.skill}>
-                    {SKILL_ICONS[i] && <Icon icon={SKILL_ICONS[i]} size={8} />}
-                    <Text style={s.raisedSmall}>{skill}</Text>
+                    {SKILL_ICONS[i] && (
+                      <View style={s.skillIcon}>
+                        <Icon icon={SKILL_ICONS[i]} size={8} />
+                      </View>
+                    )}
+                    <Text>{skill}</Text>
                   </View>
                 ))}
               </View>
