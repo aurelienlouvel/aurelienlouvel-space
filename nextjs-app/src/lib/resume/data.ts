@@ -93,6 +93,8 @@ export type ResumeEntry = {
   description: unknown[] | null;
 };
 
+export type ResumeTool = { name: string; logoUrl: string | null };
+
 export type ResumeData = {
   locale: Locale;
   name: string;
@@ -111,7 +113,7 @@ export type ResumeData = {
   }[];
   skills: string[];
   awards: ResumeEntry[];
-  tools: string[];
+  tools: ResumeTool[];
 };
 
 /**
@@ -219,9 +221,9 @@ export async function getResumeData(
   });
 
   // Dans l'ordre des groupes de /info, puis les outils sans groupe.
-  const toolNames = new Set(
+  const toolsByName = new Map(
     [...toolGroups.flatMap((group) => group.tools ?? []), ...tools].map(
-      (tool) => tool.name,
+      (tool) => [tool.name, pngLogo(tool.logoUrl)] as const,
     ),
   );
 
@@ -294,6 +296,6 @@ export async function getResumeData(
       ],
       description: null,
     })),
-    tools: [...toolNames],
+    tools: [...toolsByName].map(([name, logoUrl]) => ({ name, logoUrl })),
   };
 }

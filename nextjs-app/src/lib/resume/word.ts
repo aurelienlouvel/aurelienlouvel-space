@@ -258,7 +258,9 @@ function aside(data: ResumeData): Paragraph[] {
   return [
     title(t.skills, 0),
     ...list(data.skills),
-    ...(data.tools.length > 0 ? [title(t.tools, 16), ...list(data.tools)] : []),
+    ...(data.tools.length > 0
+      ? [title(t.tools, 16), ...list(data.tools.map((tool) => tool.name))]
+      : []),
     ...(data.awards.length > 0
       ? [
           title(t.awards, 16),

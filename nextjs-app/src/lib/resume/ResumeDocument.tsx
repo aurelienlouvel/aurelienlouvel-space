@@ -1,10 +1,24 @@
 import type { ReactNode } from "react";
 import {
+  Analytics01Icon,
   ArrowUpRight01Icon,
+  BalanceScaleIcon,
+  ComponentIcon,
+  CubeIcon,
+  Cursor01Icon,
+  Diamond02Icon,
   Globe02Icon,
+  Layers01Icon,
   Location01Icon,
   Mail01Icon,
+  SmartPhone01Icon,
+  SourceCodeIcon,
+  TestTube01Icon,
+  Telescope01Icon,
+  Timer01Icon,
   TranslateIcon,
+  UserSearch01Icon,
+  WebDesign01Icon,
 } from "@hugeicons/core-free-icons";
 import {
   Circle,
@@ -38,6 +52,24 @@ const ZINC = {
 const ASIDE_WIDTH = 114;
 const MEASURE = 326;
 const LOGO = 20;
+
+/** Le picto de chaque skill, dans l'ordre de `SKILLS` (`data.ts`), le même dans les deux langues. */
+const SKILL_ICONS = [
+  Telescope01Icon,
+  UserSearch01Icon,
+  TestTube01Icon,
+  Analytics01Icon,
+  BalanceScaleIcon,
+  Diamond02Icon,
+  WebDesign01Icon,
+  Cursor01Icon,
+  SmartPhone01Icon,
+  Layers01Icon,
+  ComponentIcon,
+  Timer01Icon,
+  SourceCodeIcon,
+  CubeIcon,
+];
 
 const s = StyleSheet.create({
   page: {
@@ -110,6 +142,22 @@ const s = StyleSheet.create({
   },
   entries: { rowGap: 10.5 },
   list: { rowGap: 0.8 },
+  skill: { flexDirection: "row", alignItems: "center", columnGap: 5 },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    columnGap: 3,
+    height: 14,
+    paddingLeft: 3,
+    paddingRight: 5,
+    borderRadius: 7,
+    backgroundColor: ZINC[100],
+    color: ZINC[900],
+    fontSize: 6.5,
+    lineHeight: 1,
+  },
+  badgeLogo: { width: 9, height: 9, borderRadius: 2.5, objectFit: "contain" },
   entry: { flexDirection: "row", columnGap: 10 },
   logo: { width: LOGO, height: LOGO, borderRadius: 6.5, objectFit: "contain" },
   initial: {
@@ -279,16 +327,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function List({ items }: { items: string[] }) {
-  return (
-    <View style={s.list}>
-      {items.map((item) => (
-        <Text key={item}>{item}</Text>
-      ))}
-    </View>
-  );
-}
-
 /**
  * Le CV en A4 : l'en-tête, le parcours à gauche, et à droite une colonne
  * étroite avec les compétences, les outils et les prix.
@@ -375,12 +413,32 @@ export function ResumeDocument({
           </View>
           <View style={s.aside}>
             <Section title={t.skills}>
-              <List items={data.skills} />
+              <View style={s.list}>
+                {data.skills.map((skill, i) => (
+                  <View key={skill} style={s.skill}>
+                    {SKILL_ICONS[i] && <Icon icon={SKILL_ICONS[i]} size={8} />}
+                    <Text>{skill}</Text>
+                  </View>
+                ))}
+              </View>
             </Section>
             {data.tools.length > 0 && (
               <Section title={t.tools}>
-                {/* Côte à côte, séparés par des virgules (oré, 02/01) : la colonne est moins haute. */}
-                <Text>{data.tools.join(", ")}</Text>
+                {/* En badges qui se suivent, logo devant (oré, 02/01). */}
+                <View style={s.badges}>
+                  {data.tools.map((tool) => {
+                    const logo = tool.logoUrl ? logos.get(tool.logoUrl) : null;
+                    return (
+                      <View key={tool.name} style={s.badge} wrap={false}>
+                        {logo && (
+                          // eslint-disable-next-line jsx-a11y/alt-text -- image de PDF, pas une balise <img>
+                          <Image src={logo} style={s.badgeLogo} />
+                        )}
+                        <Text>{tool.name}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
               </Section>
             )}
             {data.awards.length > 0 && (

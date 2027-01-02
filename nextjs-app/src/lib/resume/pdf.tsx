@@ -26,7 +26,10 @@ Font.register({
 Font.registerHyphenationCallback((word) => [word]);
 
 export async function renderPdf(data: ResumeData): Promise<Buffer> {
-  const [logos, portrait] = await Promise.all([loadLogos(data), loadPortrait()]);
+  const [logos, portrait] = await Promise.all([
+    loadLogos(data),
+    loadPortrait(),
+  ]);
   return renderToBuffer(
     <ResumeDocument data={data} logos={logos} portrait={portrait} />,
   );
