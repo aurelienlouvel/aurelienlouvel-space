@@ -23,7 +23,7 @@ export function Copyright() {
       suppressHydrationWarning
       // Page défilée jusqu'au bout : tout en bas, plus bas que l'ActionBar ; sur téléphone, centré au-dessus
       // d'elle et de `LanguageMenu` (demandes d'oré).
-      className="pointer-events-none absolute inset-x-5 bottom-42 z-10 flex items-center justify-center text-center text-xs text-balance text-zinc-400 sm:right-auto sm:bottom-3 sm:left-10 sm:h-8 sm:text-sm xl:bottom-5 xl:h-9"
+      className="pointer-events-none absolute inset-x-5 bottom-47 z-10 flex items-center justify-center text-center text-xs text-balance text-zinc-400 sm:right-auto sm:bottom-3 sm:left-10 sm:h-8 sm:text-sm xl:bottom-5 xl:h-9"
     >
       {copyright(new Date().getFullYear())}
     </p>

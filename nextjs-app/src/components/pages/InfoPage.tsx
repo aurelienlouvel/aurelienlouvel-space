@@ -393,7 +393,7 @@ export async function InfoPage({ locale }: { locale: Locale }) {
     <ViewTransition default="none">
       <PageShell restore="top">
         <main className="w-full rounded-t-2xl bg-white">
-          <div className="mx-auto max-w-3xl px-6 pt-12 pb-60 sm:px-10 sm:pb-48 sm:pt-20">
+          <div className="mx-auto max-w-3xl px-6 pt-12 pb-68 sm:px-10 sm:pb-48 sm:pt-20">
             {/* Hero: name + bio + socials  ↔  stories */}
             <div className="grid grid-cols-1 gap-10 md:grid-cols-[3fr_2fr] md:gap-12">
               {/* Left column */}
