@@ -1,8 +1,10 @@
 import {
   cleanText,
+  COLOR_IDS,
   hasLink,
   LIMITS,
   type ClientMessage,
+  type ColorId,
   type Mark,
   type NewMark,
   type Peer,
@@ -17,6 +19,7 @@ export type PlayTool = { kind: "move" } | { kind: "sticker"; sticker: StickerId 
 export type PlayRoomState = {
   /** Le pseudo choisi ; `null` tant qu'on n'est pas entré. */
   name: string | null;
+  color: ColorId;
   tool: PlayTool;
   marks: Mark[];
   peers: Peer[];
@@ -27,25 +30,10 @@ export type PlayRoomState = {
 /** Les curseurs des autres bougent trop souvent pour passer par React : le moteur les reçoit ici. */
 export type CursorListener = (id: string, at: { x: number; y: number } | null) => void;
 
-const INITIAL: PlayRoomState = { name: null, tool: { kind: "move" }, marks: [], peers: [], notice: null };
+const INITIAL: PlayRoomState = { name: null, color: COLOR_IDS[0], tool: { kind: "move" }, marks: [], peers: [], notice: null };
 const STORAGE_KEY = "play-visitor";
 const NOTICE_MS = 2200;
 const RETRY_MS = { first: 1000, max: 30_000 };
-
-/** Les couleurs des visiteurs : celles du site d'abord. Tirées du pseudo, donc les mêmes pour tous. */
-const COLORS = [
-  { solid: "bg-main-500", soft: "bg-main-50 text-main-700", ink: "text-main-500" },
-  { solid: "bg-pink-500", soft: "bg-pink-50 text-pink-600", ink: "text-pink-500" },
-  { solid: "bg-emerald-500", soft: "bg-emerald-50 text-emerald-600", ink: "text-emerald-500" },
-  { solid: "bg-violet-500", soft: "bg-violet-50 text-violet-600", ink: "text-violet-500" },
-  { solid: "bg-amber-500", soft: "bg-amber-50 text-amber-600", ink: "text-amber-500" },
-] as const;
-
-export function visitorColor(name: string) {
-  let h = 0;
-  for (const c of name.toLowerCase()) h = (Math.imul(h, 31) + (c.codePointAt(0) ?? 0)) | 0;
-  return COLORS[(h >>> 0) % COLORS.length];
-}
 
 function roomUrl(): string {
   const dev = process.env.NEXT_PUBLIC_PLAY_ROOM_URL;
@@ -106,12 +94,20 @@ class PlayRoom {
     }
     this.set({ name });
     this.remember();
-    this.send({ t: "join", name });
+    this.send({ t: "join", name, color: this.state.color });
     return true;
   }
 
-  /** Revient au champ du pseudo ; ce qu'on a posé reste. */
-  leave() {
+  /** Ce qui est déjà posé garde sa couleur. */
+  setColor(color: ColorId) {
+    this.set({ color });
+    this.remember();
+    const { name } = this.state;
+    if (name) this.send({ t: "join", name, color });
+  }
+
+  /** Ressort, pseudo refusé par le serveur ; ce qu'on a posé reste. */
+  private leave() {
     this.set({ name: null, tool: INITIAL.tool });
     this.remember();
     this.away = true;
@@ -130,7 +126,7 @@ class PlayRoom {
 
   /** Pose tout de suite à l'écran ; le serveur confirme, ou refuse et l'élément repart. */
   add(mark: NewMark): boolean {
-    const { name } = this.state;
+    const { name, color } = this.state;
     if (!name) return false;
     // Dit avant l'envoi, pour que le commentaire reste à corriger.
     if (mark.kind === "comment" && hasLink(mark.text)) {
@@ -141,7 +137,7 @@ class PlayRoom {
       this.notify("offline");
       return false;
     }
-    this.put({ ...mark, name, at: new Date().toISOString(), mine: true });
+    this.put({ ...mark, name, color, at: new Date().toISOString(), mine: true });
     return true;
   }
 
@@ -174,14 +170,21 @@ class PlayRoom {
   private restore() {
     if (this.secret) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as { name?: string; secret?: string };
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
+        name?: string;
+        color?: ColorId;
+        secret?: string;
+      };
       this.secret = saved.secret ?? "";
       const name = cleanText(saved.name, LIMITS.name);
       if (name) this.set({ name });
+      if (saved.color && COLOR_IDS.includes(saved.color)) this.set({ color: saved.color });
     } catch {
       // Stockage bloqué ou illisible : une visite sans mémoire.
     }
     if (!this.secret) {
+      // Première visite : une couleur au hasard, à changer d'un clic.
+      this.set({ color: COLOR_IDS[Math.floor(Math.random() * COLOR_IDS.length)] });
       this.secret = crypto.randomUUID();
       this.remember();
     }
@@ -189,7 +192,8 @@ class PlayRoom {
 
   private remember() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: this.state.name ?? undefined, secret: this.secret }));
+      const { name, color } = this.state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: name ?? undefined, color, secret: this.secret }));
     } catch {
       // Navigation privée stricte : le pseudo ne sera pas retenu.
     }
@@ -240,13 +244,13 @@ class PlayRoom {
   }
 
   private receive(msg: ServerMessage) {
-    const { peers, name } = this.state;
+    const { peers, name, color } = this.state;
     switch (msg.t) {
       case "welcome":
         this.ready = true;
         this.retry = 0;
         this.set({ marks: msg.marks, peers: msg.peers });
-        if (name) this.send({ t: "join", name });
+        if (name) this.send({ t: "join", name, color });
         return;
       case "peer":
         this.set({ peers: [...peers.filter((p) => p.id !== msg.peer.id), msg.peer] });

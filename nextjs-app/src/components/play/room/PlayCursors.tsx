@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useRef, type Ref } from "react";
+import type { Visitor } from "@/lib/play-room/protocol";
 import { cn } from "@/lib/utils";
 import { PLAY_TUNING } from "../play-engine";
 import { CommentPin } from "./CommentPin";
 import { PixelSticker } from "./PixelSticker";
 import { STICKER_SIZE } from "./PlayMark";
-import { visitorColor, type PlayTool } from "./play-room";
+import type { PlayTool } from "./play-room";
+import { VISITOR_COLORS } from "./visitor-colors";
 
-function NameTag({ name, className }: { name: string; className?: string }) {
+function NameTag({ name, color, className }: Visitor & { className?: string }) {
   return (
     <span
       className={cn(
         "absolute rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white",
-        visitorColor(name).solid,
+        VISITOR_COLORS[color].solid,
         className,
       )}
     >
@@ -23,7 +25,7 @@ function NameTag({ name, className }: { name: string; className?: string }) {
 }
 
 /** Le curseur d'un autre visiteur, déplacé par `play-engine.ts`. */
-export function PeerCursor({ name, elRef }: { name: string; elRef: Ref<HTMLDivElement> }) {
+export function PeerCursor({ name, color, elRef }: Visitor & { elRef: Ref<HTMLDivElement> }) {
   return (
     <div
       ref={elRef}
@@ -31,7 +33,7 @@ export function PeerCursor({ name, elRef }: { name: string; elRef: Ref<HTMLDivEl
       className="pointer-events-none absolute top-0 left-0 z-10 transition-opacity duration-200"
       style={{ opacity: 0 }}
     >
-      <svg viewBox="0 0 20 20" className={cn("size-5 overflow-visible drop-shadow-sm", visitorColor(name).ink)}>
+      <svg viewBox="0 0 20 20" className={cn("size-5 overflow-visible drop-shadow-sm", VISITOR_COLORS[color].ink)}>
         <path
           d="M1 1 L17 7.2 L9.8 9.8 L7.2 17 Z"
           fill="currentColor"
@@ -41,7 +43,7 @@ export function PeerCursor({ name, elRef }: { name: string; elRef: Ref<HTMLDivEl
           paintOrder="stroke"
         />
       </svg>
-      <NameTag name={name} className="top-4 left-4" />
+      <NameTag name={name} color={color} className="top-4 left-4" />
     </div>
   );
 }
@@ -50,7 +52,7 @@ export function PeerCursor({ name, elRef }: { name: string; elRef: Ref<HTMLDivEl
  * Ce qui suit son propre curseur, sans le remplacer (oré veut celui du système) : son pseudo, ou
  * l'aperçu du sticker ou du commentaire à poser. À la souris seulement.
  */
-export function OwnCursor({ name, tool, drafting }: { name: string; tool: PlayTool; drafting: boolean }) {
+export function OwnCursor({ name, color, tool, drafting }: Visitor & { tool: PlayTool; drafting: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -81,7 +83,7 @@ export function OwnCursor({ name, tool, drafting }: { name: string; tool: PlayTo
       className="pointer-events-none absolute top-0 left-0 z-10 transition-opacity duration-150"
       style={{ opacity: 0 }}
     >
-      {tool.kind === "move" && <NameTag name={name} className="top-5 left-3" />}
+      {tool.kind === "move" && <NameTag name={name} color={color} className="top-5 left-3" />}
       {tool.kind === "sticker" && (
         <span
           className="absolute -translate-1/2 opacity-80"
@@ -91,7 +93,7 @@ export function OwnCursor({ name, tool, drafting }: { name: string; tool: PlayTo
         </span>
       )}
       {tool.kind === "comment" && !drafting && (
-        <CommentPin name={name} className="absolute bottom-0 left-0 opacity-80" />
+        <CommentPin name={name} color={color} className="absolute bottom-0 left-0 opacity-80" />
       )}
     </div>
   );

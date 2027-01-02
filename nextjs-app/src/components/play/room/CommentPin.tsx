@@ -1,14 +1,15 @@
 import { cn } from "@/lib/utils";
-import { visitorColor } from "./play-room";
+import type { Visitor } from "@/lib/play-room/protocol";
+import { VISITOR_COLORS } from "./visitor-colors";
 
 /** La bulle d'un commentaire : l'initiale de son auteur, la pointe en bas à gauche sur l'endroit visé. */
-export function CommentPin({ name, className }: { name: string; className?: string }) {
+export function CommentPin({ name, color, className }: Visitor & { className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex size-9 items-center justify-center rounded-full rounded-bl-[4px] border-2 border-white text-sm font-semibold text-white uppercase shadow-md",
-        visitorColor(name).solid,
+        VISITOR_COLORS[color].solid,
         className,
       )}
     >

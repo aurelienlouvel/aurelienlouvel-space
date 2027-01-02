@@ -190,7 +190,7 @@ export function ActionBar() {
           style={{ width: widthMv }}
           className={cn(
             "relative h-16 rounded-[24px] border border-border/60 bg-white shadow-md backdrop-blur-2xl transition-[height] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
-            stacked && "h-29",
+            stacked && "h-30.25",
           )}
         >
           {mode === "nav" ? (
@@ -290,7 +290,12 @@ export function ActionBar() {
                 </div>
               </div>
 
-              {stacked && <PlayBar className="mt-2 h-10 w-full" />}
+              {stacked && (
+                <>
+                  <span className="-mx-2 h-px shrink-0 bg-border/60" aria-hidden="true" />
+                  <PlayBar className="my-2 h-10 w-full shrink-0" />
+                </>
+              )}
             </div>
           ) : (
             <div className="flex h-full items-center px-2 overflow-hidden">

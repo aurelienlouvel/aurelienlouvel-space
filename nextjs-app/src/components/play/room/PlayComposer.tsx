@@ -6,7 +6,7 @@ import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useMessages } from "@/i18n/LocaleContext";
-import { LIMITS } from "@/lib/play-room/protocol";
+import { LIMITS, type Visitor } from "@/lib/play-room/protocol";
 import { CommentPin } from "./CommentPin";
 import { FloatingCard } from "./FloatingCard";
 
@@ -14,11 +14,11 @@ import { FloatingCard } from "./FloatingCard";
 export function PlayComposer({
   at,
   name,
+  color,
   onSend,
   elRef,
-}: {
+}: Visitor & {
   at: { x: number; y: number };
-  name: string;
   onSend: (text: string) => void;
   elRef: Ref<HTMLDivElement>;
 }) {
@@ -34,7 +34,7 @@ export function PlayComposer({
   return (
     <div ref={elRef} className="play-mark" data-open="">
       <div data-play-mark="" className="play-unzoom">
-        <CommentPin name={name} className="absolute bottom-0 left-0" />
+        <CommentPin name={name} color={color} className="absolute bottom-0 left-0" />
         <FloatingCard at={at}>
           <form
             className="flex items-center gap-1 p-1.5"

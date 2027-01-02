@@ -16,18 +16,25 @@ export const LIMITS = {
 export const STICKER_IDS = ["heart", "smile", "star", "flower", "bolt", "ghost", "cherry", "eyes"] as const;
 export type StickerId = (typeof STICKER_IDS)[number];
 
-type MarkBase = { id: string; name: string; x: number; y: number; at: string };
+/** Les couleurs au choix d'un visiteur ; leurs classes sont dans `components/play/room/visitor-colors.ts`. */
+export const COLOR_IDS = ["blue", "green", "pink", "violet", "yellow", "orange", "red", "black"] as const;
+export type ColorId = (typeof COLOR_IDS)[number];
+
+/** Qui on est aux yeux des autres. */
+export type Visitor = { name: string; color: ColorId };
+
+type MarkBase = Visitor & { id: string; x: number; y: number; at: string };
 export type StickerMark = MarkBase & { kind: "sticker"; sticker: StickerId; rot: number };
 export type CommentMark = MarkBase & { kind: "comment"; text: string };
 /** `mine` : posé par ce visiteur, qui peut donc le retirer. */
 export type Mark = (StickerMark | CommentMark) & { mine: boolean };
 
-/** Ce que le visiteur envoie pour poser quelque chose : le serveur ajoute le nom et la date. */
+/** Ce que le visiteur envoie pour poser quelque chose : le serveur ajoute le nom, la couleur et la date. */
 export type NewMark =
   | { id: string; kind: "sticker"; sticker: StickerId; rot: number; x: number; y: number }
   | { id: string; kind: "comment"; text: string; x: number; y: number };
 
-export type Peer = { id: string; name: string };
+export type Peer = Visitor & { id: string };
 
 /** Pourquoi le serveur refuse une pose. */
 export type Refusal = "slow" | "link" | "failed";
@@ -35,7 +42,8 @@ export type Refusal = "slow" | "link" | "failed";
 export type ClientMessage =
   /** Premier message : `secret` prouve d'une visite à l'autre qu'un élément est à soi. */
   | { t: "hello"; secret: string }
-  | { t: "join"; name: string }
+  /** Entre, ou change de pseudo ou de couleur. */
+  | ({ t: "join" } & Visitor)
   | { t: "leave" }
   | { t: "cursor"; x: number; y: number }
   /** Le curseur a quitté le plan. */

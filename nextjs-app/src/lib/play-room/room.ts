@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   cleanText,
+  COLOR_IDS,
   hasLink,
   LIMITS,
   STICKER_IDS,
   type ClientMessage,
+  type ColorId,
   type Mark,
   type NewMark,
   type Refusal,
@@ -15,7 +17,7 @@ import {
 export type StoredMark = (
   | { kind: "sticker"; sticker: (typeof STICKER_IDS)[number]; rot: number }
   | { kind: "comment"; text: string }
-) & { id: string; name: string; x: number; y: number; at: string; owner: string };
+) & { id: string; name: string; color: ColorId; x: number; y: number; at: string; owner: string };
 
 export type MarkStore = {
   list(): Promise<StoredMark[]>;
@@ -31,6 +33,7 @@ type Client = {
   owner: string;
   /** Vide tant qu'il n'a pas choisi de pseudo : il regarde, sans rien poser. */
   name: string;
+  color: ColorId;
   lastCursor: number;
 };
 
@@ -68,7 +71,7 @@ export class PlayRoomServer {
       socket.close();
       return false;
     }
-    this.clients.set(socket, { id: randomUUID(), ip, owner: "", name: "", lastCursor: 0 });
+    this.clients.set(socket, { id: randomUUID(), ip, owner: "", name: "", color: COLOR_IDS[0], lastCursor: 0 });
     return true;
   }
 
@@ -99,7 +102,7 @@ export class PlayRoomServer {
       });
       const peers = [...this.clients.values()]
         .filter((c) => c !== client && c.name)
-        .map(({ id, name }) => ({ id, name }));
+        .map(({ id, name, color }) => ({ id, name, color }));
       this.send(socket, { t: "welcome", marks: marks.map((m) => seenBy(m, client)), peers });
       return;
     }
@@ -108,10 +111,12 @@ export class PlayRoomServer {
     switch (msg.t) {
       case "join": {
         const name = cleanText(msg.name, LIMITS.name);
-        if (!name || name === client.name) return;
+        const color = COLOR_IDS.includes(msg.color) ? msg.color : COLOR_IDS[0];
+        if (!name || (name === client.name && color === client.color)) return;
         if (hasLink(name)) return this.send(socket, { t: "refused", id: "", why: "link" });
         client.name = name;
-        this.broadcast(socket, { t: "peer", peer: { id: client.id, name } });
+        client.color = color;
+        this.broadcast(socket, { t: "peer", peer: { id: client.id, name, color } });
         return;
       }
       case "leave":
@@ -217,6 +222,7 @@ function read(input: NewMark, client: Client): StoredMark | null {
   const base = {
     id: input.id,
     name: client.name,
+    color: client.color,
     x: round(input.x),
     y: round(input.y),
     at: new Date().toISOString(),

@@ -15,7 +15,7 @@ export function sanityStore(token: string, space: "production" | "preview"): Mar
     async list() {
       const newest = await client.fetch<StoredMark[]>(
         `*[_type == "playMark" && space == $space] | order(at desc)[0...$max]{
-          "id": string::split(_id, "playMark.")[1], kind, name, x, y, at, owner,
+          "id": string::split(_id, "playMark.")[1], kind, name, "color": coalesce(color, "blue"), x, y, at, owner,
           kind == "sticker" => { sticker, rot },
           kind == "comment" => { text }
         }`,

@@ -18,6 +18,7 @@ export const playMarkType = defineType({
   fields: [
     defineField({name: 'kind', title: 'Type', type: 'string'}),
     defineField({name: 'name', title: 'Pseudo', type: 'string'}),
+    defineField({name: 'color', title: 'Couleur', type: 'string', hidden: true}),
     defineField({name: 'text', title: 'Commentaire', type: 'text', hidden: ({document}) => document?.kind !== 'comment'}),
     defineField({name: 'sticker', title: 'Sticker', type: 'string', hidden: ({document}) => document?.kind !== 'sticker'}),
     defineField({name: 'at', title: 'Posé le', type: 'datetime'}),

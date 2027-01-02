@@ -369,6 +369,7 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
             // Un clic ailleurs déplace le commentaire sans perdre le texte.
             at={draft}
             name={room.name}
+            color={room.color}
             onSend={sendComment}
             elRef={(el) => {
               if (el) markElements.current.set("draft", el);
@@ -382,13 +383,16 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
         <PeerCursor
           key={peer.id}
           name={peer.name}
+          color={peer.color}
           elRef={(el) => {
             if (el) cursorElements.current.set(peer.id, el);
             else cursorElements.current.delete(peer.id);
           }}
         />
       ))}
-      {room.name && active && !open && <OwnCursor name={room.name} tool={room.tool} drafting={draft !== null} />}
+      {room.name && active && !open && (
+        <OwnCursor name={room.name} color={room.color} tool={room.tool} drafting={draft !== null} />
+      )}
 
       <AnimatePresence custom={frame.wide}>
         {open && selected !== null && revealed && (
