@@ -17,11 +17,6 @@ Font.register({
     { src: path.join(FONTS, "PPNeueMontreal-Bold.ttf"), fontWeight: 700 },
   ],
 });
-Font.register({
-  family: "Instrument Serif",
-  src: path.join(FONTS, "InstrumentSerif-Italic.ttf"),
-  fontStyle: "italic",
-});
 // Jamais de mot coupé.
 Font.registerHyphenationCallback((word) => [word]);
 

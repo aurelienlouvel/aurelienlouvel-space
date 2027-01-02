@@ -27,6 +27,7 @@ import {
   Link,
   Page,
   Path,
+  Rect,
   StyleSheet,
   Svg,
   Text,
@@ -49,7 +50,7 @@ const ZINC = {
 
 // La grille : le parcours à gauche, une colonne étroite à droite. Un texte n'est
 // jamais plus large que `MEASURE`.
-const ASIDE_WIDTH = 114;
+const ASIDE_WIDTH = 136;
 const MEASURE = 326;
 const LOGO = 20;
 
@@ -76,8 +77,8 @@ const s = StyleSheet.create({
     paddingVertical: 32,
     paddingHorizontal: 40,
     fontFamily: "Neue Montreal",
-    fontSize: 7.5,
-    lineHeight: 1.38,
+    fontSize: 7.2,
+    lineHeight: 1.36,
     color: ZINC[600],
   },
   header: {
@@ -94,11 +95,13 @@ const s = StyleSheet.create({
     letterSpacing: -0.3,
     color: ZINC[900],
   },
+  nameRow: { flexDirection: "row", alignItems: "flex-end" },
+  stars: { marginBottom: 3.2 },
   jobTitle: {
-    fontFamily: "Instrument Serif",
-    fontStyle: "italic",
-    fontSize: 16,
+    marginTop: 1,
+    fontSize: 12,
     lineHeight: 1.2,
+    letterSpacing: -0.2,
     color: ZINC[500],
   },
   contacts: { alignItems: "flex-end", rowGap: 6 },
@@ -124,10 +127,10 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: ZINC[100],
   },
-  bio: { marginTop: 16, maxWidth: 400, fontSize: 8.5 },
-  columns: { flexGrow: 1, flexDirection: "row", columnGap: 34, marginTop: 20 },
+  bio: { marginTop: 14, fontSize: 8.2 },
+  columns: { flexGrow: 1, flexDirection: "row", columnGap: 22, marginTop: 16 },
   // Une page pleine : les sections se partagent l'espace libre.
-  main: { flex: 1, justifyContent: "space-between" },
+  main: { flex: 1, justifyContent: "space-between", rowGap: 11 },
   aside: {
     width: ASIDE_WIDTH,
     rowGap: 18,
@@ -140,8 +143,11 @@ const s = StyleSheet.create({
     fontWeight: 500,
     color: ZINC[500],
   },
-  entries: { rowGap: 10.5 },
+  entries: { rowGap: 9 },
   list: { rowGap: 0.8 },
+  // La police pose ses lettres bas dans la ligne : à côté d'un picto, on les remonte.
+  raised: { position: "relative", top: -0.8 },
+  raisedSmall: { position: "relative", top: -0.4 },
   skill: { flexDirection: "row", alignItems: "center", columnGap: 5 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
   badge: {
@@ -154,7 +160,7 @@ const s = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: ZINC[100],
     color: ZINC[900],
-    fontSize: 6.5,
+    fontSize: 6.3,
     lineHeight: 1,
   },
   badgeLogo: { width: 9, height: 9, borderRadius: 2.5, objectFit: "contain" },
@@ -191,6 +197,30 @@ const s = StyleSheet.create({
   strong: { fontWeight: 700 },
   inlineLink: { color: ZINC[600], textDecoration: "underline" },
 });
+
+/**
+ * Les étoiles du pseudo, « ˖ ࣪⊹ » : la police du CV ne les a pas, elles sont donc dessinées,
+ * à la hauteur du nom (repère de 2048 unités par cadratin, ligne de base à y = 1500).
+ */
+function Stars() {
+  const size = 15 / 2048;
+  return (
+    <Svg
+      viewBox="0 0 3165 1700"
+      width={3165 * size}
+      height={1700 * size}
+      style={s.stars}
+    >
+      <Rect x={324} y={647} width={150} height={598} fill={ZINC[500]} />
+      <Rect x={100} y={871} width={598} height={150} fill={ZINC[500]} />
+      <Circle cx={1120} cy={250} r={95} fill={ZINC[500]} />
+      <Rect x={2223} y={120} width={168} height={525} fill={ZINC[500]} />
+      <Rect x={2223} y={1071} width={168} height={525} fill={ZINC[500]} />
+      <Rect x={2519} y={773} width={525} height={170} fill={ZINC[500]} />
+      <Rect x={1570} y={773} width={525} height={170} fill={ZINC[500]} />
+    </Svg>
+  );
+}
 
 type IconData = typeof Globe02Icon;
 
@@ -354,10 +384,18 @@ export function ResumeDocument({
             {/* eslint-disable-next-line jsx-a11y/alt-text -- image de PDF, pas une balise <img> */}
             <Image src={portrait} style={s.portrait} />
             <View>
-              <Text style={s.name}>
-                {data.name.toLowerCase()}
-                {data.alias && <Text style={s.muted}> — {data.alias}</Text>}
-              </Text>
+              <View style={s.nameRow}>
+                <Text style={s.name}>
+                  {data.name}
+                  {data.alias && <Text style={s.muted}> — {data.alias} </Text>}
+                </Text>
+                {data.alias && (
+                  <>
+                    <Stars />
+                    <Text style={[s.name, s.muted]}>)</Text>
+                  </>
+                )}
+              </View>
               {data.jobTitle && (
                 <Text style={s.jobTitle}>{data.jobTitle.toLowerCase()}</Text>
               )}
@@ -366,19 +404,19 @@ export function ResumeDocument({
           <View style={s.contacts}>
             <View style={s.contactRow}>
               <Pill icon={Globe02Icon} href={data.website.url}>
-                <Text>{data.website.label}</Text>
+                <Text style={s.raised}>{data.website.label}</Text>
                 <Icon icon={ArrowUpRight01Icon} size={8} />
               </Pill>
               <Pill icon={Mail01Icon} href={`mailto:${data.email}`}>
-                <Text>{data.email}</Text>
+                <Text style={s.raised}>{data.email}</Text>
               </Pill>
             </View>
             <View style={s.contactRow}>
               <Pill icon={Location01Icon}>
-                <Text>{data.location}</Text>
+                <Text style={s.raised}>{data.location}</Text>
               </Pill>
               <Pill icon={TranslateIcon}>
-                <Text>{data.languages.join(", ")}</Text>
+                <Text style={s.raised}>{data.languages.join(", ")}</Text>
               </Pill>
               {data.socials.map(({ platform, url }) => (
                 <Link key={platform} src={url} style={s.social}>
@@ -397,7 +435,14 @@ export function ResumeDocument({
           </View>
         </View>
 
-        {data.bio && <Text style={s.bio}>{data.bio}</Text>}
+        {data.bio && (
+          <View style={s.bio}>
+            {/* Une phrase par ligne (oré, 02/01). */}
+            {data.bio.split(/(?<=[.!?])\s+/).map((sentence) => (
+              <Text key={sentence}>{sentence}</Text>
+            ))}
+          </View>
+        )}
 
         <View style={s.columns}>
           <View style={s.main}>
@@ -417,7 +462,7 @@ export function ResumeDocument({
                 {data.skills.map((skill, i) => (
                   <View key={skill} style={s.skill}>
                     {SKILL_ICONS[i] && <Icon icon={SKILL_ICONS[i]} size={8} />}
-                    <Text>{skill}</Text>
+                    <Text style={s.raisedSmall}>{skill}</Text>
                   </View>
                 ))}
               </View>
@@ -434,7 +479,7 @@ export function ResumeDocument({
                           // eslint-disable-next-line jsx-a11y/alt-text -- image de PDF, pas une balise <img>
                           <Image src={logo} style={s.badgeLogo} />
                         )}
-                        <Text>{tool.name}</Text>
+                        <Text style={s.raisedSmall}>{tool.name}</Text>
                       </View>
                     );
                   })}
