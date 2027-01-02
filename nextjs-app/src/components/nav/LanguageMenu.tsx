@@ -29,11 +29,13 @@ export function LanguageMenu() {
 
   return (
     // Page défilée jusqu'au bout : tout en bas, plus bas que l'ActionBar, comme `Copyright`.
-    // Sous `xl`, le cadre monte jusqu'en haut de la barre (112 px) : la carte, calée sur lui, s'ouvre
+    // Sur téléphone, centré au-dessus de la barre, sous le copyright ; le cadre a la largeur de la carte.
+    // De `sm` à `xl`, le cadre monte jusqu'en haut de la barre (112 px) : la carte, calée sur lui, s'ouvre
     // au-dessus d'elle et non derrière.
     <div
       ref={ref}
-      className="pointer-events-none absolute right-5 bottom-2 z-10 flex h-26 items-end *:pointer-events-auto sm:right-10 xl:bottom-3 xl:h-9"
+      data-language-menu
+      className="pointer-events-none absolute bottom-42 left-1/2 z-10 flex h-8 w-32 -translate-x-1/2 items-end justify-center *:pointer-events-auto sm:right-10 sm:bottom-3 sm:left-auto sm:h-25 sm:w-auto sm:translate-x-0 xl:bottom-5 xl:h-9"
     >
       <Popover>
         <PopoverTrigger
