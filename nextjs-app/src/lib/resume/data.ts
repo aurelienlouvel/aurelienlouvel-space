@@ -35,6 +35,27 @@ const LANGUAGES: Record<Locale, string[]> = {
   en: ["French", "English"],
   fr: ["Français", "Anglais"],
 };
+/** Choisis par oré (02/01). Même ordre dans les deux langues : `SOFT_SKILL_ICONS` du PDF le suit. */
+const SOFT_SKILLS: Record<Locale, string[]> = {
+  en: [
+    "Curiosity",
+    "Attention to detail",
+    "Empathy",
+    "Collaboration",
+    "Autonomy",
+    "Communication",
+    "Adaptability",
+  ],
+  fr: [
+    "Curiosité",
+    "Sens du détail",
+    "Empathie",
+    "Collaboration",
+    "Autonomie",
+    "Communication",
+    "Adaptabilité",
+  ],
+};
 const SKILLS: Record<Locale, string[]> = {
   en: [
     "Product Discovery",
@@ -111,6 +132,7 @@ export type ResumeData = {
     title: string;
     entries: ResumeEntry[];
   }[];
+  softSkills: string[];
   skills: string[];
   awards: ResumeEntry[];
   tools: ResumeTool[];
@@ -277,6 +299,7 @@ export async function getResumeData(
         })),
       },
     ].filter((section) => section.entries.length > 0),
+    softSkills: SOFT_SKILLS[locale],
     skills: SKILLS[locale],
     // Sans les descriptions, qui présentent le concours.
     awards: awards.map((award) => ({

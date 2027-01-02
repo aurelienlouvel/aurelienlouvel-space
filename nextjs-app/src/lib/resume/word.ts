@@ -256,7 +256,9 @@ function aside(data: ResumeData): Paragraph[] {
   const t = getMessages(data.locale).info;
   const list = (items: string[]) => items.map((item) => line([run(item)]));
   return [
-    title(t.skills, 0),
+    title(t.softSkills, 0),
+    ...list(data.softSkills),
+    title(t.skills, 16),
     ...list(data.skills),
     ...(data.tools.length > 0
       ? [title(t.tools, 16), ...list(data.tools.map((tool) => tool.name))]

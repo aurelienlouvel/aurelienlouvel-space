@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import {
   Analytics01Icon,
+  BubbleChatIcon,
+  Compass01Icon,
+  FavouriteIcon,
+  Idea01Icon,
+  Search01Icon,
+  ShuffleIcon,
+  UserGroupIcon,
   ArrowUpRight01Icon,
   ChartBarLineIcon,
   ComponentIcon,
@@ -70,6 +77,17 @@ const SKILL_ICONS = [
   Flag02Icon,
   SourceCodeIcon,
   CubeIcon,
+];
+
+/** Le picto de chaque soft skill, dans l'ordre de `SOFT_SKILLS` (`data.ts`). */
+const SOFT_SKILL_ICONS = [
+  Idea01Icon,
+  Search01Icon,
+  FavouriteIcon,
+  UserGroupIcon,
+  Compass01Icon,
+  BubbleChatIcon,
+  ShuffleIcon,
 ];
 
 const s = StyleSheet.create({
@@ -151,7 +169,7 @@ const s = StyleSheet.create({
   raisedSmall: { position: "relative", top: -0.6 },
   skill: { flexDirection: "row", alignItems: "center", columnGap: 5 },
   // Dans sa ligne (interligne 1,36), le texte est plus haut que le centre : le picto remonte avec lui.
-  skillIcon: { position: "relative", top: -1.1 },
+  skillIcon: { position: "relative", top: -0.8 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
   badge: {
     flexDirection: "row",
@@ -360,6 +378,24 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Une liste de skills, un picto devant chaque ligne. */
+function Skills({ items, icons }: { items: string[]; icons: IconData[] }) {
+  return (
+    <View style={s.list}>
+      {items.map((item, i) => (
+        <View key={item} style={s.skill}>
+          {icons[i] && (
+            <View style={s.skillIcon}>
+              <Icon icon={icons[i]} size={8} />
+            </View>
+          )}
+          <Text>{item}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /**
  * Le CV en A4 : l'en-tête, le parcours à gauche, et à droite une colonne
  * étroite avec les compétences, les outils et les prix.
@@ -460,19 +496,11 @@ export function ResumeDocument({
             ))}
           </View>
           <View style={s.aside}>
+            <Section title={t.softSkills}>
+              <Skills items={data.softSkills} icons={SOFT_SKILL_ICONS} />
+            </Section>
             <Section title={t.skills}>
-              <View style={s.list}>
-                {data.skills.map((skill, i) => (
-                  <View key={skill} style={s.skill}>
-                    {SKILL_ICONS[i] && (
-                      <View style={s.skillIcon}>
-                        <Icon icon={SKILL_ICONS[i]} size={8} />
-                      </View>
-                    )}
-                    <Text>{skill}</Text>
-                  </View>
-                ))}
-              </View>
+              <Skills items={data.skills} icons={SKILL_ICONS} />
             </Section>
             {data.tools.length > 0 && (
               <Section title={t.tools}>
