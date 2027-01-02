@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { motion, type Variants } from "motion/react";
 import type { ProjectListItem } from "@/sanity/queries";
 import { ProjectCard } from "./ProjectCard";
-import { WorkOutro } from "./WorkOutro";
 import { EASE_IN } from "@/lib/easings";
 import { isLanguageSwapping } from "@/lib/language-swap";
 import { peekWorkReturn, clearWorkReturn } from "@/lib/scroll";
@@ -157,9 +156,9 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
   );
 
   return (
-    <main className="p-4 pb-48 bg-white">
+    <main className="p-4 pb-84 sm:pb-48 bg-white">
       {/* min-h-dvh : tant que les médias chargent, la grille est presque vide ;
-          le mot de fin reste sous l'écran au lieu d'apparaître en haut. */}
+          le copyright reste sous l'écran au lieu d'apparaître en haut. */}
       <div className="min-h-dvh">
         {/* Mobile — 1 col (pas d'offset X) */}
         <div className="flex flex-col gap-4 md:hidden">
@@ -188,8 +187,6 @@ export function WorkGrid({ projects }: { projects: ProjectListItem[] }) {
           ))}
         </div>
       </div>
-
-      <WorkOutro instant={isReturning} />
     </main>
   );
 }
