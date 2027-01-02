@@ -35,7 +35,7 @@ export function LanguageMenu() {
     <div
       ref={ref}
       data-language-menu
-      className="pointer-events-none absolute bottom-36 left-1/2 z-10 flex h-8 w-32 -translate-x-1/2 items-end justify-center *:pointer-events-auto sm:right-10 sm:bottom-3 sm:left-auto sm:h-25 sm:w-auto sm:translate-x-0 xl:bottom-5 xl:h-9"
+      className="pointer-events-none absolute bottom-42 left-1/2 z-10 flex h-8 w-32 -translate-x-1/2 items-end justify-center *:pointer-events-auto sm:right-10 sm:bottom-3 sm:left-auto sm:h-25 sm:w-auto sm:translate-x-0 xl:bottom-5 xl:h-9"
     >
       <Popover>
         <PopoverTrigger

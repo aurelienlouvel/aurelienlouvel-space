@@ -59,7 +59,7 @@ src/
   clic. oré a refusé d'autres formes : rien sur le logo, ni couleur ni police au choix.
 - En face, en bas à gauche : le copyright (`layout/Copyright`), à la fin de chaque page lui aussi, l'année calculée.
   Les deux sont tout en bas, plus bas que l'ActionBar : à 12 px du bord, 20 px dès `xl`.
-  Sur téléphone (sous `sm`), ils s'empilent au centre à 32 px au-dessus de l'ActionBar, le copyright puis la langue.
+  Sur téléphone (sous `sm`), ils s'empilent au centre à 56 px au-dessus de l'ActionBar, le copyright puis la langue.
   Le sélecteur reste hors de l'animation de changement de langue (`data-language-menu`).
 - Textes d'interface : `i18n/messages.ts` (`useMessages()` côté client, `getMessages(locale)` côté serveur),
   jamais en dur dans un composant.
