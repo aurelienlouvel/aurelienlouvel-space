@@ -239,6 +239,15 @@ export const profileType = defineType({
               type: 'image',
               options: {hotspot: true},
             }),
+            defineField({
+              name: 'morePhotos',
+              title: 'More photos',
+              description:
+                'Optional. The card shows the image above first, then the next photo of this list each time the stack comes back around.',
+              type: 'array',
+              of: [{type: 'image', options: {hotspot: true}}],
+              options: {layout: 'grid'},
+            }),
             defineField({name: 'alt', title: 'Alt text', type: 'string'}),
             defineField({name: 'caption', title: 'Caption', type: 'string'}),
           ],
