@@ -35,6 +35,27 @@ const LANGUAGES: Record<Locale, string[]> = {
   en: ["French", "English"],
   fr: ["Français", "Anglais"],
 };
+/** Choisis par oré (02/01). Même ordre dans les deux langues : `SOFT_SKILL_ICONS` du PDF le suit. */
+const SOFT_SKILLS: Record<Locale, string[]> = {
+  en: [
+    "Curiosity",
+    "Attention to detail",
+    "Empathy",
+    "Collaboration",
+    "Autonomy",
+    "Communication",
+    "Adaptability",
+  ],
+  fr: [
+    "Curiosité",
+    "Sens du détail",
+    "Empathie",
+    "Collaboration",
+    "Autonomie",
+    "Communication",
+    "Adaptabilité",
+  ],
+};
 const SKILLS: Record<Locale, string[]> = {
   en: [
     "Product Discovery",
@@ -93,6 +114,8 @@ export type ResumeEntry = {
   description: unknown[] | null;
 };
 
+export type ResumeTool = { name: string; logoUrl: string | null };
+
 export type ResumeData = {
   locale: Locale;
   name: string;
@@ -109,9 +132,10 @@ export type ResumeData = {
     title: string;
     entries: ResumeEntry[];
   }[];
+  softSkills: string[];
   skills: string[];
   awards: ResumeEntry[];
-  tools: string[];
+  tools: ResumeTool[];
 };
 
 /**
@@ -219,9 +243,9 @@ export async function getResumeData(
   });
 
   // Dans l'ordre des groupes de /info, puis les outils sans groupe.
-  const toolNames = new Set(
+  const toolsByName = new Map(
     [...toolGroups.flatMap((group) => group.tools ?? []), ...tools].map(
-      (tool) => tool.name,
+      (tool) => [tool.name, pngLogo(tool.logoUrl)] as const,
     ),
   );
 
@@ -275,6 +299,7 @@ export async function getResumeData(
         })),
       },
     ].filter((section) => section.entries.length > 0),
+    softSkills: SOFT_SKILLS[locale],
     skills: SKILLS[locale],
     // Sans les descriptions, qui présentent le concours.
     awards: awards.map((award) => ({
@@ -294,6 +319,6 @@ export async function getResumeData(
       ],
       description: null,
     })),
-    tools: [...toolNames],
+    tools: [...toolsByName].map(([name, logoUrl]) => ({ name, logoUrl })),
   };
 }
