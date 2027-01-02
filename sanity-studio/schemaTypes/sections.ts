@@ -146,10 +146,10 @@ export const blockMedia = defineType({
     }),
     defineField({
       name: 'title',
-      title: 'Carousel title',
-      description: 'Optional. Shown top left, facing the arrows.',
+      title: 'Group title',
+      description: 'Optional. Carousel: shown top left, facing the arrows. Other layouts: one caption under the whole group.',
       type: 'string',
-      hidden: ({parent}) => (parent as {layout?: string})?.layout !== 'carousel',
+      hidden: ({parent}) => ((parent as {items?: unknown[]})?.items?.length ?? 0) < 2,
     }),
     defineField({
       name: 'items',
