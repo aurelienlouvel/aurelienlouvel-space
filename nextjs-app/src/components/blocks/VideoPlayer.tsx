@@ -98,7 +98,7 @@ export function VideoPlayer({
               : "[@media(hover:none)]:scale-70 [@media(hover:none)]:opacity-0",
           )}
         >
-          <span className="flex size-16 items-center justify-center rounded-full bg-white text-zinc-700 transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 hover:scale-93 group-active:scale-85! motion-reduce:transition-none sm:size-20">
+          <span className="flex size-16 items-center justify-center rounded-full bg-white text-zinc-700 shadow-md transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-has-focus-visible:ring-2 group-has-focus-visible:ring-zinc-400 hover:scale-93 group-active:scale-85! motion-reduce:transition-none sm:size-20">
             <motion.span
               key={muted ? "muted" : "sound"}
               initial={reduced ? false : { scale: 0.6 }}
