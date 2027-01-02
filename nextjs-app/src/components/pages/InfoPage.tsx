@@ -96,11 +96,6 @@ const FAVORITE_APPS: { name: string; appId: number; logoUrl?: string }[] = [
   { name: "Shop", appId: 1223471316 },
 ];
 
-// Photo d'enfance d'oré, recadrée au format des cards (6/7), pour la story
-// « me, myself & i ». Une image ajoutée sur cette story dans Sanity la remplace.
-const PORTRAIT_STORY_KEY = "d32d8ac5a87a";
-const PORTRAIT_URL = "/stories/portrait.webp";
-
 // Cities of oré's last vacation, in their local spelling. Shown instead of the
 // Sanity caption of that story: update both when its video changes.
 const VACATION_STORY_KEY = "ce9a5f3cc964";
@@ -143,7 +138,7 @@ const BOARD_GAMES: BoardGame[] = [
 
 const EMPTY_PHOTO_SLIDE: StorySlide = {
   type: "photo",
-  imageUrl: null,
+  imageUrls: [],
   alt: null,
   caption: null,
   cardTitle: null,
@@ -163,9 +158,12 @@ async function resolveStorySlide(
     case "storyPhoto":
       return {
         type: "photo",
-        imageUrl:
-          story.imageUrl ??
-          (story._key === PORTRAIT_STORY_KEY ? PORTRAIT_URL : null),
+        imageUrls: [
+          story.imageUrl,
+          ...(story.morePhotoUrls ?? []).map((url) =>
+            url.endsWith(".gif") ? url : `${url}?w=900&q=85&auto=format`,
+          ),
+        ].filter((url) => url !== null),
         alt: story.alt,
         caption: story.caption,
         cardTitle: story.cardTitle,

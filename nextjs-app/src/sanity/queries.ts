@@ -411,6 +411,7 @@ export const profileQuery = defineQuery(`
         image.asset->extension == "gif" => image.asset->url,
         image.asset->url + "?w=900&q=85&auto=format"
       ),
+      "morePhotoUrls": morePhotos[defined(asset)].asset->url,
       "paletteDominant": image.asset->metadata.palette.dominant.background,
       "paletteVibrant": coalesce(
         image.asset->metadata.palette.vibrant.background,
@@ -467,6 +468,7 @@ export type ProfileStory =
       _key: string;
       _type: "storyPhoto";
       imageUrl: string | null;
+      morePhotoUrls: string[] | null;
       alt: string | null;
       caption: string | null;
       cardTitle: string | null;
