@@ -108,25 +108,24 @@ export function PlaySticker({
           style={fit}
         />
       )}
-      {frame && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={frame.src}
-          data-frame=""
-          alt=""
-          draggable={false}
-          decoding="async"
-          className="absolute inset-0 size-full"
-        />
-      )}
+      {frame && <Frame src={frame.src} />}
       <AnimatePresence>{slide && <Slide key={slide.key} slide={slide} point={point} />}</AnimatePresence>
     </button>
   );
 }
 
+/** Le cadre de l'objet, par-dessus son média. */
+function Frame({ src }: { src: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} data-frame="" alt="" draggable={false} decoding="async" className="absolute inset-0 size-full" />
+  );
+}
+
 /** Centré sur l'exemplaire ouvert, à la taille qu'il prendrait s'il était le visuel principal. */
 function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: PlayPoint }) {
-  const fit = { borderRadius: Math.min(CARD_RADIUS, w / 2, h / 2) };
+  const { frame } = media;
+  const fit = frame ? screenStyle(frame, w) : { borderRadius: Math.min(CARD_RADIUS, w / 2, h / 2) };
   return (
     <motion.span
       className="play-slide"
@@ -136,7 +135,7 @@ function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: 
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
     >
-      <span aria-hidden="true" className="play-outline" style={fit} />
+      {!media.cutout && <span aria-hidden="true" className="play-outline" style={fit} />}
       {media.kind === "video" ? (
         <video src={media.src} autoPlay muted loop playsInline className="relative size-full object-cover" style={fit} />
       ) : (
@@ -150,6 +149,7 @@ function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: 
           style={{ ...fit, backgroundImage: `url("${media.src}")`, backgroundSize: "cover" }}
         />
       )}
+      {frame && <Frame src={frame.src} />}
     </motion.span>
   );
 }
