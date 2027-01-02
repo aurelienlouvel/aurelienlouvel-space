@@ -156,15 +156,16 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   carte à coins arrondis.
 - `PlayGallery.tsx` : dans le panneau, entre les tags et les infos, les vignettes du projet et deux flèches (clavier
   aussi), dès qu'il a deux visuels. Le choix remplace le visuel de gauche (`.play-slide`, posé dans l'exemplaire ouvert,
-  sans toucher au zoom). La liste vient de la galerie Sanity (`resolveExtraMedia`) : son premier média est sauté quand
+  sans toucher au zoom). La liste (`resolveExtraMedia`) : les `extras` de l'objet, puis la galerie Sanity, dont le premier média est sauté quand
   le visuel principal en est tiré, sauf `keepFirst` dans `play-objects.ts`.
 - `play-objects.ts` : les choix d'oré du 2026-12-31, sans rien changer dans Sanity. Projets retirés de /play
   (`HIDDEN` : collection en disparition, JPO MMI, ËKO) et médias posés bord à bord dans un objet : iPhone
   (Strava, Unlock), timbre (Sourire dérobé), écran cathodique seul, sans meuble (Le Grand Crack, Période
   décès ; la borne d'arcade a été essayée puis écartée par oré). SUBLIME est recadré bord à bord, sans contour. Un objet = un
   cadre détouré percé d'un écran (`public/play/frame-*.webp`) + un média au format de l'écran
-  (`public/play/`). Les mini vidéos des deux jeux sont montées depuis leur seule image, ce ne sont pas des
-  captures de jeu. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
+  (`public/play/`). Les vidéos des deux jeux (trois chacun, `extras`) sont de vraies parties, filmées dans les vrais
+  jeux pilotés au joystick et aux boutons de la borne. Rien n'y est dessiné ni inventé (demande d'oré du 2027-01-02) :
+  pour en refaire une, rejouer le jeu, jamais animer une image. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas
