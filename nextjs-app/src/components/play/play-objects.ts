@@ -34,6 +34,8 @@ export type PlayObject = {
   scale: number;
   /** Le premier média de la galerie Sanity vaut aussi le coup : il reste dans la galerie du panneau. */
   keepFirst?: boolean;
+  /** D'autres vidéos du projet, dans le même cadre, parcourues depuis le panneau. */
+  extras?: string[];
 };
 
 /** Le média passe un peu sous le cadre : aucun liseré de fond entre les deux. */
@@ -103,6 +105,7 @@ const OBJECTS: Record<string, PlayObject> = {
     src: "/play/le-grand-crack.mp4",
     frame: CRT,
     scale: 1,
+    extras: ["/play/le-grand-crack-recettes.mp4", "/play/le-grand-crack-fatigue.mp4"],
   },
   // Période décès
   "bdd61e3c-956d-4304-8ced-c4b97e8f961d": {
@@ -110,6 +113,7 @@ const OBJECTS: Record<string, PlayObject> = {
     src: "/play/periode-deces.mp4",
     frame: CRT,
     scale: 1,
+    extras: ["/play/periode-deces-telephone.mp4", "/play/periode-deces-collegue.mp4"],
   },
   // SUBLIME : la vidéo d'origine a de larges marges transparentes, retirées ici
   "25677651-b066-411c-ad8b-c1edd3dd3092": {
