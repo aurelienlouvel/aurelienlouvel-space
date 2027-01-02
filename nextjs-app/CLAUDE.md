@@ -67,6 +67,7 @@ src/
   chaque texte anglais exact à sa traduction. **Un texte modifié dans Sanity repasse en anglais sur /fr** tant que
   sa ligne n'est pas mise à jour ici. Les passages en gras ou en lien sont entourés de `<n>…</n>`, `n` étant leur
   rang dans le bloc (voir `i18n/content.ts`).
+  Exception : la bio a ses deux langues dans Sanity (`bio` et `bioFr`), lues par `localizedBio(profile, locale)`.
 - Ton du français : « vocabulaire de designer ». Phrases réécrites et non calquées sur l'anglais, « on » plutôt que
   « nous », lecteur tutoyé, mots du métier gardés en anglais (users, pain point, discovery, upload, bulk actions, specs).
 - Liens internes : `localizePath("/work", locale)` ; comparer un chemin : `stripLocale(usePathname())`.
