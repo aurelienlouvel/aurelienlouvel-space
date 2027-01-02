@@ -67,7 +67,8 @@ export type BoardGame = {
 export type StorySlide =
   | {
       type: "photo";
-      imageUrl: string | null;
+      /** One photo per lap of the stack, in order. */
+      imageUrls: string[];
       alt: string | null;
       caption: string | null;
       cardTitle: string | null;
@@ -1757,13 +1758,14 @@ export function SlideContent({
 }) {
   const t = useMessages().stories;
   switch (slide.type) {
-    case "photo":
-      if (!slide.imageUrl) return <PlaceholderSlide />;
+    case "photo": {
+      const photoUrl = slide.imageUrls[(round ?? 0) % slide.imageUrls.length];
+      if (!photoUrl) return <PlaceholderSlide />;
       return (
         <div className="relative h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={slide.imageUrl}
+            src={photoUrl}
             alt={slide.alt ?? ""}
             className="h-full w-full object-cover"
           />
@@ -1783,6 +1785,7 @@ export function SlideContent({
           )}
         </div>
       );
+    }
 
     case "video":
       if (!slide.videoUrl) return <PlaceholderSlide />;
