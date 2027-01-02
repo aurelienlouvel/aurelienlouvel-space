@@ -29,8 +29,10 @@ export function withSpreadLove(artifacts: PlayArtifact[]): PlayArtifact[] {
     {
       _id: SPREAD_LOVE,
       title: TITLE,
-      description: "Hand out chocolates to strangers in Paris",
+      description: "Hand out chocolates to every human we meet, to share some love",
       link: "https://www.instagram.com/spreadthatfckinloveinsideus",
+      startDate: "2024-12-08",
+      endDate: "2025-01-18",
       tags: TAGS.flatMap((name) => known.find((t) => t.name === name) ?? []),
     },
   ];
