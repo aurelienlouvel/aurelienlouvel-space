@@ -1,7 +1,7 @@
 import "server-only";
 import { formatDateRange, formatMonth } from "@/lib/date-utils";
 import { groupByOrganisation } from "@/lib/group-by-organisation";
-import { localize } from "@/i18n/content";
+import { localize, localizedBio } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 import { getMessages } from "@/i18n/messages";
 import { client } from "@/sanity/client";
@@ -229,7 +229,7 @@ export async function getResumeData(
     locale,
     name: `${profile.firstName} ${profile.lastName}`,
     jobTitle: profile.jobTitle,
-    bio: profile.bio,
+    bio: localizedBio(profile, locale),
     alias: profile.pseudo ? plainName(profile.pseudo) : null,
     email: EMAIL,
     website: { label: displayUrl(WEBSITE), url: WEBSITE },

@@ -401,6 +401,7 @@ export const profileQuery = defineQuery(`
     pseudo,
     jobTitle,
     bio,
+    bioFr,
     "stories": stories[] {
       _key,
       _type,
@@ -569,6 +570,7 @@ export type Profile = {
   pseudo: string | null;
   jobTitle: string | null;
   bio: string | null;
+  bioFr: string | null;
   stories: ProfileStory[] | null;
   socials: ProfileSocial[] | null;
 };
