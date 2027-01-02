@@ -8,6 +8,7 @@
  */
 
 import type { PlayArtifact } from "@/sanity/queries";
+import { SPREAD_LOVE } from "./spread-love";
 
 export type PlayFrame = {
   src: string;
@@ -44,6 +45,8 @@ export type PlayObject = {
   scale: number;
   /** Le premier média de la galerie Sanity vaut aussi le coup : il reste dans la galerie du panneau. */
   keepFirst?: boolean;
+  /** D'autres visuels du projet, chacun à son format, parcourus depuis le panneau. */
+  gallery?: PlayObject[];
   /** D'autres vidéos, parcourues depuis le panneau. `of` : l'artifact dont la barre prend le titre et le lien. */
   extras?: { src: string; frame: PlayFrame; of: string }[];
 };
@@ -76,6 +79,15 @@ const IPHONE = frame("iphone", 824, 1682, [40, 36, 744, 1610], 100);
 const STAMP = frame("timbre", 1180, 820, [84, 84, 1012, 613], 0);
 /** Écran cathodique : le tube bombé seul, sans meuble ni boutons. */
 const CRT = frame("cathodique", 1088, 708, [36, 36, 1016, 636], 80);
+
+/** Une story de #spreadthatfckinloveinsideus : photo ou vidéo (sans son) en 9:16. */
+const story = (kind: PlayObject["kind"], file: string): PlayObject => ({
+  kind,
+  src: `/play/spread-love-${file}`,
+  ratio: 9 / 16,
+  rounded: true,
+  scale: 1,
+});
 
 const CRACK = "abdaddc1-5313-4331-9e26-ba27e9c1f1a2";
 const DECES = "bdd61e3c-956d-4304-8ced-c4b97e8f961d";
@@ -149,6 +161,18 @@ const OBJECTS: Record<string, PlayObject> = {
     ratio: 1565 / 425,
     shadow: true,
     scale: 1,
+  },
+  // #spreadthatfckinloveinsideus : logo, pancarte et chocolat en autocollants superposés
+  [SPREAD_LOVE]: {
+    kind: "image",
+    src: "/play/spread-love.webp",
+    ratio: 1400 / 1412,
+    shadow: true,
+    scale: 1,
+    gallery: [
+      { kind: "image", src: "/play/spread-love-messages.webp", ratio: 1400 / 1187, shadow: true, scale: 1 },
+      ...["pancartes", "rue", "metro", "saladiers", "merci"].map((name) => story("image", `${name}.webp`)),
+    ],
   },
 };
 

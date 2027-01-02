@@ -9,6 +9,7 @@ import {
 import type { PlayPoint } from "./play-engine";
 import { isOnPlay, playObject, withDribbble, withGameJam } from "./play-objects";
 import { restRotation } from "./rest-rotation";
+import { placeSpreadLove } from "./spread-love";
 import type { PlayArtifact } from "@/sanity/queries";
 
 /** Tout ce que /play affiche, calculé sur le serveur (cf. `app/play/page.tsx`). */
@@ -47,8 +48,9 @@ const AUTO_ROTATION = 1.5;
  */
 export function buildPlayScene(
   all: PlayArtifact[],
-  composition: PlayComposition | null,
+  saved: PlayComposition | null,
 ): PlayScene {
+  const composition = placeSpreadLove(saved);
   const artifacts = withGameJam(all).filter((a) => isOnPlay(a._id)).map(withDribbble);
   const media = artifacts.map(resolveArtifactMedia);
   const ratios = media.map((m) => m.ratio);

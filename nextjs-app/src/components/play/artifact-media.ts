@@ -77,8 +77,9 @@ function galleryMedia(media: PlayMedia | null | undefined): ResolvedMedia {
  */
 export function resolveExtraMedia({ _id, playImage, gallery }: PlayArtifact): ResolvedMedia[] {
   const object = playObject(_id);
+  const own = (object?.gallery ?? []).map(objectMedia);
   const extras = (object?.extras ?? []).map(({ src, frame }) => objectMedia({ kind: "video", src, frame, scale: 1 }));
   const all = gallery ?? [];
   const keepFirst = playImage?.ref ? true : (object?.keepFirst ?? false);
-  return [...extras, ...(keepFirst ? all : all.slice(1)).map(galleryMedia)];
+  return [...extras, ...own, ...(keepFirst ? all : all.slice(1)).map(galleryMedia)];
 }

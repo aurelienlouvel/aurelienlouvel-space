@@ -787,7 +787,8 @@ html[data-language-swap="show"] body [data-swap-text] {
 }
 
 /* Autocollant : l'ombre suit la découpe, et reste sous la vague de survol (posée sur l'ensemble). */
-.play-sticker[data-shadow]:not([data-slide]) {
+.play-sticker[data-shadow]:not([data-slide]),
+.play-slide[data-shadow] {
   filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.2)) drop-shadow(0 14px 18px rgb(0 0 0 / 0.16));
 }
 
