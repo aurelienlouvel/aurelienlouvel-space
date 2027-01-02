@@ -166,6 +166,9 @@ const project = await client.fetch<ProjectDetail | null>(projectDetailQuery, {
   (`public/play/`). Les vidéos des deux jeux (trois chacun, `extras`) sont de vraies parties, filmées dans les vrais
   jeux pilotés au joystick et aux boutons de la borne. Rien n'y est dessiné ni inventé (demande d'oré du 2027-01-02) :
   pour en refaire une, rejouer le jeu, jamais animer une image. La vague de survol recompose média et cadre dans un canvas (`HoverWave.paint`).
+- `spread-love.ts` : #spreadthatfckinloveinsideus n'a pas de fiche Sanity, ses infos et ses deux places sont dans ce
+  fichier (donc absent de `/play/edit`). Le visuel (logo, pancarte et chocolat en autocollants) et la planche de messages
+  sont faits d'après les images d'oré ; ses photos et vidéos 9:16, sans son, passent par `gallery` dans `play-objects.ts`.
 - Survol : une vague blanche lumineuse, à peine irisée, traverse le visuel du bas gauche vers le haut droit
   (`hover-wave.ts`, réglages `HOVER_WAVE`), et il grossit de 4,5 % sans rebond. C'est l'ancien survol des cartes,
   repris à l'identique à la demande d'oré : pas d'arc-en-ciel saturé, pas de rebond, pas d'ombre. Un petit canvas

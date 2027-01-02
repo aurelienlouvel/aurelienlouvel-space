@@ -5,6 +5,7 @@ import { LanguageMenu } from "@/components/nav/LanguageMenu";
 import { PlayMount } from "@/components/play/PlayHost";
 import { normalizeComposition, type PlayCompositionDoc } from "@/components/play/play-composition";
 import { buildPlayScene } from "@/components/play/play-scene";
+import { withSpreadLove } from "@/components/play/spread-love";
 import { localize } from "@/i18n/content";
 import type { Locale } from "@/i18n/locale";
 
@@ -18,7 +19,7 @@ export async function PlayPage({ locale }: { locale: Locale }) {
   // Le plan vit dans le layout (cf. PlayHost) : la page ne fait que lui passer la scène.
   return (
     <>
-      <PlayMount scene={buildPlayScene(localize(artifacts, locale), composition)} />
+      <PlayMount scene={buildPlayScene(localize(withSpreadLove(artifacts), locale), composition)} />
       <Copyright />
       <LanguageMenu />
     </>

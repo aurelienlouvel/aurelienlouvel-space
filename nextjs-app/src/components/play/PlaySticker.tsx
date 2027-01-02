@@ -125,10 +125,12 @@ function Frame({ src }: { src: string }) {
 /** Centré sur l'exemplaire ouvert, à la taille qu'il prendrait s'il était le visuel principal. */
 function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: PlayPoint }) {
   const { frame } = media;
-  const fit = frame ? screenStyle(frame, w) : { borderRadius: Math.min(CARD_RADIUS, w / 2, h / 2) };
+  const radius = media.shadow ? 0 : Math.min(CARD_RADIUS, w / 2, h / 2);
+  const fit = frame ? screenStyle(frame, w) : { borderRadius: radius };
   return (
     <motion.span
       className="play-slide"
+      data-shadow={media.shadow ? "" : undefined}
       style={{ left: (point.w - w) / 2, top: (point.h - h) / 2, width: w, height: h }}
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -146,7 +148,7 @@ function Slide({ slide: { media, w, h }, point }: { slide: StickerSlide; point: 
           alt=""
           draggable={false}
           className="relative size-full max-w-none object-cover"
-          style={{ ...fit, backgroundImage: `url("${media.src}")`, backgroundSize: "cover" }}
+          style={media.large ? { ...fit, backgroundImage: `url("${media.src}")`, backgroundSize: "cover" } : fit}
         />
       )}
       {frame && <Frame src={frame.src} />}

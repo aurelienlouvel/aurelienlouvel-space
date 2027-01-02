@@ -69,7 +69,7 @@ export function PlayGallery({
                 src={slide.src}
                 alt=""
                 draggable={false}
-                className={cn("size-full", slide.cutout && !slide.frame ? "object-contain p-1.5" : "object-cover")}
+                className={cn("size-full", slide.cutout && !slide.frame && !slide.rounded ? "object-contain p-1.5" : "object-cover")}
               />
             )}
           </button>

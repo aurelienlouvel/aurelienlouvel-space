@@ -8,6 +8,7 @@
  */
 
 import type { PlayArtifact } from "@/sanity/queries";
+import { SPREAD_LOVE } from "./spread-love";
 
 export type PlayFrame = {
   src: string;
@@ -36,6 +37,8 @@ export type PlayObject = {
   keepFirst?: boolean;
   /** D'autres vidéos du projet, dans le même cadre, parcourues depuis le panneau. */
   extras?: string[];
+  /** D'autres visuels du projet, chacun à son format, parcourus depuis le panneau. */
+  gallery?: PlayObject[];
 };
 
 /** Le média passe un peu sous le cadre : aucun liseré de fond entre les deux. */
@@ -66,6 +69,15 @@ const IPHONE = frame("iphone", 824, 1682, [40, 36, 744, 1610], 100);
 const STAMP = frame("timbre", 1180, 820, [84, 84, 1012, 613], 0);
 /** Écran cathodique : le tube bombé seul, sans meuble ni boutons. */
 const CRT = frame("cathodique", 1088, 708, [36, 36, 1016, 636], 80);
+
+/** Une story de #spreadthatfckinloveinsideus : photo ou vidéo (sans son) en 9:16. */
+const story = (kind: PlayObject["kind"], file: string): PlayObject => ({
+  kind,
+  src: `/play/spread-love-${file}`,
+  ratio: 9 / 16,
+  rounded: true,
+  scale: 1,
+});
 
 /** Retirés de /play : collection en disparition, JPO MMI, ËKO. */
 const HIDDEN = new Set([
@@ -130,6 +142,18 @@ const OBJECTS: Record<string, PlayObject> = {
     ratio: 1565 / 425,
     shadow: true,
     scale: 1,
+  },
+  // #spreadthatfckinloveinsideus : logo, pancarte et chocolat en autocollants superposés
+  [SPREAD_LOVE]: {
+    kind: "image",
+    src: "/play/spread-love.webp",
+    ratio: 1400 / 1412,
+    shadow: true,
+    scale: 1,
+    gallery: [
+      { kind: "image", src: "/play/spread-love-messages.webp", ratio: 1400 / 1187, shadow: true, scale: 1 },
+      ...["pancartes", "rue", "metro", "saladiers", "merci"].map((name) => story("image", `${name}.webp`)),
+    ],
   },
 };
 
