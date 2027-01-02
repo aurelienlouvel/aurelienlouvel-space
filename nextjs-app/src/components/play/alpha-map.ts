@@ -4,6 +4,8 @@
  * pas le rectangle).
  */
 
+import type { PlayStack } from "./play-objects";
+
 export type AlphaMap = { w: number; h: number; data: Uint8Array };
 
 const GRID = 72;
@@ -35,6 +37,25 @@ export function readAlpha(
   } catch {
     return null;
   }
+}
+
+/** La découpe de vidéos superposées : l'union de leurs rectangles inclinés. */
+export function stackAlpha({ ratio, layers }: PlayStack): AlphaMap {
+  const w = GRID;
+  const h = Math.round(GRID / ratio);
+  const data = new Uint8Array(w * h);
+  for (const layer of layers) {
+    const lw = layer.w * w;
+    const lh = lw / layer.frame.ratio;
+    const [cx, cy] = [layer.x * w + lw / 2, layer.y * h + lh / 2];
+    const a = (layer.rot * Math.PI) / 180;
+    for (let i = 0; i < data.length; i++) {
+      const [dx, dy] = [(i % w) + 0.5 - cx, Math.floor(i / w) + 0.5 - cy];
+      const inX = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) <= lw / 2;
+      if (inX && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) <= lh / 2) data[i] = 255;
+    }
+  }
+  return { w, h, data };
 }
 
 /** `u`, `v` : 0..1 depuis le coin haut gauche. Sans carte (vidéo), tout le rectangle compte. */

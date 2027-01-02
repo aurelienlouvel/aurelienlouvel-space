@@ -13,7 +13,7 @@ import { AnimatePresence } from "motion/react";
 import { useActionBar } from "@/contexts/ActionBarContext";
 import { buildImageUrl } from "@/lib/sanity-image";
 import { playMediaUrl } from "@/lib/sanity-utils";
-import { readAlpha, type AlphaMap } from "./alpha-map";
+import { readAlpha, stackAlpha, type AlphaMap } from "./alpha-map";
 import { copiesFor, PLAY_TUNING, PlayEngine, type PlayPoint } from "./play-engine";
 import { focusFrame } from "./play-frame";
 import type { ResolvedMedia } from "./artifact-media";
@@ -31,8 +31,8 @@ const LARGE_WIDTH = 1800;
 const THUMB_WIDTH = 480;
 
 function stickerMedia(m: ResolvedMedia, width: number): StickerMedia {
-  const { cutout, rounded, shadow, frame } = m;
-  if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, rounded, shadow, frame };
+  const { cutout, rounded, shadow, frame, stack } = m;
+  if (m.kind === "video") return { kind: "video", src: m.url, large: "", cutout, rounded, shadow, frame, stack };
   if (m.src) return { kind: "image", src: m.src, large: "", cutout, rounded, shadow, frame };
   const url = (w: number) =>
     m.ref ? playMediaUrl(buildImageUrl(m.ref, null, null, null, { width: w })) : "";
@@ -73,6 +73,10 @@ function useAlphaMaps(media: StickerMedia[]) {
       media.map(
         (m, i) =>
           new Promise<void>((resolve) => {
+            if (m.stack) {
+              found[i] = stackAlpha(m.stack);
+              return resolve();
+            }
             // Dans un objet, c'est le cadre qui donne la découpe, écran compris.
             const shape = m.frame?.src ?? (m.kind === "image" ? m.src : "");
             if (!shape) return resolve();
@@ -195,15 +199,17 @@ export function Playground({ scene, active }: { scene: PlayScene; active: boolea
 
   // La barre du site passe en mode projet : titre, retour, lien.
   const open = selected !== null ? artifacts[selected] : null;
+  // Un visuel tiré d'un autre projet (les jeux de la Game Jam) lui donne son titre et son lien.
+  const shownProject = (selected !== null && slide > 0 && scene.extraProjects[selected][slide - 1]) || open;
   useEffect(() => {
-    if (!open || !active) return;
+    if (!shownProject || !active) return;
     setProject({
-      title: open.title,
-      redirectUrl: open.link ?? null,
+      title: shownProject.title,
+      redirectUrl: shownProject.link ?? null,
       onBack: () => engineRef.current?.close(),
     });
     return clearProject;
-  }, [open, active, setProject, clearProject]);
+  }, [shownProject, active, setProject, clearProject]);
 
   const onOpen = useCallback((el: HTMLElement) => engineRef.current?.openElement(el), []);
   const onFocus = useCallback((el: HTMLElement) => engineRef.current?.revealElement(el), []);
